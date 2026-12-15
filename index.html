@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MineSeeker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --bg:#14110f; --panel:#1d1915; --line:#3a332b; --text:#f2ece4; --mute:#a99d8e; --accent:#f5a524; --bad:#ef5350; --ok:#66bb6a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: -apple-system, Roboto, "Segoe UI", sans-serif; overflow:hidden; }
+  #map { position:absolute; inset:0; }
+  #topbar { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; flex-wrap:wrap; gap:6px; padding:8px; pointer-events:none; }
+  .chip { pointer-events:auto; background:rgba(29,25,21,.92); border:1px solid var(--line); color:var(--text); border-radius:20px; padding:7px 11px; font-size:13px; font-family:inherit; }
+  button.chip { cursor:pointer; }
+  button.chip.on { background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:600; }
+  #status { flex-basis:100%; width:fit-content; max-width:100%; font-size:12px; padding:5px 10px; color:var(--mute); }
+  #sheet { position:absolute; left:0; right:0; bottom:0; z-index:1000; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; max-height:55vh; display:flex; flex-direction:column; transition: transform .2s; }
+  #sheet.min { transform: translateY(calc(100% - 52px)); }
+  #grab { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:700; }
+  #grab small { color:var(--mute); font-weight:400; }
+  #body { overflow-y:auto; padding:0 16px 20px; }
+  .verdict { padding:12px; border-radius:10px; margin-bottom:12px; font-weight:600; }
+  .verdict.mined { background:#3a1f1c; border:1px solid var(--bad); }
+  .verdict.clear { background:#1d2e1f; border:1px solid var(--ok); }
+  .verdict.near { background:#3a2c14; border:1px solid var(--accent); }
+  .verdict.wait { background:#262019; border:1px solid var(--line); color:var(--mute); }
+  .verdict small { display:block; font-weight:400; color:var(--mute); margin-top:4px; }
+  #cols { display:flex; gap:12px; }
+  #strip { position:relative; width:84px; min-width:84px; height:240px; background:linear-gradient(#5b4632 0, #3b2c1e 100%); border-radius:8px; border:1px solid var(--line); overflow:hidden; }
+  #strip .grd { position:absolute; top:0; left:0; right:0; height:6px; background:#6fbf5a; }
+  #strip .seam { position:absolute; left:0; right:0; height:14px; border-top:1px solid rgba(0,0,0,.5); border-bottom:1px solid rgba(0,0,0,.5); font-size:10px; line-height:14px; padding-left:4px; color:#111; font-weight:700; white-space:nowrap; overflow:hidden; }
+  #list { flex:1; min-width:0; }
+  .row { padding:10px 0; border-bottom:1px solid var(--line); }
+  .row b { font-size:15px; }
+  .row .d { float:right; color:var(--accent); font-weight:700; }
+  .row small { display:block; color:var(--mute); margin-top:3px; line-height:1.35; }
+  h4 { margin:14px 0 4px; color:var(--mute); font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .overlay { position:absolute; inset:0; z-index:3000; background:rgba(0,0,0,.8); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .overlay.top { z-index:3500; }
+  .card { background:var(--panel); border:1px solid var(--accent); border-radius:14px; padding:18px; width:100%; max-width:440px; max-height:92vh; overflow-y:auto; }
+  .card h2 { margin:0 0 10px; color:var(--accent); font-size:19px; }
+  .card p { line-height:1.5; margin:8px 0; }
+  .btn { padding:13px; border:0; border-radius:10px; background:var(--accent); color:#1a1200; font-size:15px; font-weight:700; font-family:inherit; }
+  .btn.alt { background:#2b251f; color:var(--text); border:1px solid var(--line); }
+  .btn.del { background:#3a1f1c; color:#ffb4ab; border:1px solid var(--bad); }
+  .btns { display:flex; gap:8px; margin-top:14px; }
+  .btns .btn { flex:1; }
+  label { display:block; font-size:12px; color:var(--mute); margin:12px 0 4px; }
+  input, select, textarea { width:100%; padding:11px; border-radius:8px; border:1px solid var(--line); background:#14110f; color:var(--text); font-size:15px; font-family:inherit; }
+  textarea { min-height:70px; resize:vertical; }
+  .two { display:flex; gap:8px; }
+  .two > div { flex:1; }
+  #fPhotoPrev { width:100%; border-radius:8px; margin-top:8px; display:none; }
+  .legend { position:absolute; right:8px; top:112px; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
+  .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
+  .leaflet-container { background:#222; }
+  .pin { width:32px; height:32px; border-radius:50%; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 2px 6px rgba(0,0,0,.6); }
+  .pin.chk { border-style:dashed; }
+  .pin.hot { box-shadow:0 0 0 4px rgba(245,165,36,.75), 0 2px 6px rgba(0,0,0,.6); }
+  .badge { display:inline-block; font-size:11px; padding:2px 7px; border-radius:10px; background:#2b251f; border:1px solid var(--line); color:var(--mute); margin-right:4px; }
+  .badge.hot { background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:700; }
+  #walk { display:flex; align-items:center; gap:14px; padding:12px; border-radius:10px; background:#262019; border:1px solid var(--line); margin:10px 0; }
+  #arrow { font-size:38px; line-height:1; color:var(--accent); transition: transform .2s; width:44px; text-align:center; }
+  #dPhoto { width:100%; border-radius:8px; margin-top:8px; }
+  #toast { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); z-index:4000; background:#000; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; display:none; max-width:90%; text-align:center; }
+  .prow { padding:12px 0; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; cursor:pointer; }
+  .prow .ic { font-size:22px; width:32px; text-align:center; }
+  .prow .mid { flex:1; min-width:0; }
+  .prow .mid b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .prow .dd { color:var(--accent); font-weight:700; white-space:nowrap; }
+  #drawBar { display:none; position:absolute; top:112px; left:8px; z-index:1200; width:236px; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; }
+  #drawBar .btn { padding:9px; font-size:13px; }
+  #drawBar .two { margin-top:6px; }
+  #fWarn { display:none; margin-top:8px; padding:8px 10px; border-radius:8px; background:#3a2c14; border:1px solid var(--accent); font-size:13px; line-height:1.4; }
+  #fAvg { margin-top:6px; font-size:12px; color:var(--accent); }
+  .arow { padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; display:flex; gap:8px; align-items:center; }
+  .arow .mid { flex:1; min-width:0; }
+  .arow button { padding:6px 10px; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="topbar">
+  <button class="chip on" id="btnFollow">Follow</button>
+  <button class="chip" id="btnBase">Map: Topo</button>
+  <button class="chip" id="btnPin">Inspect</button>
+  <button class="chip" id="btnAdd">+ Pin</button>
+  <button class="chip" id="btnDraw">Draw</button>
+  <button class="chip" id="btnList">Pins</button>
+  <button class="chip" id="btnAlign">Align</button>
+  <div class="chip" id="status">Starting GPS...</div>
+</div>
+
+<div id="drawBar">
+  <div style="font-weight:700;margin-bottom:6px">Draw on the map</div>
+  <select id="dKind">
+    <option value="area">Area (pit, pond, boundary)</option>
+    <option value="line">Line (path, drift, wall)</option>
+  </select>
+  <div id="dInfo" style="font-size:12px;color:var(--mute);margin:6px 0">Tap the map to add points.</div>
+  <div class="two"><button class="btn alt" id="dSpot">Add my spot</button><button class="btn alt" id="dUndo">Undo</button></div>
+  <div class="two"><button class="btn alt" id="dCancel">Cancel</button><button class="btn" id="dFinish">Finish</button></div>
+</div>
+
+<div class="legend">
+  <div><i style="background:#8d6e63"></i>Mined, last worked before 1930</div>
+  <div><i style="background:#ff8f00"></i>1930 to 1949</div>
+  <div><i style="background:#e53935"></i>1950 or later</div>
+  <div><i style="background:#9e9e9e"></i>Date not recorded</div>
+  <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
+</div>
+
+<div id="sheet">
+  <div id="grab"><span>Under your feet</span><small id="grabHint">tap to collapse</small></div>
+  <div id="body">
+    <div id="verdict" class="verdict wait">Waiting for a location fix...</div>
+    <div id="cols">
+      <div id="strip"><div class="grd"></div></div>
+      <div id="list"></div>
+    </div>
+    <h4>Surface elevation</h4>
+    <div id="elev" class="row" style="border:0"><small>Not loaded yet</small></div>
+    <h4>Nearby official shafts and portals</h4>
+    <div id="holes"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Warning -->
+<div class="overlay top" id="modal">
+  <div class="card">
+    <h2>Read this first</h2>
+    <p>We are doing the best we can with the data we have been given. This map is only as accurate as what has been reported.</p>
+    <p>Old mine maps are missing workings, have position errors, and depth numbers are estimates. Never use this app to decide whether it is safe to dig, build, enter an opening, or walk on unstable ground. Stay out of mine openings and off subsiding ground.</p>
+    <div class="btns"><button class="btn" id="ok">I understand</button></div>
+    <p style="font-size:11px;color:var(--mute);text-align:center" id="buildTag"></p>
+  </div>
+</div>
+
+<!-- Pin form -->
+<div class="overlay" id="pForm" style="display:none">
+  <div class="card">
+    <h2 id="fTitleHead">New pin</h2>
+    <label>Type</label>
+    <select id="fCat"></select>
+    <label>Name</label>
+    <input id="fTitle" type="text" maxlength="80" placeholder="Example: Big maple by the stone wall">
+    <div id="fSpeciesWrap">
+      <label>Species or kind (optional)</label>
+      <input id="fSpecies" type="text" maxlength="60" list="speciesList" placeholder="Example: Sugar maple">
+      <datalist id="speciesList"></datalist>
+    </div>
+    <label>Status</label>
+    <select id="fStatus">
+      <option value="confirmed">Confirmed</option>
+      <option value="check">Needs checking or still searching</option>
+    </select>
+    <label>Season (months this spot matters, optional)</label>
+    <div class="two">
+      <div><select id="fFrom"></select></div>
+      <div><select id="fTo"></select></div>
+    </div>
+    <label>Notes</label>
+    <textarea id="fNote" maxlength="1000" placeholder="How to find it again, what you saw, hazards"></textarea>
+    <label>Photo (helps a lot when GPS drifts under trees)</label>
+    <input id="fPhoto" type="file" accept="image/*">
+    <img id="fPhotoPrev" alt="">
+    <label>Location</label>
+    <div id="fLoc" style="font-size:13px;color:var(--mute)"></div>
+    <div id="fAvg"></div>
+    <div id="fWarn"></div>
+    <div id="fShapeInfo" style="display:none;font-size:12px;color:var(--mute);margin-top:6px">To change the outline of a drawn shape, delete it and draw it again.</div>
+    <div id="fPointTools">
+      <div class="btns">
+        <button class="btn alt" id="fHere">Average my GPS</button>
+        <button class="btn alt" id="fMapPick">Pick on map</button>
+      </div>
+      <label>Or place it relative to another pin</label>
+      <div class="two">
+        <div><select id="oRef"></select></div>
+        <div><input id="oDist" type="number" inputmode="decimal" placeholder="Feet"></div>
+      </div>
+      <div class="two" style="margin-top:6px">
+        <div><select id="oDir"></select></div>
+        <div><button class="btn alt" style="width:100%" id="oApply">Apply offset</button></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn del" id="fDelete" style="display:none">Delete</button>
+      <button class="btn alt" id="fCancel">Cancel</button>
+      <button class="btn" id="fSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pin detail -->
+<div class="overlay" id="pDetail" style="display:none; align-items:flex-end;">
+  <div class="card">
+    <h2 id="dTitle"></h2>
+    <div id="dMeta"></div>
+    <div id="dMeasure" style="font-size:13px;color:var(--mute);margin-top:6px"></div>
+    <div id="walk"><div id="arrow">&#9650;</div><div><b id="dDist">...</b><div id="dBear" style="color:var(--mute);font-size:13px"></div></div></div>
+    <div id="dNote" style="white-space:pre-wrap;line-height:1.45"></div>
+    <img id="dPhoto" alt="" style="display:none">
+    <div id="dLoc" style="font-size:12px;color:var(--mute);margin-top:8px"></div>
+    <div class="btns">
+      <button class="btn alt" id="dGuide">Guide line</button>
+      <button class="btn alt" id="dEdit">Edit</button>
+      <button class="btn" id="dClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pin list -->
+<div class="overlay" id="pList" style="display:none">
+  <div class="card">
+    <h2>My pins</h2>
+    <div class="two">
+      <div><select id="lCat"></select></div>
+      <div><select id="lSeason"><option value="all">Any time</option><option value="now">In season now</option></select></div>
+    </div>
+    <div id="lRows"></div>
+    <div class="btns">
+      <button class="btn alt" id="lExport">Back up</button>
+      <button class="btn alt" id="lImport">Restore</button>
+      <button class="btn" id="lClose">Close</button>
+    </div>
+    <input id="lFile" type="file" accept="application/json,.json" style="display:none">
+    <p style="font-size:12px;color:var(--mute)">Pins and drawings live only on this phone. Use Back up now and then, and before clearing browser data.</p>
+  </div>
+</div>
+
+<!-- Align panel -->
+<div class="overlay" id="pAlign" style="display:none; align-items:flex-end; background:transparent; pointer-events:none;">
+  <div class="card" style="pointer-events:auto; max-height:58vh">
+    <h2>Align the mine map</h2>
+    <p style="font-size:13px;color:var(--mute)">Pin a real mine opening as a Mine entrance, then match it to its official dot. One match slides the map. Two or more matches far apart also fix rotation. The fix is trustworthy only near the matched entrances.</p>
+    <label>Entrance pin</label>
+    <select id="aPin"></select>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn alt" id="aNear">Match nearest dot</button>
+      <button class="btn alt" id="aPick">Tap a dot</button>
+    </div>
+    <div id="aList"></div>
+    <p id="aSummary" style="font-size:13px"></p>
+    <label>Fine tune (slides the whole overlay)</label>
+    <select id="nStep"><option value="5">5 ft</option><option value="25">25 ft</option><option value="100">100 ft</option></select>
+    <div class="two" style="margin-top:10px"><div></div><div><button class="btn alt" style="width:100%" data-n="1" data-e="0">North</button></div><div></div></div>
+    <div class="two" style="margin-top:6px"><div><button class="btn alt" style="width:100%" data-n="0" data-e="-1">West</button></div><div><button class="btn alt" style="width:100%" id="nReset">Clear nudge</button></div><div><button class="btn alt" style="width:100%" data-n="0" data-e="1">East</button></div></div>
+    <div class="two" style="margin-top:6px"><div></div><div><button class="btn alt" style="width:100%" data-n="-1" data-e="0">South</button></div><div></div></div>
+    <div class="btns"><button class="btn del" id="aReset">Reset all</button><button class="btn" id="aDone">Done</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var BUILD = "build 3 (topo, averaged GPS, offsets, align, draw)";
+
+  // ---------- Config ----------
+  var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
+  var URL_MOA     = DEP + "DMO_MinedOutAreaCoalUnderground/MapServer/0/query";
+  var URL_SHAFTS  = DEP + "DMO_MineShaftEntriesCoalUnderground/MapServer/0/query";
+  var URL_PORTALS = DEP + "DMO_MinePortalsandSeamElevationsHistoric/MapServer/0/query";
+  var URL_SEAMELV = DEP + "DMO_CoalSeamElevations/MapServer/0/query";
+  var URL_EPQS    = "https://epqs.nationalmap.gov/v1/json";
+  var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
+
+  var SWOYERSVILLE = [41.2987, -75.8791];
+  var SEAM_SEARCH_M = 500;
+  var SEAM_TRUST_M = 200;
+  var MIN_MOVE_M = 8;
+  var MIN_ZOOM_POLY = 14;
+  var NEAR_M = 61;              // about 200 ft caution zone around mapped workings
+  var AVG_MS = 15000;           // GPS averaging time for new pins
+  var GPS_WARN_FT = 30;         // warn when reported GPS error is worse than this
+  var ZONE_M = 152;             // about 500 ft "trust" circle around matched entrances
+
+  var CATS = {
+    mine:  { label: "Mine entrance", icon: "\u26CF", color: "#e53935" },
+    pit:   { label: "Open pit",      icon: "\uD83D\uDD73", color: "#ef6c00" },
+    tree:  { label: "Tree",          icon: "\uD83C\uDF33", color: "#2e7d32" },
+    water: { label: "Water source",  icon: "\uD83D\uDCA7", color: "#0288d1" },
+    other: { label: "Other",         icon: "\uD83D\uDCCD", color: "#7b1fa2" }
+  };
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DIRS = [["N", 0], ["NE", 45], ["E", 90], ["SE", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]];
+  // Editable starting points for Northeast PA. Pick the months that match what you see on the ground.
+  var SPECIES = [
+    { n: "Sugar maple (sap)", from: 2, to: 3 },
+    { n: "Red maple (sap)", from: 2, to: 3 },
+    { n: "Black walnut", from: 9, to: 10 },
+    { n: "Shagbark hickory", from: 9, to: 10 },
+    { n: "American chestnut", from: 9, to: 10 },
+    { n: "White oak (acorns)", from: 9, to: 10 },
+    { n: "Morel spot", from: 4, to: 5 },
+    { n: "Ramps", from: 4, to: 5 }
+  ];
+
+  // ---------- Helpers ----------
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function dist(a, b, c, d) {
+    var R = 6371000, r = Math.PI / 180;
+    var dLat = (c - a) * r, dLon = (d - b) * r;
+    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  function bearing(a, b, c, d) {
+    var r = Math.PI / 180, y = Math.sin((d - b) * r) * Math.cos(c * r);
+    var x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r);
+    return (Math.atan2(y, x) / r + 360) % 360;
+  }
+  function compassWord(deg) { return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8]; }
+  function fmtDist(m) {
+    var ft = m * 3.28084;
+    if (ft < 1000) return Math.round(ft) + " ft";
+    return (ft / 5280).toFixed(2) + " mi";
+  }
+  function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+  function qs(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(o[k]); }).join("&"); }
+  function getJSON(url, params) {
+    return fetch(url + "?" + qs(params)).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (j && j.error) throw new Error(j.error.message || "Service error");
+      return j;
+    });
+  }
+  function lastMinedYear(v) {
+    if (!v) return null;
+    var m = String(v).match(/(\d{4})/);
+    return m ? parseInt(m[1], 10) : null;
+  }
+  function eraColor(y) {
+    if (y == null) return "#9e9e9e";
+    if (y < 1930) return "#8d6e63";
+    if (y < 1950) return "#ff8f00";
+    return "#e53935";
+  }
+  var SEAM_COLORS = ["#ffd54f", "#ff8a65", "#4dd0e1", "#aed581", "#ba68c8", "#f06292", "#90caf9", "#ffb74d", "#80cbc4", "#e6ee9c"];
+  var toastT = null;
+  function toast(t) { var e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = "none"; }, 3200); }
+  function show(id, on) { $(id).style.display = on ? "flex" : "none"; }
+  function isPoint(p) { return !p.kind || p.kind === "point"; }
+
+  // ---------- Map and base layers ----------
+  var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: 19 }).setView(SWOYERSVILLE, 16);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+
+  var topo = L.tileLayer(URL_TOPO, { maxZoom: 19, maxNativeZoom: 16, attribution: "USGS The National Map" });
+  var sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery &copy; Esri" });
+  var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
+  var BASES = [{ n: "Topo", l: topo }, { n: "Satellite", l: sat }, { n: "Street", l: osm }];
+  var baseIdx = 0, topoWarned = false;
+  topo.addTo(map);
+  topo.on("tileerror", function () { if (!topoWarned) { topoWarned = true; toast("Some topo tiles did not load. Try Satellite or Street if the map looks blank."); } });
+
+  var polyLayer = L.geoJSON(null, {
+    coordsToLatLng: function (c) { var q = fwd(c[1], c[0]); return L.latLng(q[0], q[1]); },
+    style: function (f) {
+      var c = eraColor(lastMinedYear(f.properties && f.properties.LASTMINED));
+      return { color: c, weight: 1, fillColor: c, fillOpacity: 0.22 };
+    },
+    onEachFeature: function (f, l) {
+      var p = f.properties || {};
+      l.bindPopup("<b>" + esc(p.COAL_SEAM) + "</b><br>" + esc(p.OPERATION) + "<br>" + esc(p.OPERATOR) + "<br>Last mined: " + esc(p.LASTMINED || "not recorded") + "<br>Source: " + esc(p.MAP_SOURCE));
+      l.on("click", function () { if (drawing) l.closePopup(); });
+    }
+  }).addTo(map);
+
+  var holeLayer = L.layerGroup().addTo(map);
+  var pinLayer = L.layerGroup().addTo(map);
+  var alignLayer = L.layerGroup().addTo(map);
+  var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
+
+  // ---------- State ----------
+  var follow = true, inspectMode = false;
+  var myPos = null;                // {lat, lon, acc}
+  var lastQ = null;
+  var busy = false, queued = null;
+  var loadedKey = "";
+  var pins = [];                   // all saved pins and shapes
+  var heading = null;              // device compass heading in degrees
+  var detailId = null;             // pin open in detail view
+  var guideId = null;              // pin that has a guide line
+  var form = null;                 // form state
+  var pickingOnMap = false;
+  var drawing = null;              // active drawing {kind, pts, layer}
+  var avg = null;                  // active GPS averaging {t0, s}
+  var aPicking = null;             // pin id waiting for a dot tap
+
+  // ---------- ALIGN MATH START ----------
+  var LAT0 = 41.2987, LON0 = -75.8791, KY = 111320, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
+  var pairs = [];                  // [{pid, dlat, dlon, label}] entrance matches
+  var nudge = { n: 0, e: 0 };      // fine tune, meters
+  var T = identityT();             // current transform, data position -> real position
+
+  function toXY(lat, lon) { return [(lon - LON0) * KX, (lat - LAT0) * KY]; }
+  function fromXY(x, y) { return [LAT0 + y / KY, LON0 + x / KX]; }
+  function identityT() { return { cdx: 0, cdy: 0, cpx: 0, cpy: 0, th: 0, n: 0, rms: null, resBy: {}, used: [] }; }
+  function fwd(lat, lon) {
+    var p = toXY(lat, lon), dx = p[0] - T.cdx, dy = p[1] - T.cdy, c = Math.cos(T.th), s = Math.sin(T.th);
+    return fromXY(c * dx - s * dy + T.cpx, s * dx + c * dy + T.cpy);
+  }
+  function inv(lat, lon) {
+    var p = toXY(lat, lon), dx = p[0] - T.cpx, dy = p[1] - T.cpy, c = Math.cos(T.th), s = Math.sin(T.th);
+    return fromXY(c * dx + s * dy + T.cdx, -s * dx + c * dy + T.cdy);
+  }
+  function meanXY(a) { var x = 0, y = 0; a.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / a.length, y / a.length]; }
+  function computeT() {
+    var t = identityT(), D = [], R = [], ids = [];
+    pairs.forEach(function (q) {
+      var p = byId(q.pid);
+      if (!p || !isPoint(p)) return;
+      D.push(toXY(q.dlat, q.dlon)); R.push(toXY(p.lat, p.lon)); ids.push(q.pid);
+    });
+    var n = D.length; t.n = n; t.used = ids;
+    if (n >= 1) {
+      var cd = meanXY(D), cp = meanXY(R), spread = 0, i, j;
+      t.cdx = cd[0]; t.cdy = cd[1]; t.cpx = cp[0]; t.cpy = cp[1];
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) spread = Math.max(spread, Math.hypot(D[i][0] - D[j][0], D[i][1] - D[j][1]));
+      if (n >= 2 && spread >= 45) {
+        var sc = 0, sd = 0;
+        for (i = 0; i < n; i++) {
+          var ax = D[i][0] - cd[0], ay = D[i][1] - cd[1], bx = R[i][0] - cp[0], by = R[i][1] - cp[1];
+          sc += ax * by - ay * bx; sd += ax * bx + ay * by;
+        }
+        t.th = Math.atan2(sc, sd);
+      }
+      var c = Math.cos(t.th), s = Math.sin(t.th), sum = 0;
+      for (i = 0; i < n; i++) {
+        var dx = D[i][0] - t.cdx, dy = D[i][1] - t.cdy;
+        var e = Math.hypot(c * dx - s * dy + t.cpx - R[i][0], s * dx + c * dy + t.cpy - R[i][1]);
+        t.resBy[ids[i]] = e; sum += e * e;
+      }
+      t.rms = Math.sqrt(sum / n);
+    }
+    t.cpx += nudge.e; t.cpy += nudge.n;
+    return t;
+  }
+  // ---------- ALIGN MATH END ----------
+
+  function adjusted() { return pairs.length > 0 || nudge.n !== 0 || nudge.e !== 0; }
+  function loadAlign() {
+    try {
+      var j = JSON.parse(localStorage.getItem("ms_align2") || "null");
+      if (j) {
+        pairs = (j.pairs || []).filter(function (q) { return q && typeof q.pid === "string" && isFinite(q.dlat) && isFinite(q.dlon); });
+        if (j.nudge && isFinite(j.nudge.n) && isFinite(j.nudge.e)) nudge = { n: j.nudge.n, e: j.nudge.e };
+        return;
+      }
+      var o = JSON.parse(localStorage.getItem("ms_off") || "null");
+      if (o && isFinite(o.n) && isFinite(o.e)) nudge = { n: o.n, e: o.e };
+    } catch (e) {}
+  }
+  function saveAlign() { try { localStorage.setItem("ms_align2", JSON.stringify({ pairs: pairs, nudge: nudge })); } catch (e) {} }
+  function setT() { T = computeT(); saveAlign(); }
+  function nudgeText() {
+    var n = Math.round(nudge.n * 3.28084), e = Math.round(nudge.e * 3.28084);
+    if (!n && !e) return "";
+    return Math.abs(e) + " ft " + (e >= 0 ? "east" : "west") + ", " + Math.abs(n) + " ft " + (n >= 0 ? "north" : "south");
+  }
+  function alignShort() {
+    var parts = [];
+    if (T.n) parts.push(T.n + " entrance match" + (T.n > 1 ? "es" : "") + ", average miss " + Math.round(T.rms * 3.28084) + " ft");
+    if (Math.abs(T.th) > 0.0009) parts.push("rotated " + (T.th * 180 / Math.PI).toFixed(1) + " degrees");
+    var nt = nudgeText(); if (nt) parts.push("nudged " + nt);
+    return parts.join("; ");
+  }
+
+  loadAlign();
+
+  // ---------- Pin storage (IndexedDB, stays on the phone) ----------
+  var db = null;
+  function dbOpen() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error("No IndexedDB"));
+      var rq = indexedDB.open("mineseeker", 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("pins", { keyPath: "id" }); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function dbAll() {
+    return new Promise(function (res, rej) {
+      var rq = db.transaction("pins", "readonly").objectStore("pins").getAll();
+      rq.onsuccess = function () { res(rq.result || []); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function dbPut(p) {
+    return new Promise(function (res, rej) {
+      var tx = db.transaction("pins", "readwrite"); tx.objectStore("pins").put(p);
+      tx.oncomplete = function () { res(); };
+      tx.onerror = function () { rej(tx.error); };
+    });
+  }
+  function dbDel(id) {
+    return new Promise(function (res, rej) {
+      var tx = db.transaction("pins", "readwrite"); tx.objectStore("pins").delete(id);
+      tx.oncomplete = function () { res(); };
+      tx.onerror = function () { rej(tx.error); };
+    });
+  }
+
+  // ---------- Season ----------
+  function inSeason(p) {
+    var f = p.from | 0, t = p.to | 0;
+    if (!f || !t) return false;
+    var m = new Date().getMonth() + 1;
+    return f <= t ? (m >= f && m <= t) : (m >= f || m <= t);
+  }
+  function seasonText(p) {
+    var f = p.from | 0, t = p.to | 0;
+    if (!f || !t) return "";
+    return f === t ? MONTHS[f - 1] : MONTHS[f - 1] + " to " + MONTHS[t - 1];
+  }
+
+  // ---------- Shapes: measuring and nearest points ----------
+  function shapeLengthM(pts) { var s = 0; for (var i = 1; i < pts.length; i++) s += dist(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); return s; }
+  function shapeAreaM2(pts) {
+    var xy = pts.map(function (q) { return toXY(q[0], q[1]); }), a = 0;
+    for (var i = 0; i < xy.length; i++) { var j = (i + 1) % xy.length; a += xy[i][0] * xy[j][1] - xy[j][0] * xy[i][1]; }
+    return Math.abs(a) / 2;
+  }
+  function centroid(pts) { var la = 0, lo = 0; pts.forEach(function (q) { la += q[0]; lo += q[1]; }); return [la / pts.length, lo / pts.length]; }
+  function nearestTarget(p, from) {
+    if (isPoint(p) || !p.pts || !p.pts.length || !from) return [p.lat, p.lon];
+    var best = p.pts[0], bd = 1e18;
+    p.pts.forEach(function (q) { var d = dist(from.lat, from.lon, q[0], q[1]); if (d < bd) { bd = d; best = q; } });
+    return best;
+  }
+  function measureText(p) {
+    if (isPoint(p) || !p.pts) return "";
+    if (p.kind === "line") return "Length about " + Math.round(shapeLengthM(p.pts) * 3.28084).toLocaleString() + " ft";
+    var ft2 = shapeAreaM2(p.pts) * 10.7639;
+    return "Area about " + Math.round(ft2).toLocaleString() + " sq ft (" + (ft2 / 43560).toFixed(2) + " acres)";
+  }
+
+  // ---------- Pin markers and shapes ----------
+  function pinIcon(p) {
+    var c = CATS[p.cat] || CATS.other;
+    var cls = "pin" + (p.status === "check" ? " chk" : "") + (inSeason(p) ? " hot" : "");
+    return L.divIcon({ className: "", html: '<div class="' + cls + '" style="background:' + c.color + '">' + c.icon + '</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+  }
+  function redrawPins() {
+    pinLayer.clearLayers();
+    pins.forEach(function (p) {
+      var c = CATS[p.cat] || CATS.other, g = null;
+      if (p.kind === "area" && p.pts && p.pts.length >= 3) g = L.polygon(p.pts, { color: c.color, weight: 3, fillColor: c.color, fillOpacity: 0.25, bubblingMouseEvents: false });
+      else if (p.kind === "line" && p.pts && p.pts.length >= 2) g = L.polyline(p.pts, { color: c.color, weight: 4, bubblingMouseEvents: false });
+      if (g) {
+        g.on("click", function (e) { if (drawing) addVertex(e.latlng); else openDetail(p.id); });
+        g.addTo(pinLayer);
+      }
+      var m = L.marker([p.lat, p.lon], { icon: pinIcon(p), title: p.title });
+      m.on("click", function (e) { if (drawing) addVertex(e.latlng); else openDetail(p.id); });
+      m.addTo(pinLayer);
+    });
+  }
+  function byId(id) { for (var i = 0; i < pins.length; i++) if (pins[i].id === id) return pins[i]; return null; }
+
+  // ---------- Pin form ----------
+  function fillSelect(el, items) { el.innerHTML = items.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(""); }
+  function initForm() {
+    fillSelect($("fCat"), Object.keys(CATS).map(function (k) { return [k, CATS[k].icon + " " + CATS[k].label]; }));
+    var mo = [["0", "Not set"]].concat(MONTHS.map(function (m, i) { return [String(i + 1), m]; }));
+    fillSelect($("fFrom"), mo); fillSelect($("fTo"), mo);
+    fillSelect($("oDir"), DIRS.map(function (d) { return [String(d[1]), d[0]]; }));
+    $("speciesList").innerHTML = SPECIES.map(function (s) { return '<option value="' + esc(s.n) + '">'; }).join("");
+    fillSelect($("lCat"), [["all", "All types"]].concat(Object.keys(CATS).map(function (k) { return [k, CATS[k].label]; })));
+  }
+  function fillRefPins(selfId) {
+    var opts = [["", "Choose a pin"]];
+    pins.forEach(function (p) { if (isPoint(p) && p.id !== selfId) opts.push([p.id, (CATS[p.cat] || CATS.other).icon + " " + p.title]); });
+    fillSelect($("oRef"), opts);
+  }
+  function openForm(p, lat, lon, acc, shape) {
+    var kind = p ? (p.kind || "point") : (shape ? shape.kind : "point");
+    form = {
+      id: p ? p.id : null, kind: kind, pts: p ? (p.pts || null) : (shape ? shape.pts : null),
+      lat: p ? p.lat : lat, lon: p ? p.lon : lon, acc: p ? p.acc : acc,
+      photo: p ? p.photo : null, created: p ? p.created : null, refNote: p ? (p.refNote || "") : ""
+    };
+    $("fTitleHead").textContent = p ? "Edit pin" : (kind === "point" ? "New pin" : "New drawing");
+    $("fCat").value = p ? p.cat : (kind === "area" ? "pit" : (kind === "line" ? "other" : "tree"));
+    $("fTitle").value = p ? p.title : "";
+    $("fSpecies").value = p ? (p.species || "") : "";
+    $("fStatus").value = p ? p.status : "confirmed";
+    $("fFrom").value = String(p ? (p.from | 0) : 0);
+    $("fTo").value = String(p ? (p.to | 0) : 0);
+    $("fNote").value = p ? (p.note || "") : "";
+    $("fPhoto").value = "";
+    $("oDist").value = "";
+    $("fDelete").style.display = p ? "block" : "none";
+    $("fPointTools").style.display = kind === "point" ? "block" : "none";
+    $("fShapeInfo").style.display = kind === "point" ? "none" : "block";
+    fillRefPins(form.id);
+    setPhotoPrev(form.photo);
+    syncFormLoc();
+    syncSpeciesVisibility();
+    $("fAvg").textContent = "";
+    show("pForm", true);
+  }
+  function setPhotoPrev(src) {
+    var im = $("fPhotoPrev");
+    if (src) { im.src = src; im.style.display = "block"; } else { im.removeAttribute("src"); im.style.display = "none"; }
+  }
+  function syncFormLoc() {
+    var t;
+    if (form.kind !== "point") t = (form.kind === "area" ? "Area" : "Line") + " with " + (form.pts ? form.pts.length : 0) + " points";
+    else {
+      t = form.lat.toFixed(6) + ", " + form.lon.toFixed(6) + (form.acc ? "  (GPS +/- " + Math.round(form.acc * 3.28) + " ft)" : "");
+      if (form.refNote) t += "  (" + form.refNote + ")";
+    }
+    $("fLoc").textContent = t;
+    var w = $("fWarn");
+    if (form.kind === "point" && form.acc && form.acc * 3.28084 > GPS_WARN_FT) {
+      w.textContent = "GPS is about " + Math.round(form.acc * 3.28084) + " ft off right now. Wait for it to settle, move to open sky, or use Pick on map or an offset from a trusted pin.";
+      w.style.display = "block";
+    } else w.style.display = "none";
+  }
+  function syncSpeciesVisibility() {
+    $("fSpeciesWrap").style.display = ($("fCat").value === "tree" || $("fCat").value === "other") ? "block" : "none";
+  }
+  $("fCat").onchange = syncSpeciesVisibility;
+  $("fSpecies").addEventListener("change", function () {
+    var v = $("fSpecies").value.trim().toLowerCase();
+    for (var i = 0; i < SPECIES.length; i++) {
+      if (SPECIES[i].n.toLowerCase() === v) {
+        if ($("fFrom").value === "0" && $("fTo").value === "0") { $("fFrom").value = String(SPECIES[i].from); $("fTo").value = String(SPECIES[i].to); }
+        if (!$("fTitle").value.trim()) $("fTitle").value = SPECIES[i].n.replace(/ \(.*\)$/, "");
+        break;
+      }
+    }
+  });
+  $("fPhoto").onchange = function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var url = URL.createObjectURL(f), img = new Image();
+    img.onload = function () {
+      var max = 800, s = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      form.photo = c.toDataURL("image/jpeg", 0.7);
+      URL.revokeObjectURL(url);
+      setPhotoPrev(form.photo);
+    };
+    img.onerror = function () { toast("Could not read that photo"); };
+    img.src = url;
+  };
+
+  // Averaged GPS capture
+  function startAvg() {
+    if (!myPos) { toast("No GPS fix yet"); return; }
+    avg = { t0: Date.now(), s: [{ lat: myPos.lat, lon: myPos.lon, acc: myPos.acc }] };
+    updateAvgUI();
+  }
+  function updateAvgUI() {
+    if (!avg) return;
+    var sec = Math.min(AVG_MS / 1000, Math.round((Date.now() - avg.t0) / 1000));
+    $("fAvg").textContent = "Averaging GPS, hold still: " + sec + " of " + (AVG_MS / 1000) + " s (" + avg.s.length + " readings)";
+  }
+  function finishAvg() {
+    if (!avg) return;
+    var a = avg; avg = null;
+    if (!form || form.kind !== "point" || !a.s.length) { $("fAvg").textContent = ""; return; }
+    var sw = 0, la = 0, lo = 0, sa = 0;
+    a.s.forEach(function (r) { var w = 1 / Math.pow(Math.max(r.acc || 10, 3), 2); sw += w; la += w * r.lat; lo += w * r.lon; sa += r.acc || 10; });
+    form.lat = la / sw; form.lon = lo / sw; form.acc = sa / a.s.length; form.refNote = "";
+    $("fAvg").textContent = "Averaged " + a.s.length + " readings.";
+    syncFormLoc();
+  }
+  $("fHere").onclick = function () { startAvg(); };
+  $("fMapPick").onclick = function () {
+    avg = null; $("fAvg").textContent = "";
+    pickingOnMap = true; show("pForm", false);
+    setStatus("Tap the map where the pin goes");
+    toast("Tap the map where the pin goes");
+  };
+  $("oApply").onclick = function () {
+    var ref = byId($("oRef").value), ft = parseFloat($("oDist").value);
+    if (!ref) { toast("Choose a reference pin first"); return; }
+    if (!isFinite(ft) || ft <= 0) { toast("Enter the distance in feet"); return; }
+    var brg = parseFloat($("oDir").value) * Math.PI / 180, m = ft / 3.28084;
+    var lat = ref.lat + (m * Math.cos(brg)) / 111320;
+    var lon = ref.lon + (m * Math.sin(brg)) / (111320 * Math.cos(ref.lat * Math.PI / 180));
+    avg = null; $("fAvg").textContent = "";
+    form.lat = lat; form.lon = lon; form.acc = null;
+    form.refNote = Math.round(ft) + " ft " + $("oDir").options[$("oDir").selectedIndex].text + " of " + ref.title;
+    syncFormLoc();
+  };
+  $("fCancel").onclick = function () { avg = null; show("pForm", false); form = null; };
+  $("fDelete").onclick = function () {
+    if (!form || !form.id) return;
+    if (!window.confirm("Delete this pin? This cannot be undone.")) return;
+    var id = form.id;
+    dbDel(id).then(function () {
+      pins = pins.filter(function (x) { return x.id !== id; });
+      pairs = pairs.filter(function (q) { return q.pid !== id; });
+      if (guideId === id) { guideId = null; clearGuide(); }
+      if (detailId === id) detailId = null;
+      avg = null; setT(); redrawPins(); renderPinList(); refreshOverlay(); show("pForm", false); form = null; toast("Pin deleted");
+    }).catch(function () { toast("Could not delete the pin"); });
+  };
+  $("fSave").onclick = function () {
+    if (avg) finishAvg();
+    var title = $("fTitle").value.trim() || $("fSpecies").value.trim() || CATS[$("fCat").value].label;
+    var now = Date.now();
+    var p = {
+      id: form.id || ("p" + now + Math.random().toString(36).slice(2, 6)),
+      kind: form.kind, pts: form.kind === "point" ? null : form.pts,
+      cat: $("fCat").value, title: title, species: $("fSpecies").value.trim(),
+      status: $("fStatus").value, from: parseInt($("fFrom").value, 10) || 0, to: parseInt($("fTo").value, 10) || 0,
+      note: $("fNote").value.trim(), photo: form.photo || null, refNote: form.refNote || "",
+      lat: form.lat, lon: form.lon, acc: form.acc || null,
+      created: form.created || now, updated: now
+    };
+    if ((p.from && !p.to) || (!p.from && p.to)) { toast("Set both season months, or leave both unset"); return; }
+    dbPut(p).then(function () {
+      var i = pins.findIndex(function (x) { return x.id === p.id; });
+      if (i >= 0) pins[i] = p; else pins.push(p);
+      setT(); redrawPins(); drawAlignZones(); show("pForm", false); form = null;
+      toast("Saved");
+      if (detailId === p.id) openDetail(p.id);
+      renderPinList();
+    }).catch(function () { toast("Could not save. Storage may be full or blocked."); });
+  };
+
+  // ---------- Pin detail and walk-back ----------
+  function openDetail(id) {
+    var p = byId(id); if (!p) return;
+    detailId = id;
+    var c = CATS[p.cat] || CATS.other;
+    $("dTitle").textContent = c.icon + " " + p.title;
+    var meta = '<span class="badge">' + esc(c.label) + '</span>';
+    if (!isPoint(p)) meta += '<span class="badge">' + (p.kind === "area" ? "Area" : "Line") + '</span>';
+    if (p.species) meta += '<span class="badge">' + esc(p.species) + '</span>';
+    meta += '<span class="badge">' + (p.status === "check" ? "Needs checking" : "Confirmed") + '</span>';
+    if (p.from && p.to) meta += '<span class="badge' + (inSeason(p) ? " hot" : "") + '">' + esc(seasonText(p)) + (inSeason(p) ? " (now)" : "") + '</span>';
+    if (p.cat === "mine" || p.cat === "pit") meta += '<span class="badge" style="color:#ffb4ab">Stay out and stay back</span>';
+    $("dMeta").innerHTML = meta;
+    $("dMeasure").textContent = measureText(p);
+    $("dNote").textContent = p.note || "";
+    var ph = $("dPhoto");
+    if (p.photo && String(p.photo).indexOf("data:image/") === 0) { ph.src = p.photo; ph.style.display = "block"; } else { ph.removeAttribute("src"); ph.style.display = "none"; }
+    $("dLoc").textContent = p.lat.toFixed(6) + ", " + p.lon.toFixed(6) + (p.acc ? "  (saved with GPS +/- " + Math.round(p.acc * 3.28) + " ft)" : "") + (p.refNote ? "  (" + p.refNote + ")" : "");
+    $("dGuide").textContent = guideId === id ? "Hide guide" : "Guide line";
+    updateWalk();
+    show("pDetail", true);
+  }
+  function updateWalk() {
+    if (!detailId) return;
+    var p = byId(detailId); if (!p) return;
+    var arrow = $("arrow");
+    if (!myPos) { $("dDist").textContent = "Waiting for GPS"; $("dBear").textContent = ""; arrow.style.visibility = "hidden"; return; }
+    var t = nearestTarget(p, myPos);
+    var d = dist(myPos.lat, myPos.lon, t[0], t[1]), b = bearing(myPos.lat, myPos.lon, t[0], t[1]);
+    $("dDist").textContent = fmtDist(d) + " away" + (isPoint(p) ? "" : " (nearest point)");
+    var near = d < Math.max(15, myPos.acc || 0);
+    $("dBear").textContent = near ? "You are within GPS error. Look for the photo and notes." : compassWord(b) + " (" + Math.round(b) + " degrees)";
+    if (heading == null) { arrow.style.visibility = "hidden"; }
+    else { arrow.style.visibility = "visible"; arrow.style.transform = "rotate(" + Math.round(b - heading) + "deg)"; }
+  }
+  $("dClose").onclick = function () { detailId = null; show("pDetail", false); };
+  $("dEdit").onclick = function () { var p = byId(detailId); if (!p) return; show("pDetail", false); openForm(p); };
+  $("dGuide").onclick = function () {
+    if (guideId === detailId) { guideId = null; clearGuide(); $("dGuide").textContent = "Guide line"; return; }
+    guideId = detailId; $("dGuide").textContent = "Hide guide"; drawGuide();
+    var p = byId(guideId);
+    if (p) { var t = nearestTarget(p, myPos); map.fitBounds(L.latLngBounds([[t[0], t[1]], myPos ? [myPos.lat, myPos.lon] : [t[0], t[1]]]).pad(0.4), { maxZoom: 19 }); }
+    show("pDetail", false);
+  };
+  function clearGuide() { if (guideLine) { map.removeLayer(guideLine); guideLine = null; } }
+  function drawGuide() {
+    clearGuide();
+    var p = guideId && byId(guideId);
+    if (!p || !myPos) return;
+    var t = nearestTarget(p, myPos);
+    guideLine = L.polyline([[myPos.lat, myPos.lon], [t[0], t[1]]], { color: "#f5a524", weight: 3, dashArray: "6 8" }).addTo(map);
+  }
+  function onHeading(e) {
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+    else if (e.absolute && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
+    else if (e.type === "deviceorientationabsolute" && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
+    if (h != null) { heading = h; updateWalk(); }
+  }
+  window.addEventListener("deviceorientationabsolute", onHeading, true);
+  window.addEventListener("deviceorientation", onHeading, true);
+
+  // ---------- Drawing ----------
+  function startDraw() {
+    drawing = { kind: $("dKind").value, pts: [], layer: L.layerGroup().addTo(map) };
+    follow = false; $("btnFollow").classList.remove("on");
+    $("btnDraw").classList.add("on"); $("drawBar").style.display = "block";
+    updateDraw();
+  }
+  function endDraw() {
+    if (drawing) { map.removeLayer(drawing.layer); drawing = null; }
+    $("btnDraw").classList.remove("on"); $("drawBar").style.display = "none";
+  }
+  function addVertex(ll) { if (!drawing) return; drawing.pts.push([ll.lat, ll.lng]); updateDraw(); }
+  function updateDraw() {
+    if (!drawing) return;
+    var pts = drawing.pts, kind = drawing.kind;
+    drawing.layer.clearLayers();
+    if (kind === "area" && pts.length >= 3) L.polygon(pts, { color: "#f5a524", weight: 3, dashArray: "6 6", fillOpacity: 0.15, interactive: false }).addTo(drawing.layer);
+    else if (pts.length >= 2) L.polyline(pts, { color: "#f5a524", weight: 3, dashArray: "6 6", interactive: false }).addTo(drawing.layer);
+    pts.forEach(function (q) { L.circleMarker(q, { radius: 5, color: "#fff", weight: 2, fillColor: "#f5a524", fillOpacity: 1, interactive: false }).addTo(drawing.layer); });
+    var need = kind === "area" ? 3 : 2;
+    $("dInfo").textContent = pts.length + " point" + (pts.length === 1 ? "" : "s") + (pts.length < need ? ". Need at least " + need + "." : ". Tap Finish when done.");
+  }
+  $("btnDraw").onclick = function () { if (drawing) endDraw(); else startDraw(); };
+  $("dKind").onchange = function () { if (drawing) { drawing.kind = $("dKind").value; updateDraw(); } };
+  $("dSpot").onclick = function () { if (!drawing) return; if (!myPos) { toast("No GPS fix yet"); return; } addVertex({ lat: myPos.lat, lng: myPos.lon }); };
+  $("dUndo").onclick = function () { if (drawing) { drawing.pts.pop(); updateDraw(); } };
+  $("dCancel").onclick = endDraw;
+  $("dFinish").onclick = function () {
+    if (!drawing) return;
+    var need = drawing.kind === "area" ? 3 : 2;
+    if (drawing.pts.length < need) { toast("Add at least " + need + " points first"); return; }
+    var kind = drawing.kind, pts = drawing.pts.slice(), c = centroid(pts);
+    endDraw();
+    openForm(null, c[0], c[1], null, { kind: kind, pts: pts });
+  };
+
+  // ---------- Pin list, backup, restore ----------
+  function renderPinList() {
+    if ($("pList").style.display === "none") return;
+    var cat = $("lCat").value, season = $("lSeason").value;
+    var rows = pins.filter(function (p) { return (cat === "all" || p.cat === cat) && (season === "all" || inSeason(p)); });
+    rows.forEach(function (p) { var t = nearestTarget(p, myPos); p._d = myPos ? dist(myPos.lat, myPos.lon, t[0], t[1]) : null; });
+    rows.sort(function (a, b) { return (a._d == null ? 1e12 : a._d) - (b._d == null ? 1e12 : b._d); });
+    $("lRows").innerHTML = rows.length ? rows.map(function (p) {
+      var c = CATS[p.cat] || CATS.other;
+      return '<div class="prow" data-id="' + esc(p.id) + '"><div class="ic">' + c.icon + '</div><div class="mid"><b>' + esc(p.title) + '</b><small style="color:var(--mute)">' +
+        esc(c.label) + (isPoint(p) ? "" : " / " + (p.kind === "area" ? "area" : "line")) + (p.from && p.to ? " / " + esc(seasonText(p)) : "") + (inSeason(p) ? " (in season)" : "") + (p.status === "check" ? " / needs checking" : "") +
+        '</small></div><div class="dd">' + (p._d == null ? "" : fmtDist(p._d)) + '</div></div>';
+    }).join("") : '<p style="color:var(--mute)">Nothing matches. Tap + Pin to add one, Draw to outline something, or long press the map.</p>';
+    Array.prototype.forEach.call($("lRows").querySelectorAll(".prow"), function (el) {
+      el.onclick = function () {
+        var id = el.getAttribute("data-id"), p = byId(id); if (!p) return;
+        show("pList", false); follow = false; $("btnFollow").classList.remove("on");
+        map.setView([p.lat, p.lon], 18); openDetail(id);
+      };
+    });
+  }
+  $("btnList").onclick = function () { show("pList", true); renderPinList(); };
+  $("lClose").onclick = function () { show("pList", false); };
+  $("lCat").onchange = renderPinList; $("lSeason").onchange = renderPinList;
+  $("lExport").onclick = function () {
+    if (!pins.length) { toast("Nothing to back up yet"); return; }
+    var blob = new Blob([JSON.stringify({ app: "mineseeker", version: 2, exported: new Date().toISOString(), pins: pins.map(function (p) { var q = Object.assign({}, p); delete q._d; return q; }) })], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "mineseeker-pins-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    toast("Backup saved to your downloads");
+  };
+  $("lImport").onclick = function () { $("lFile").click(); };
+  $("lFile").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var j = JSON.parse(rd.result), list = Array.isArray(j) ? j : j.pins, add = 0, jobs = [];
+        if (!Array.isArray(list)) throw new Error("bad file");
+        list.forEach(function (x) {
+          if (!x || typeof x.lat !== "number" || typeof x.lon !== "number" || !isFinite(x.lat) || !isFinite(x.lon)) return;
+          var kind = x.kind === "area" || x.kind === "line" ? x.kind : "point", pts = null;
+          if (kind !== "point") {
+            if (!Array.isArray(x.pts) || x.pts.length > 500) return;
+            pts = x.pts.filter(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); }).map(function (q) { return [Number(q[0]), Number(q[1])]; });
+            if (pts.length < (kind === "area" ? 3 : 2)) return;
+          }
+          var p = {
+            id: typeof x.id === "string" && x.id ? x.id.slice(0, 40) : "p" + Date.now() + Math.random().toString(36).slice(2, 6),
+            kind: kind, pts: pts,
+            cat: CATS[x.cat] ? x.cat : "other", title: String(x.title || "Pin").slice(0, 80), species: String(x.species || "").slice(0, 60),
+            status: x.status === "check" ? "check" : "confirmed", from: Math.min(12, Math.max(0, x.from | 0)), to: Math.min(12, Math.max(0, x.to | 0)),
+            note: String(x.note || "").slice(0, 1000), refNote: String(x.refNote || "").slice(0, 120),
+            photo: (typeof x.photo === "string" && x.photo.indexOf("data:image/") === 0) ? x.photo : null,
+            lat: x.lat, lon: x.lon, acc: typeof x.acc === "number" ? x.acc : null, created: x.created || Date.now(), updated: Date.now()
+          };
+          if (byId(p.id)) return;
+          jobs.push(dbPut(p).then(function () { pins.push(p); add++; }));
+        });
+        Promise.all(jobs).then(function () { redrawPins(); renderPinList(); toast("Restored " + add + " item" + (add === 1 ? "" : "s")); });
+      } catch (e) { toast("That file is not a MineSeeker backup"); }
+    };
+    rd.readAsText(f); this.value = "";
+  };
+
+  // ---------- Viewport data (mine polygons, official shafts) ----------
+  var viewTimer = null;
+  function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
+  function loadView() {
+    if (map.getZoom() < MIN_ZOOM_POLY) { polyLayer.clearLayers(); holeLayer.clearLayers(); loadedKey = ""; return; }
+    var b = map.getBounds().pad(0.2);
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
+    if (key === loadedKey) return;
+    loadedKey = key;
+    // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
+    var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
+    var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
+    var env = [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)].join(",");
+    var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
+
+    getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 }))
+      .then(function (g) { polyLayer.clearLayers(); polyLayer.addData(g); })
+      .catch(function (e) { setStatus("Mine areas failed: " + e.message); });
+
+    holeLayer.clearLayers();
+    getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" }))
+      .then(function (g) { addHoles(g, "Shaft or entry", function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
+      .catch(function () {});
+    getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
+      .then(function (g) { addHoles(g, "Portal", function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
+      .catch(function () {});
+  }
+  function addHoles(g, kindLabel, titleFn, lineFn) {
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      var q = fwd(c[1], c[0]);
+      var label = titleFn(p) + (lineFn(p)[0] ? " (" + lineFn(p)[0] + ")" : "");
+      var m = L.circleMarker([q[0], q[1]], { radius: 6, color: "#003c43", weight: 2, fillColor: "#00e5ff", fillOpacity: 0.95, bubblingMouseEvents: false, _raw: [c[1], c[0]], _label: label });
+      m.bindPopup("<b>" + esc(titleFn(p)) + "</b><br>" + lineFn(p).filter(Boolean).map(esc).join("<br>"));
+      m.on("click", function (e) {
+        if (aPicking) { m.closePopup(); addPair(aPicking, c[1], c[0], label); aPicking = null; show("pAlign", true); return; }
+        if (drawing) { m.closePopup(); addVertex(e.latlng); }
+      });
+      m.addTo(holeLayer);
+    });
+  }
+  map.on("moveend", scheduleView);
+  function refreshOverlay() {
+    polyLayer.clearLayers(); holeLayer.clearLayers(); loadedKey = "";
+    loadView(); drawAlignZones();
+    if (lastQ) inspect(lastQ.lat, lastQ.lon);
+  }
+
+  // ---------- Inspection (what is under this spot) ----------
+  function inspect(lat, lon) {
+    if (busy) { queued = { lat: lat, lon: lon }; return; }
+    busy = true; lastQ = { lat: lat, lon: lon };
+    setVerdict("wait", "Checking mine records...", "");
+    // Mine data is queried at the matching position in the official data, after undoing your alignment
+    var q = inv(lat, lon), qlat = q[0], qlon = q[1];
+    var pt = { geometry: qlon + "," + qlat, geometryType: "esriGeometryPoint", inSR: 4326, outSR: 4326, f: "json" };
+
+    var pMoa = getJSON(URL_MOA, Object.assign({}, pt, { spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE,OPERATION_STATUS", returnGeometry: "false" }));
+    var pNear = getJSON(URL_MOA, Object.assign({}, pt, { distance: NEAR_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM", returnGeometry: "false" })).catch(function () { return { features: [] }; });
+    var pElev = getJSON(URL_EPQS, { x: lon, y: lat, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) { return parseFloat(j.value); });
+    var pSeam = getJSON(URL_SEAMELV, Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,COAL_ELEVATION,MAP_SOURCE", returnGeometry: "true" })).catch(function () { return { features: [], failed: true }; });
+    var pPort = getJSON(URL_PORTALS, Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,ELEVATION,MINE_FEATURE,MINE_NAME", returnGeometry: "true" })).catch(function () { return { features: [] }; });
+    var pShaft = getJSON(URL_SHAFTS, Object.assign({}, pt, { distance: 150, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "OPERATION,ENTRYTYPE,COAL_SEAM", returnGeometry: "true" })).catch(function () { return { features: [] }; });
+
+    Promise.all([pMoa, pElev.catch(function () { return NaN; }), pSeam, pPort, pShaft, pNear]).then(function (r) {
+      render(lat, lon, qlat, qlon, r[0].features || [], r[1], r[2], r[3], r[4], r[5].features || []);
+    }).catch(function (e) {
+      setVerdict("wait", "Could not reach the mine data service", esc(e.message) + ". Check your signal and try again.");
+    }).then(function () {
+      busy = false;
+      if (queued) { var qq = queued; queued = null; inspect(qq.lat, qq.lon); }
+    });
+  }
+
+  function nearestBySeam(feats, lat, lon, elevField) {
+    var out = {};
+    (feats || []).forEach(function (f) {
+      var a = f.attributes || {}, g = f.geometry || {};
+      var key = norm(a.COAL_SEAM), e = a[elevField];
+      if (!key || e == null || g.x == null) return;
+      var d = dist(lat, lon, g.y, g.x);
+      if (!out[key] || d < out[key].d) out[key] = { elev: e, d: d, name: a.COAL_SEAM };
+    });
+    return out;
+  }
+
+  function render(lat, lon, qlat, qlon, moa, groundFt, seamRes, portRes, shaftRes, near) {
+    var seamPts = nearestBySeam(seamRes.features, qlat, qlon, "COAL_ELEVATION");
+    var portPts = nearestBySeam(portRes.features, qlat, qlon, "ELEVATION");
+    var haveGround = isFinite(groundFt);
+
+    var bySeam = {};
+    moa.forEach(function (f) {
+      var a = f.attributes, k = norm(a.COAL_SEAM) || ("UNKNOWN " + a.OBJECTID);
+      if (!bySeam[k]) bySeam[k] = { name: a.COAL_SEAM || "Unnamed seam", recs: [] };
+      bySeam[k].recs.push(a);
+    });
+
+    var rows = [];
+    Object.keys(bySeam).forEach(function (k) {
+      var s = bySeam[k], ref = seamPts[k] || portPts[k] || null, src = seamPts[k] ? "seam elevation point" : (portPts[k] ? "mine portal elevation" : null);
+      var depth = null;
+      if (ref && haveGround) depth = groundFt - ref.elev;
+      rows.push({ name: s.name, depth: depth, ref: ref, src: src, rec: s.recs[0], count: s.recs.length });
+    });
+
+    var extra = [], seen = {};
+    Object.keys(seamPts).forEach(function (k) { if (!bySeam[k]) { seen[k] = 1; extra.push({ name: seamPts[k].name, ref: seamPts[k], src: "seam elevation point" }); } });
+    Object.keys(portPts).forEach(function (k) { if (!bySeam[k] && !seen[k]) extra.push({ name: portPts[k].name, ref: portPts[k], src: "mine portal elevation" }); });
+
+    rows.sort(function (a, b) { return (a.depth == null ? 1e9 : a.depth) - (b.depth == null ? 1e9 : b.depth); });
+
+    var shafts = (shaftRes.features || []).map(function (f) { return { a: f.attributes, d: dist(qlat, qlon, f.geometry.y, f.geometry.x) }; }).sort(function (a, b) { return a.d - b.d; });
+    if (rows.length) {
+      var shallow = rows.filter(function (r) { return r.depth != null; })[0];
+      var msg = rows.length + " mined seam" + (rows.length > 1 ? "s" : "") + " recorded under this spot";
+      var sub = shallow ? "Shallowest estimate: about " + Math.round(Math.max(shallow.depth, 0)) + " ft down (" + esc(shallow.name) + ")." : "Depth could not be estimated from the data nearby.";
+      setVerdict("mined", msg, sub);
+    } else if (near.length) {
+      var seen2 = {}, names = [];
+      near.forEach(function (f) { var n = f.attributes && f.attributes.COAL_SEAM; if (n && !seen2[n]) { seen2[n] = 1; names.push(n); } });
+      setVerdict("near", "Close to mapped workings", "Mining is mapped within about 200 ft" + (names.length ? " (" + esc(names.slice(0, 4).join(", ")) + ")" : "") + ". Old outlines are often off by that much, so treat this spot with caution.");
+    } else {
+      setVerdict("clear", "Nothing mapped here", "That is not the same as safe. Missing or misplaced maps are common.");
+    }
+    if (adjusted()) $("verdict").innerHTML += "<small>Overlay adjusted by you: " + esc(alignShort() || "no change") + ". Trust it only near your matched entrances.</small>";
+
+    $("elev").innerHTML = haveGround
+      ? "<b>" + Math.round(groundFt) + " ft</b> above sea level at " + lat.toFixed(5) + ", " + lon.toFixed(5) + "<small>USGS elevation service</small>"
+      : "<small>Surface elevation unavailable, so depths cannot be computed.</small>";
+
+    var html = "";
+    rows.forEach(function (r, i) {
+      var depthTxt = "depth unknown", note = "";
+      if (r.depth != null) {
+        if (r.depth < 0 || r.depth > 3000) { depthTxt = "check data"; note = "Seam elevation is above ground or implausibly deep, so the reading does not fit this spot. "; }
+        else depthTxt = "~" + Math.round(r.depth) + " ft";
+        note += "From a " + r.src + " " + Math.round(r.ref.d) + " m away" + (r.ref.d > SEAM_TRUST_M ? " (rough estimate, reading is far from you)" : "") + ". ";
+      } else if (!haveGround) note = "No surface elevation. ";
+      else note = "No elevation reading for this seam within " + SEAM_SEARCH_M + " m. ";
+      var rec = r.rec;
+      html += '<div class="row"><span class="d">' + esc(depthTxt) + '</span><b style="color:' + SEAM_COLORS[i % SEAM_COLORS.length] + '">' + esc(r.name) + '</b>' +
+        '<small>' + esc(note) + esc(rec.OPERATION || "") + (rec.OPERATOR ? " / " + esc(rec.OPERATOR) : "") +
+        '<br>Last mined: ' + esc(rec.LASTMINED || "not recorded") + ' &nbsp; Map: ' + esc(rec.MAP_SOURCE || "n/a") + '</small></div>';
+      r.color = SEAM_COLORS[i % SEAM_COLORS.length];
+    });
+    if (extra.length) {
+      html += "<h4>Other seam readings nearby (not matched to a mined area)</h4>";
+      extra.forEach(function (x) {
+        var dTxt = haveGround ? "~" + Math.round(groundFt - x.ref.elev) + " ft" : "n/a";
+        html += '<div class="row"><span class="d">' + dTxt + '</span><b>' + esc(x.name) + '</b><small>' + esc(x.src) + ", " + Math.round(x.ref.d) + " m away</small></div>";
+      });
+    }
+    if (!rows.length && !extra.length) html = '<div class="row"><small>Nothing on record for this spot.</small></div>';
+    $("list").innerHTML = html;
+
+    var strip = $("strip");
+    Array.prototype.slice.call(strip.querySelectorAll(".seam")).forEach(function (n) { n.remove(); });
+    var withDepth = rows.filter(function (r) { return r.depth != null && r.depth >= 0 && r.depth <= 3000; });
+    if (withDepth.length) {
+      var max = Math.max.apply(null, withDepth.map(function (r) { return r.depth; }));
+      var scaleMax = Math.max(100, Math.ceil(max * 1.15 / 50) * 50);
+      withDepth.forEach(function (r) {
+        var d = document.createElement("div");
+        d.className = "seam";
+        d.style.background = r.color;
+        d.style.top = Math.min(226, 6 + (r.depth / scaleMax) * 220) + "px";
+        d.textContent = Math.round(r.depth) + " ft";
+        strip.appendChild(d);
+      });
+    }
+
+    $("holes").innerHTML = shafts.length
+      ? shafts.slice(0, 6).map(function (s) { return '<div class="row"><span class="d">' + Math.round(s.d * 3.28) + ' ft away</span><b>' + esc(s.a.ENTRYTYPE || "Entry") + '</b><small>' + esc([s.a.OPERATION, s.a.COAL_SEAM].filter(Boolean).join(" / ")) + '</small></div>'; }).join("")
+      : '<div class="row"><small>No official shafts or portals within 500 ft.</small></div>';
+  }
+
+  function setVerdict(kind, title, sub) {
+    var v = $("verdict");
+    v.className = "verdict " + kind;
+    v.innerHTML = esc(title) + (sub ? "<small>" + sub + "</small>" : "");
+  }
+  function setStatus(t) { $("status").textContent = t; }
+
+  // ---------- GPS ----------
+  function onPos(p) {
+    var lat = p.coords.latitude, lon = p.coords.longitude, acc = p.coords.accuracy;
+    myPos = { lat: lat, lon: lon, acc: acc };
+    if (!pickingOnMap && !aPicking) setStatus("GPS +/- " + Math.round(acc * 3.28) + " ft");
+    if (!meMarker) {
+      meMarker = L.circleMarker([lat, lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1e88e5", fillOpacity: 1, interactive: false }).addTo(map);
+      meCircle = L.circle([lat, lon], { radius: acc, color: "#1e88e5", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(map);
+      map.setView([lat, lon], 17);
+    } else {
+      meMarker.setLatLng([lat, lon]); meCircle.setLatLng([lat, lon]).setRadius(acc);
+    }
+    if (avg) {
+      avg.s.push({ lat: lat, lon: lon, acc: acc });
+      if (Date.now() - avg.t0 >= AVG_MS) finishAvg(); else updateAvgUI();
+    }
+    if (follow && !inspectMode && !drawing) map.panTo([lat, lon], { animate: true });
+    if (guideId) drawGuide();
+    updateWalk();
+    if ($("pList").style.display !== "none") renderPinList();
+    if (inspectMode) return;
+    if (!lastQ || dist(lastQ.lat, lastQ.lon, lat, lon) >= MIN_MOVE_M) inspect(lat, lon);
+  }
+  function onErr(e) {
+    setStatus("GPS: " + (e.code === 1 ? "permission denied" : "no fix"));
+    setVerdict("wait", "No GPS fix", "Allow location access, or tap Inspect and tap the map to check any spot.");
+    if (!lastQ) inspect(SWOYERSVILLE[0], SWOYERSVILLE[1]);
+  }
+  if (navigator.geolocation) navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  else onErr({ code: 0 });
+
+  // ---------- Align panel ----------
+  function drawAlignZones() {
+    alignLayer.clearLayers();
+    T.used.forEach(function (id) {
+      var p = byId(id); if (!p) return;
+      L.circle([p.lat, p.lon], { radius: ZONE_M, color: "#00e5ff", weight: 1, dashArray: "4 6", fill: false, interactive: false }).addTo(alignLayer);
+    });
+  }
+  function addPair(pid, dlat, dlon, label) {
+    pairs = pairs.filter(function (q) { return q.pid !== pid; });
+    pairs.push({ pid: pid, dlat: dlat, dlon: dlon, label: label || "official dot" });
+    setT(); refreshOverlay(); renderAlign();
+    var r = T.resBy[pid];
+    toast("Matched. " + (T.n > 1 && r != null ? "This match is off by about " + Math.round(r * 3.28084) + " ft after the fit." : "Overlay moved to fit."));
+  }
+  function renderAlign() {
+    var opts = [["", "Choose a mine entrance pin"]];
+    pins.forEach(function (p) { if (isPoint(p) && p.cat === "mine") opts.push([p.id, p.title]); });
+    var cur = $("aPin").value;
+    fillSelect($("aPin"), opts);
+    if (cur) $("aPin").value = cur;
+    var h = "";
+    pairs.forEach(function (q) {
+      var p = byId(q.pid), r = T.resBy[q.pid];
+      h += '<div class="arow"><div class="mid"><b>' + esc(p ? p.title : "(pin deleted)") + '</b><br><span style="color:var(--mute)">' + esc(q.label) + (r != null && T.n > 1 ? " / miss " + Math.round(r * 3.28084) + " ft" : "") + '</span></div><button class="btn alt" data-rm="' + esc(q.pid) + '">Remove</button></div>';
+    });
+    $("aList").innerHTML = h || '<p style="color:var(--mute);font-size:13px">No matches yet. Pin a real mine opening as a Mine entrance first.</p>';
+    Array.prototype.forEach.call($("aList").querySelectorAll("[data-rm]"), function (b) {
+      b.onclick = function () { var id = b.getAttribute("data-rm"); pairs = pairs.filter(function (q) { return q.pid !== id; }); setT(); refreshOverlay(); renderAlign(); };
+    });
+    var s;
+    if (!adjusted()) s = "No adjustments. The mine map is shown exactly as published.";
+    else {
+      s = "Adjusted: " + (alignShort() || "no change") + ".";
+      if (T.n === 1) s += " One match only slides the map. Add a second entrance well away from the first to correct rotation.";
+      if (T.n >= 2 && T.rms * 3.28084 > 60) s += " These matches disagree by more than 60 ft. Check for a wrong match or poor GPS readings.";
+      if (T.n >= 2 && T.th === 0) s += " The matched entrances are too close together to tell rotation.";
+      s += " Dashed circles on the map mark about 500 ft around each match, which is as far as I would trust the fix.";
+    }
+    $("aSummary").textContent = s;
+  }
+  $("btnAlign").onclick = function () { renderAlign(); show("pAlign", true); };
+  $("aDone").onclick = function () { aPicking = null; show("pAlign", false); };
+  $("aNear").onclick = function () {
+    var p = byId($("aPin").value);
+    if (!p) { toast("Choose an entrance pin first"); return; }
+    var best = null, bd = 1e18;
+    holeLayer.eachLayer(function (l) {
+      if (!l.options || !l.options._raw) return;
+      var ll = l.getLatLng(), d = dist(p.lat, p.lon, ll.lat, ll.lng);
+      if (d < bd) { bd = d; best = l; }
+    });
+    if (!best || bd > 250) { toast("No official dot within about 800 ft of that pin. Zoom in near it so the dots load, or use Tap a dot."); return; }
+    addPair(p.id, best.options._raw[0], best.options._raw[1], best.options._label);
+  };
+  $("aPick").onclick = function () {
+    var id = $("aPin").value;
+    if (!id) { toast("Choose an entrance pin first"); return; }
+    aPicking = id; show("pAlign", false);
+    setStatus("Tap the official dot that matches this entrance");
+    toast("Tap the official dot that matches this entrance");
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("#pAlign [data-n]"), function (b) {
+    b.onclick = function () {
+      var step = (parseFloat($("nStep").value) || 5) / 3.28084;
+      nudge.n += parseFloat(b.getAttribute("data-n")) * step;
+      nudge.e += parseFloat(b.getAttribute("data-e")) * step;
+      setT(); refreshOverlay(); renderAlign();
+    };
+  });
+  $("nReset").onclick = function () { nudge = { n: 0, e: 0 }; setT(); refreshOverlay(); renderAlign(); };
+  $("aReset").onclick = function () {
+    if (!window.confirm("Remove all entrance matches and nudges? The mine map goes back to the published positions.")) return;
+    pairs = []; nudge = { n: 0, e: 0 }; setT(); refreshOverlay(); renderAlign();
+  };
+
+  // ---------- UI ----------
+  $("buildTag").textContent = BUILD;
+  $("ok").onclick = function () { show("modal", false); };
+  $("grab").onclick = function () {
+    var s = $("sheet"); s.classList.toggle("min");
+    $("grabHint").textContent = s.classList.contains("min") ? "tap to expand" : "tap to collapse";
+  };
+  $("btnFollow").onclick = function () {
+    follow = !follow; this.classList.toggle("on", follow);
+    if (follow && meMarker) map.panTo(meMarker.getLatLng());
+  };
+  $("btnBase").onclick = function () {
+    map.removeLayer(BASES[baseIdx].l);
+    baseIdx = (baseIdx + 1) % BASES.length;
+    BASES[baseIdx].l.addTo(map);
+    this.textContent = "Map: " + BASES[baseIdx].n;
+  };
+  $("btnPin").onclick = function () {
+    inspectMode = !inspectMode; this.classList.toggle("on", inspectMode);
+    if (!inspectMode) {
+      if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
+      if (myPos) inspect(myPos.lat, myPos.lon);
+    } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap the map to check what is under any spot"); }
+  };
+  $("btnAdd").onclick = function () {
+    if (!myPos) { toast("No GPS fix yet. Long press the map to place a pin by hand."); return; }
+    openForm(null, myPos.lat, myPos.lon, myPos.acc);
+    startAvg();
+  };
+  map.on("click", function (e) {
+    if (drawing) { addVertex(e.latlng); return; }
+    if (pickingOnMap) {
+      pickingOnMap = false; form.lat = e.latlng.lat; form.lon = e.latlng.lng; form.acc = null; form.refNote = ""; syncFormLoc();
+      setStatus(myPos ? "GPS +/- " + Math.round(myPos.acc * 3.28) + " ft" : "Ready"); show("pForm", true); return;
+    }
+    if (!inspectMode) return;
+    if (probeMarker) probeMarker.setLatLng(e.latlng);
+    else probeMarker = L.marker(e.latlng, { interactive: false, opacity: 0.8 }).addTo(map);
+    inspect(e.latlng.lat, e.latlng.lng);
+  });
+  map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) openForm(null, e.latlng.lat, e.latlng.lng, null); });
+  map.on("dragstart", function () { if (follow) { follow = false; $("btnFollow").classList.remove("on"); } });
+
+  // ---------- Start ----------
+  initForm();
+  dbOpen().then(function (d) { db = d; return dbAll(); }).then(function (all) {
+    pins = all; redrawPins(); setT(); refreshOverlay();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  }).catch(function () { toast("Pin storage is blocked in this browser, so pins will not be saved."); });
+  setT();
+  loadView();
+})();
+</script>
+</body>
+</html>
