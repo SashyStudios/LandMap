@@ -6,10 +6,11 @@
 <title>MineSeeker</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  :root { --bg:#14110f; --panel:#1d1915; --line:#3a332b; --text:#f2ece4; --mute:#a99d8e; --accent:#f5a524; --bad:#ef5350; --ok:#66bb6a; }
+  :root { --bg:#14110f; --panel:#1d1915; --line:#3a332b; --text:#f2ece4; --mute:#a99d8e; --accent:#f5a524; --bad:#ef5350; --ok:#66bb6a; --sheetH:58px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: -apple-system, Roboto, "Segoe UI", sans-serif; overflow:hidden; }
   #map { position:absolute; inset:0; }
+  .leaflet-bottom { bottom: var(--sheetH); }
   #topbar { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; flex-wrap:wrap; gap:6px; padding:8px; pointer-events:none; }
   .chip { pointer-events:auto; background:rgba(29,25,21,.92); border:1px solid var(--line); color:var(--text); border-radius:20px; padding:7px 11px; font-size:13px; font-family:inherit; }
   button.chip { cursor:pointer; }
@@ -33,9 +34,11 @@
   #list { flex:1; min-width:0; }
   .row { padding:10px 0; border-bottom:1px solid var(--line); }
   .row b { font-size:15px; }
-  .row .d { float:right; color:var(--accent); font-weight:700; }
+  .row .d { float:right; color:var(--accent); font-weight:700; text-align:right; max-width:55%; }
   .row small { display:block; color:var(--mute); margin-top:3px; line-height:1.35; }
   h4 { margin:14px 0 4px; color:var(--mute); font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  details.dc { margin-top:14px; }
+  details.dc summary { cursor:pointer; color:var(--mute); padding:8px 0; font-size:13px; }
   .overlay { position:absolute; inset:0; z-index:3000; background:rgba(0,0,0,.8); display:flex; align-items:center; justify-content:center; padding:20px; }
   .overlay.top { z-index:3500; }
   .card { background:var(--panel); border:1px solid var(--accent); border-radius:14px; padding:18px; width:100%; max-width:440px; max-height:92vh; overflow-y:auto; }
@@ -47,12 +50,14 @@
   .btns { display:flex; gap:8px; margin-top:14px; }
   .btns .btn { flex:1; }
   label { display:block; font-size:12px; color:var(--mute); margin:12px 0 4px; }
+  label.chk { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--text); margin:14px 0; }
   input, select, textarea { width:100%; padding:11px; border-radius:8px; border:1px solid var(--line); background:#14110f; color:var(--text); font-size:15px; font-family:inherit; }
+  input[type=checkbox] { width:22px; height:22px; padding:0; }
   textarea { min-height:70px; resize:vertical; }
   .two { display:flex; gap:8px; }
   .two > div { flex:1; }
   #fPhotoPrev { width:100%; border-radius:8px; margin-top:8px; display:none; }
-  .legend { position:absolute; right:8px; top:112px; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
+  .legend { display:none; position:absolute; right:8px; top:112px; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
   .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
   .leaflet-container { background:#222; }
   .pin { width:32px; height:32px; border-radius:50%; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 2px 6px rgba(0,0,0,.6); }
@@ -84,12 +89,12 @@
 
 <div id="topbar">
   <button class="chip on" id="btnFollow">Follow</button>
-  <button class="chip" id="btnBase">Map: Topo</button>
   <button class="chip" id="btnPin">Inspect</button>
   <button class="chip" id="btnAdd">+ Pin</button>
   <button class="chip" id="btnDraw">Draw</button>
   <button class="chip" id="btnList">Pins</button>
   <button class="chip" id="btnAlign">Align</button>
+  <button class="chip" id="btnLayers">Layers</button>
   <div class="chip" id="status">Starting GPS...</div>
 </div>
 
@@ -104,12 +109,13 @@
   <div class="two"><button class="btn alt" id="dCancel">Cancel</button><button class="btn" id="dFinish">Finish</button></div>
 </div>
 
-<div class="legend">
+<div class="legend" id="legend">
   <div><i style="background:#8d6e63"></i>Mined, last worked before 1930</div>
   <div><i style="background:#ff8f00"></i>1930 to 1949</div>
   <div><i style="background:#e53935"></i>1950 or later</div>
   <div><i style="background:#9e9e9e"></i>Date not recorded</div>
   <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
+  <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
 </div>
 
 <div id="sheet">
@@ -124,6 +130,7 @@
     <div id="elev" class="row" style="border:0"><small>Not loaded yet</small></div>
     <h4>Nearby official shafts and portals</h4>
     <div id="holes"></div>
+    <div id="dcheck"></div>
   </div>
 </div>
 
@@ -137,6 +144,29 @@
     <p>Old mine maps are missing workings, have position errors, and depth numbers are estimates. Never use this app to decide whether it is safe to dig, build, enter an opening, or walk on unstable ground. Stay out of mine openings and off subsiding ground.</p>
     <div class="btns"><button class="btn" id="ok">I understand</button></div>
     <p style="font-size:11px;color:var(--mute);text-align:center" id="buildTag"></p>
+  </div>
+</div>
+
+<!-- Layers panel -->
+<div class="overlay" id="pLayers" style="display:none; align-items:flex-end; background:transparent; pointer-events:none;">
+  <div class="card" style="pointer-events:auto; max-height:58vh">
+    <h2>Layers</h2>
+    <label>Base map</label>
+    <select id="lyBase">
+      <option value="auto">Auto (topo, satellite when zoomed in)</option>
+      <option value="topo">Topo only</option>
+      <option value="sat">Satellite only</option>
+      <option value="osm">Street only</option>
+    </select>
+    <label>Mine area fill</label>
+    <select id="lyFill">
+      <option value="0">Off (outlines only)</option>
+      <option value="1">Light</option>
+      <option value="2">Medium</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
+    <label class="chk"><input type="checkbox" id="lyKey"> Show map key</label>
+    <div class="btns"><button class="btn" id="lyClose">Close</button></div>
   </div>
 </div>
 
@@ -260,7 +290,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 3 (topo, averaged GPS, offsets, align, draw)";
+  var BUILD = "build 4 (inspect fix, depth ranges, layers, auto satellite, deep zoom)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -273,13 +303,16 @@
 
   var SWOYERSVILLE = [41.2987, -75.8791];
   var SEAM_SEARCH_M = 500;
-  var SEAM_TRUST_M = 200;
+  var SEAM_GOOD_M = 150;        // a reading this close counts as a decent estimate
   var MIN_MOVE_M = 8;
   var MIN_ZOOM_POLY = 14;
   var NEAR_M = 61;              // about 200 ft caution zone around mapped workings
   var AVG_MS = 15000;           // GPS averaging time for new pins
   var GPS_WARN_FT = 30;         // warn when reported GPS error is worse than this
   var ZONE_M = 152;             // about 500 ft "trust" circle around matched entrances
+  var MAX_ZOOM = 24;            // about 10 ft across a typical phone screen
+  var AUTO_SAT_ZOOM = 17;       // auto mode switches from topo to satellite at this zoom
+  var FILL = [0, 0.06, 0.16];   // mine area fill opacity: Off, Light, Medium
 
   var CATS = {
     mine:  { label: "Mine entrance", icon: "\u26CF", color: "#e53935" },
@@ -305,6 +338,8 @@
   // ---------- Helpers ----------
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function dist(a, b, c, d) {
     var R = 6371000, r = Math.PI / 180;
     var dLat = (c - a) * r, dLon = (d - b) * r;
@@ -350,32 +385,92 @@
   function show(id, on) { $(id).style.display = on ? "flex" : "none"; }
   function isPoint(p) { return !p.kind || p.kind === "point"; }
 
-  // ---------- Map and base layers ----------
-  var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: 19 }).setView(SWOYERSVILLE, 16);
-  L.control.zoom({ position: "bottomright" }).addTo(map);
+  // Point in polygon tests on GeoJSON geometry (x = lon, y = lat)
+  function ringHas(ring, x, y) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function polyHas(rings, x, y) {
+    if (!rings || !rings.length || !ringHas(rings[0], x, y)) return false;
+    for (var k = 1; k < rings.length; k++) if (ringHas(rings[k], x, y)) return false;
+    return true;
+  }
+  function geomHas(g, x, y) {
+    if (!g) return false;
+    if (g.type === "Polygon") return polyHas(g.coordinates, x, y);
+    if (g.type === "MultiPolygon") return g.coordinates.some(function (p) { return polyHas(p, x, y); });
+    return false;
+  }
 
-  var topo = L.tileLayer(URL_TOPO, { maxZoom: 19, maxNativeZoom: 16, attribution: "USGS The National Map" });
-  var sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery &copy; Esri" });
-  var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
-  var BASES = [{ n: "Topo", l: topo }, { n: "Satellite", l: sat }, { n: "Street", l: osm }];
-  var baseIdx = 0, topoWarned = false;
-  topo.addTo(map);
+  // ---------- State that the map setup needs ----------
+  var fillLevel = parseInt(lsGet("ms_fill", "1"), 10); if (!(fillLevel >= 0 && fillLevel <= 2)) fillLevel = 1;
+  var baseMode = lsGet("ms_base", "auto"); if (["auto", "topo", "sat", "osm"].indexOf(baseMode) < 0) baseMode = "auto";
+  var keyOn = lsGet("ms_key", "0") === "1";
+  var holesOn = lsGet("ms_holes", "1") !== "0";
+
+  // ---------- Map and base layers ----------
+  var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: MAX_ZOOM }).setView(SWOYERSVILLE, 16);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+  L.control.scale({ position: "bottomleft", metric: false, imperial: true, maxWidth: 120 }).addTo(map);
+
+  var topo = L.tileLayer(URL_TOPO, { maxZoom: MAX_ZOOM, maxNativeZoom: 16, attribution: "USGS The National Map" });
+  var sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: MAX_ZOOM, maxNativeZoom: 19, attribution: "Imagery &copy; Esri" });
+  var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: MAX_ZOOM, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap" });
+  var BASES = { topo: topo, sat: sat, osm: osm };
+  var curBase = null, topoWarned = false, overShown = false;
   topo.on("tileerror", function () { if (!topoWarned) { topoWarned = true; toast("Some topo tiles did not load. Try Satellite or Street if the map looks blank."); } });
 
-  var polyLayer = L.geoJSON(null, {
-    coordsToLatLng: function (c) { var q = fwd(c[1], c[0]); return L.latLng(q[0], q[1]); },
-    style: function (f) {
-      var c = eraColor(lastMinedYear(f.properties && f.properties.LASTMINED));
-      return { color: c, weight: 1, fillColor: c, fillOpacity: 0.22 };
-    },
-    onEachFeature: function (f, l) {
-      var p = f.properties || {};
-      l.bindPopup("<b>" + esc(p.COAL_SEAM) + "</b><br>" + esc(p.OPERATION) + "<br>" + esc(p.OPERATOR) + "<br>Last mined: " + esc(p.LASTMINED || "not recorded") + "<br>Source: " + esc(p.MAP_SOURCE));
-      l.on("click", function () { if (drawing) l.closePopup(); });
-    }
-  }).addTo(map);
+  function wantBase() {
+    if (baseMode !== "auto") return baseMode;
+    return map.getZoom() >= AUTO_SAT_ZOOM ? "sat" : "topo";
+  }
+  function applyBase() {
+    var w = wantBase();
+    if (curBase === w) return;
+    if (curBase) map.removeLayer(BASES[curBase]);
+    BASES[w].addTo(map); BASES[w].bringToBack(); curBase = w;
+  }
+  function checkOver() {
+    var l = curBase && BASES[curBase];
+    var nat = l && l.options.maxNativeZoom;
+    var over = nat != null && map.getZoom() > nat;
+    if (over && !overShown) { overShown = true; toast("The map picture ends at this zoom. Mine lines and pins are still exact."); }
+    else if (!over) overShown = false;
+  }
+  map.on("zoomend", function () { applyBase(); checkOver(); });
+  applyBase();
 
-  var holeLayer = L.layerGroup().addTo(map);
+  // Mine areas: outline first, light fill. Not tappable, so taps always reach the map.
+  function styleFor(f, hot) {
+    var c = eraColor(lastMinedYear(f.properties && f.properties.LASTMINED)), base = FILL[fillLevel];
+    if (hot) return { color: c, weight: 3, opacity: 1, fillColor: c, fillOpacity: Math.max(base * 1.6, 0.12) };
+    return { color: c, weight: 1.2, opacity: 0.75, fillColor: c, fillOpacity: base };
+  }
+  var polyLayer = L.geoJSON(null, {
+    interactive: false,
+    coordsToLatLng: function (c) { var q = fwd(c[1], c[0]); return L.latLng(q[0], q[1]); },
+    style: function (f) { return styleFor(f, false); }
+  }).addTo(map);
+  function applyHighlight(lat, lon) {
+    if (lat == null) return;
+    var q = inv(lat, lon);
+    polyLayer.eachLayer(function (l) {
+      var hot = geomHas(l.feature && l.feature.geometry, q[1], q[0]);
+      l.setStyle(styleFor(l.feature, hot));
+      if (hot) l.bringToFront();
+    });
+  }
+  function restyle() {
+    polyLayer.eachLayer(function (l) { l.setStyle(styleFor(l.feature, false)); });
+    if (lastQ) applyHighlight(lastQ.lat, lastQ.lon);
+  }
+
+  var holeLayer = L.layerGroup();
+  if (holesOn) holeLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -460,7 +555,7 @@
       if (o && isFinite(o.n) && isFinite(o.e)) nudge = { n: o.n, e: o.e };
     } catch (e) {}
   }
-  function saveAlign() { try { localStorage.setItem("ms_align2", JSON.stringify({ pairs: pairs, nudge: nudge })); } catch (e) {} }
+  function saveAlign() { lsSet("ms_align2", JSON.stringify({ pairs: pairs, nudge: nudge })); }
   function setT() { T = computeT(); saveAlign(); }
   function nudgeText() {
     var n = Math.round(nudge.n * 3.28084), e = Math.round(nudge.e * 3.28084);
@@ -915,28 +1010,29 @@
     var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
     getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 }))
-      .then(function (g) { polyLayer.clearLayers(); polyLayer.addData(g); })
+      .then(function (g) { polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
       .catch(function (e) { setStatus("Mine areas failed: " + e.message); });
 
     holeLayer.clearLayers();
     getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" }))
-      .then(function (g) { addHoles(g, "Shaft or entry", function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
+      .then(function (g) { addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
       .catch(function () {});
     getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
-      .then(function (g) { addHoles(g, "Portal", function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
+      .then(function (g) { addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
       .catch(function () {});
   }
-  function addHoles(g, kindLabel, titleFn, lineFn) {
+  function addHoles(g, titleFn, lineFn) {
     (g.features || []).forEach(function (f) {
       if (!f.geometry || f.geometry.type !== "Point") return;
       var c = f.geometry.coordinates, p = f.properties || {};
       var q = fwd(c[1], c[0]);
       var label = titleFn(p) + (lineFn(p)[0] ? " (" + lineFn(p)[0] + ")" : "");
-      var m = L.circleMarker([q[0], q[1]], { radius: 6, color: "#003c43", weight: 2, fillColor: "#00e5ff", fillOpacity: 0.95, bubblingMouseEvents: false, _raw: [c[1], c[0]], _label: label });
+      var m = L.circleMarker([q[0], q[1]], { radius: 4, color: "#003c43", weight: 1, fillColor: "#00e5ff", fillOpacity: 0.95, bubblingMouseEvents: false, _raw: [c[1], c[0]], _label: label });
       m.bindPopup("<b>" + esc(titleFn(p)) + "</b><br>" + lineFn(p).filter(Boolean).map(esc).join("<br>"));
       m.on("click", function (e) {
         if (aPicking) { m.closePopup(); addPair(aPicking, c[1], c[0], label); aPicking = null; show("pAlign", true); return; }
-        if (drawing) { m.closePopup(); addVertex(e.latlng); }
+        if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
+        if (inspectMode) { m.closePopup(); probeAt(e.latlng); }
       });
       m.addTo(holeLayer);
     });
@@ -949,9 +1045,18 @@
   }
 
   // ---------- Inspection (what is under this spot) ----------
+  function probeAt(ll) {
+    if (probeMarker) probeMarker.setLatLng(ll);
+    else probeMarker = L.marker(ll, { interactive: false, opacity: 0.8 }).addTo(map);
+    var s = $("sheet");
+    if (s.classList.contains("min")) { s.classList.remove("min"); $("grabHint").textContent = "tap to collapse"; syncSheet(); }
+    inspect(ll.lat, ll.lng);
+  }
+
   function inspect(lat, lon) {
     if (busy) { queued = { lat: lat, lon: lon }; return; }
     busy = true; lastQ = { lat: lat, lon: lon };
+    applyHighlight(lat, lon);
     setVerdict("wait", "Checking mine records...", "");
     // Mine data is queried at the matching position in the official data, after undoing your alignment
     var q = inv(lat, lon), qlat = q[0], qlon = q[1];
@@ -974,22 +1079,41 @@
     });
   }
 
-  function nearestBySeam(feats, lat, lon, elevField) {
-    var out = {};
+  // Seam elevation readings near the spot, nearest first
+  function readingsFrom(feats, lat, lon, elevField, src) {
+    var out = [];
     (feats || []).forEach(function (f) {
       var a = f.attributes || {}, g = f.geometry || {};
-      var key = norm(a.COAL_SEAM), e = a[elevField];
-      if (!key || e == null || g.x == null) return;
-      var d = dist(lat, lon, g.y, g.x);
-      if (!out[key] || d < out[key].d) out[key] = { elev: e, d: d, name: a.COAL_SEAM };
+      var e = Number(a[elevField]), key = norm(a.COAL_SEAM);
+      if (!key || a[elevField] == null || !isFinite(e) || g.x == null || g.y == null) return;
+      out.push({ key: key, name: a.COAL_SEAM, elev: e, d: dist(lat, lon, g.y, g.x), brg: bearing(lat, lon, g.y, g.x), src: src });
     });
     return out;
   }
+  // Depth range for one seam from its three nearest readings. Readings that put the seam above ground are ignored.
+  function estimateSeam(reads, key, groundFt) {
+    var rs = reads.filter(function (r) { return r.key === key; }).slice(0, 3);
+    var ok = [], bad = 0;
+    rs.forEach(function (r) {
+      var dp = groundFt - r.elev;
+      if (dp >= 0 && dp <= 3000) { r.depth = dp; ok.push(r); } else bad++;
+    });
+    if (!ok.length) return { none: true, total: rs.length, bad: bad };
+    var ds = ok.map(function (r) { return r.depth; }).sort(function (a, b) { return a - b; });
+    var lo = ds[0], hi = ds[ds.length - 1];
+    var mid = ds.length % 2 ? ds[(ds.length - 1) / 2] : (ds[ds.length / 2 - 1] + ds[ds.length / 2]) / 2;
+    var spread = hi - lo, nearest = ok[0].d;
+    return { lo: lo, hi: hi, mid: mid, n: ok.length, bad: bad, near: nearest, spread: spread, conf: (nearest <= SEAM_GOOD_M && spread <= 60) ? "readings agree fairly well" : "rough, readings are far away or disagree" };
+  }
+  function rangeText(e) {
+    return e.spread >= 20 ? "~" + Math.round(e.lo) + " to " + Math.round(e.hi) + " ft" : "~" + Math.round(e.mid) + " ft";
+  }
 
   function render(lat, lon, qlat, qlon, moa, groundFt, seamRes, portRes, shaftRes, near) {
-    var seamPts = nearestBySeam(seamRes.features, qlat, qlon, "COAL_ELEVATION");
-    var portPts = nearestBySeam(portRes.features, qlat, qlon, "ELEVATION");
     var haveGround = isFinite(groundFt);
+    var reads = readingsFrom(seamRes.features, qlat, qlon, "COAL_ELEVATION", "seam point")
+      .concat(readingsFrom(portRes.features, qlat, qlon, "ELEVATION", "portal"));
+    reads.sort(function (a, b) { return a.d - b.d; });
 
     var bySeam = {};
     moa.forEach(function (f) {
@@ -1000,23 +1124,17 @@
 
     var rows = [];
     Object.keys(bySeam).forEach(function (k) {
-      var s = bySeam[k], ref = seamPts[k] || portPts[k] || null, src = seamPts[k] ? "seam elevation point" : (portPts[k] ? "mine portal elevation" : null);
-      var depth = null;
-      if (ref && haveGround) depth = groundFt - ref.elev;
-      rows.push({ name: s.name, depth: depth, ref: ref, src: src, rec: s.recs[0], count: s.recs.length });
+      var s = bySeam[k];
+      rows.push({ name: s.name, est: haveGround ? estimateSeam(reads, k, groundFt) : null, rec: s.recs[0], count: s.recs.length });
     });
-
-    var extra = [], seen = {};
-    Object.keys(seamPts).forEach(function (k) { if (!bySeam[k]) { seen[k] = 1; extra.push({ name: seamPts[k].name, ref: seamPts[k], src: "seam elevation point" }); } });
-    Object.keys(portPts).forEach(function (k) { if (!bySeam[k] && !seen[k]) extra.push({ name: portPts[k].name, ref: portPts[k], src: "mine portal elevation" }); });
-
-    rows.sort(function (a, b) { return (a.depth == null ? 1e9 : a.depth) - (b.depth == null ? 1e9 : b.depth); });
+    function midOf(r) { return r.est && r.est.mid != null ? r.est.mid : 1e9; }
+    rows.sort(function (a, b) { return midOf(a) - midOf(b); });
 
     var shafts = (shaftRes.features || []).map(function (f) { return { a: f.attributes, d: dist(qlat, qlon, f.geometry.y, f.geometry.x) }; }).sort(function (a, b) { return a.d - b.d; });
     if (rows.length) {
-      var shallow = rows.filter(function (r) { return r.depth != null; })[0];
+      var shallow = rows.filter(function (r) { return r.est && r.est.mid != null; })[0];
       var msg = rows.length + " mined seam" + (rows.length > 1 ? "s" : "") + " recorded under this spot";
-      var sub = shallow ? "Shallowest estimate: about " + Math.round(Math.max(shallow.depth, 0)) + " ft down (" + esc(shallow.name) + ")." : "Depth could not be estimated from the data nearby.";
+      var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : "Depth could not be estimated from the data nearby.";
       setVerdict("mined", msg, sub);
     } else if (near.length) {
       var seen2 = {}, names = [];
@@ -1033,41 +1151,36 @@
 
     var html = "";
     rows.forEach(function (r, i) {
-      var depthTxt = "depth unknown", note = "";
-      if (r.depth != null) {
-        if (r.depth < 0 || r.depth > 3000) { depthTxt = "check data"; note = "Seam elevation is above ground or implausibly deep, so the reading does not fit this spot. "; }
-        else depthTxt = "~" + Math.round(r.depth) + " ft";
-        note += "From a " + r.src + " " + Math.round(r.ref.d) + " m away" + (r.ref.d > SEAM_TRUST_M ? " (rough estimate, reading is far from you)" : "") + ". ";
-      } else if (!haveGround) note = "No surface elevation. ";
-      else note = "No elevation reading for this seam within " + SEAM_SEARCH_M + " m. ";
+      var depthTxt = "depth unknown", note = "", e = r.est;
+      if (!haveGround) note = "No surface elevation. ";
+      else if (e && e.none) {
+        depthTxt = "no usable depth";
+        note = e.total ? "The nearby readings put this seam above the ground, so I ignored them (see Data check). " : "No elevation reading for this seam within " + SEAM_SEARCH_M + " m. ";
+      } else if (e) {
+        depthTxt = rangeText(e);
+        note = "From " + e.n + " reading" + (e.n > 1 ? "s" : "") + ", nearest " + Math.round(e.near) + " m away: " + e.conf + ". " + (e.bad ? e.bad + " other reading" + (e.bad > 1 ? "s" : "") + " ignored because they put the seam above ground. " : "");
+      }
       var rec = r.rec;
-      html += '<div class="row"><span class="d">' + esc(depthTxt) + '</span><b style="color:' + SEAM_COLORS[i % SEAM_COLORS.length] + '">' + esc(r.name) + '</b>' +
+      r.color = SEAM_COLORS[i % SEAM_COLORS.length];
+      html += '<div class="row"><span class="d">' + esc(depthTxt) + '</span><b style="color:' + r.color + '">' + esc(r.name) + '</b>' +
         '<small>' + esc(note) + esc(rec.OPERATION || "") + (rec.OPERATOR ? " / " + esc(rec.OPERATOR) : "") +
         '<br>Last mined: ' + esc(rec.LASTMINED || "not recorded") + ' &nbsp; Map: ' + esc(rec.MAP_SOURCE || "n/a") + '</small></div>';
-      r.color = SEAM_COLORS[i % SEAM_COLORS.length];
     });
-    if (extra.length) {
-      html += "<h4>Other seam readings nearby (not matched to a mined area)</h4>";
-      extra.forEach(function (x) {
-        var dTxt = haveGround ? "~" + Math.round(groundFt - x.ref.elev) + " ft" : "n/a";
-        html += '<div class="row"><span class="d">' + dTxt + '</span><b>' + esc(x.name) + '</b><small>' + esc(x.src) + ", " + Math.round(x.ref.d) + " m away</small></div>";
-      });
-    }
-    if (!rows.length && !extra.length) html = '<div class="row"><small>Nothing on record for this spot.</small></div>';
+    if (!rows.length) html = '<div class="row"><small>No mined area recorded at this exact spot.</small></div>';
     $("list").innerHTML = html;
 
     var strip = $("strip");
     Array.prototype.slice.call(strip.querySelectorAll(".seam")).forEach(function (n) { n.remove(); });
-    var withDepth = rows.filter(function (r) { return r.depth != null && r.depth >= 0 && r.depth <= 3000; });
+    var withDepth = rows.filter(function (r) { return r.est && r.est.mid != null; });
     if (withDepth.length) {
-      var max = Math.max.apply(null, withDepth.map(function (r) { return r.depth; }));
+      var max = Math.max.apply(null, withDepth.map(function (r) { return r.est.hi; }));
       var scaleMax = Math.max(100, Math.ceil(max * 1.15 / 50) * 50);
       withDepth.forEach(function (r) {
         var d = document.createElement("div");
         d.className = "seam";
         d.style.background = r.color;
-        d.style.top = Math.min(226, 6 + (r.depth / scaleMax) * 220) + "px";
-        d.textContent = Math.round(r.depth) + " ft";
+        d.style.top = Math.min(226, 6 + (r.est.mid / scaleMax) * 220) + "px";
+        d.textContent = Math.round(r.est.mid) + " ft";
         strip.appendChild(d);
       });
     }
@@ -1075,6 +1188,18 @@
     $("holes").innerHTML = shafts.length
       ? shafts.slice(0, 6).map(function (s) { return '<div class="row"><span class="d">' + Math.round(s.d * 3.28) + ' ft away</span><b>' + esc(s.a.ENTRYTYPE || "Entry") + '</b><small>' + esc([s.a.OPERATION, s.a.COAL_SEAM].filter(Boolean).join(" / ")) + '</small></div>'; }).join("")
       : '<div class="row"><small>No official shafts or portals within 500 ft.</small></div>';
+
+    // Raw readings so odd numbers can be checked
+    var dc = '<details class="dc"><summary>Data check: raw seam readings nearby (' + reads.length + ')</summary>';
+    if (!reads.length) dc += '<div class="row"><small>No seam elevation readings within ' + SEAM_SEARCH_M + ' m.</small></div>';
+    reads.slice(0, 24).forEach(function (r) {
+      var dp = haveGround ? groundFt - r.elev : null;
+      var dTxt = dp == null ? "n/a" : (dp < 0 ? "above ground" : "~" + Math.round(dp) + " ft");
+      dc += '<div class="row"><span class="d">' + esc(dTxt) + '</span><b>' + esc(r.name) + '</b><small>Recorded elevation ' + Math.round(r.elev) + ' ft, ' + Math.round(r.d) + ' m away to the ' + compassWord(r.brg) + ' (' + esc(r.src) + ')</small></div>';
+    });
+    dc += '<small style="color:var(--mute)">Depth here is ground elevation minus the recorded seam elevation. The state notes that these elevations come from many old maps that use different reference levels.</small></details>';
+    $("dcheck").innerHTML = dc;
+    syncSheet();
   }
 
   function setVerdict(kind, title, sub) {
@@ -1092,7 +1217,7 @@
     if (!meMarker) {
       meMarker = L.circleMarker([lat, lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1e88e5", fillOpacity: 1, interactive: false }).addTo(map);
       meCircle = L.circle([lat, lon], { radius: acc, color: "#1e88e5", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(map);
-      map.setView([lat, lon], 17);
+      map.setView([lat, lon], 16);
     } else {
       meMarker.setLatLng([lat, lon]); meCircle.setLatLng([lat, lon]).setRadius(acc);
     }
@@ -1174,6 +1299,7 @@
     var id = $("aPin").value;
     if (!id) { toast("Choose an entrance pin first"); return; }
     aPicking = id; show("pAlign", false);
+    if (!holesOn) { holesOn = true; lsSet("ms_holes", "1"); map.addLayer(holeLayer); }
     setStatus("Tap the official dot that matches this entrance");
     toast("Tap the official dot that matches this entrance");
   };
@@ -1191,29 +1317,47 @@
     pairs = []; nudge = { n: 0, e: 0 }; setT(); refreshOverlay(); renderAlign();
   };
 
+  // ---------- Layers panel ----------
+  $("btnLayers").onclick = function () {
+    $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
+    $("lyKey").checked = keyOn; $("lyHoles").checked = holesOn;
+    show("pLayers", true);
+  };
+  $("lyClose").onclick = function () { show("pLayers", false); };
+  $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
+  $("lyFill").onchange = function () { fillLevel = parseInt(this.value, 10) || 0; lsSet("ms_fill", String(fillLevel)); restyle(); };
+  $("lyKey").onchange = function () { keyOn = this.checked; lsSet("ms_key", keyOn ? "1" : "0"); $("legend").style.display = keyOn ? "block" : "none"; };
+  $("lyHoles").onchange = function () {
+    holesOn = this.checked; lsSet("ms_holes", holesOn ? "1" : "0");
+    if (holesOn) map.addLayer(holeLayer); else map.removeLayer(holeLayer);
+  };
+  $("legend").style.display = keyOn ? "block" : "none";
+
   // ---------- UI ----------
+  function syncSheet() {
+    var s = $("sheet");
+    var h = s.classList.contains("min") ? 52 : s.offsetHeight;
+    document.documentElement.style.setProperty("--sheetH", (h + 6) + "px");
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { syncSheet(); }).observe($("sheet"));
+  window.addEventListener("resize", syncSheet);
   $("buildTag").textContent = BUILD;
   $("ok").onclick = function () { show("modal", false); };
   $("grab").onclick = function () {
     var s = $("sheet"); s.classList.toggle("min");
     $("grabHint").textContent = s.classList.contains("min") ? "tap to expand" : "tap to collapse";
+    syncSheet();
   };
   $("btnFollow").onclick = function () {
     follow = !follow; this.classList.toggle("on", follow);
     if (follow && meMarker) map.panTo(meMarker.getLatLng());
-  };
-  $("btnBase").onclick = function () {
-    map.removeLayer(BASES[baseIdx].l);
-    baseIdx = (baseIdx + 1) % BASES.length;
-    BASES[baseIdx].l.addTo(map);
-    this.textContent = "Map: " + BASES[baseIdx].n;
   };
   $("btnPin").onclick = function () {
     inspectMode = !inspectMode; this.classList.toggle("on", inspectMode);
     if (!inspectMode) {
       if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
       if (myPos) inspect(myPos.lat, myPos.lon);
-    } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap the map to check what is under any spot"); }
+    } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap anywhere to check what is under that spot"); }
   };
   $("btnAdd").onclick = function () {
     if (!myPos) { toast("No GPS fix yet. Long press the map to place a pin by hand."); return; }
@@ -1227,15 +1371,14 @@
       setStatus(myPos ? "GPS +/- " + Math.round(myPos.acc * 3.28) + " ft" : "Ready"); show("pForm", true); return;
     }
     if (!inspectMode) return;
-    if (probeMarker) probeMarker.setLatLng(e.latlng);
-    else probeMarker = L.marker(e.latlng, { interactive: false, opacity: 0.8 }).addTo(map);
-    inspect(e.latlng.lat, e.latlng.lng);
+    probeAt(e.latlng);
   });
   map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) openForm(null, e.latlng.lat, e.latlng.lng, null); });
   map.on("dragstart", function () { if (follow) { follow = false; $("btnFollow").classList.remove("on"); } });
 
   // ---------- Start ----------
   initForm();
+  syncSheet();
   dbOpen().then(function (d) { db = d; return dbAll(); }).then(function (all) {
     pins = all; redrawPins(); setT(); refreshOverlay();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
