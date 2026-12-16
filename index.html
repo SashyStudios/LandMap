@@ -82,6 +82,13 @@
   .arow { padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; display:flex; gap:8px; align-items:center; }
   .arow .mid { flex:1; min-width:0; }
   .arow button { padding:6px 10px; font-size:12px; }
+  .leaflet-touch .leaflet-bar a { width:38px; height:38px; line-height:38px; font-size:20px; }
+  .btns.wrap { flex-wrap:wrap; }
+  .btns.wrap .btn { flex:1 1 40%; }
+  #bigPhoto { max-width:100%; max-height:92vh; border-radius:8px; }
+  #fPhotoMeta, #dPhotoMeta { font-size:12px; color:var(--mute); margin-top:6px; }
+  #sInfo, #sCount { font-size:12px; color:var(--mute); margin-top:6px; line-height:1.4; }
+  .note811 { font-size:12px; color:var(--mute); margin-top:10px; line-height:1.4; }
 </style>
 </head>
 <body>
@@ -115,6 +122,8 @@
   <div><i style="background:#e53935"></i>1950 or later</div>
   <div><i style="background:#9e9e9e"></i>Date not recorded</div>
   <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
+  <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
+  <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well record</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
 </div>
 
@@ -142,6 +151,7 @@
     <h2>Read this first</h2>
     <p>We are doing the best we can with the data we have been given. This map is only as accurate as what has been reported.</p>
     <p>Old mine maps are missing workings, have position errors, and depth numbers are estimates. Never use this app to decide whether it is safe to dig, build, enter an opening, or walk on unstable ground. Stay out of mine openings and off subsiding ground.</p>
+    <p>Call 811 at least three business days before any digging. This app does not show utility lines.</p>
     <div class="btns"><button class="btn" id="ok">I understand</button></div>
     <p style="font-size:11px;color:var(--mute);text-align:center" id="buildTag"></p>
   </div>
@@ -165,6 +175,8 @@
       <option value="2">Medium</option>
     </select>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
+    <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
+    <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil well records</label>
     <label class="chk"><input type="checkbox" id="lyKey"> Show map key</label>
     <div class="btns"><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -196,13 +208,20 @@
     <label>Notes</label>
     <textarea id="fNote" maxlength="1000" placeholder="How to find it again, what you saw, hazards"></textarea>
     <label>Photo (helps a lot when GPS drifts under trees)</label>
-    <input id="fPhoto" type="file" accept="image/*">
+    <div class="btns" style="margin-top:0">
+      <button class="btn alt" id="fTake" type="button">Take photo</button>
+      <button class="btn alt" id="fChoose" type="button">Choose photo</button>
+    </div>
+    <input id="fCam" type="file" accept="image/*" capture="environment" style="display:none">
+    <input id="fPhoto" type="file" accept="image/*" style="display:none">
     <img id="fPhotoPrev" alt="">
+    <div id="fPhotoMeta"></div>
     <label>Location</label>
     <div id="fLoc" style="font-size:13px;color:var(--mute)"></div>
     <div id="fAvg"></div>
     <div id="fWarn"></div>
     <div id="fShapeInfo" style="display:none;font-size:12px;color:var(--mute);margin-top:6px">To change the outline of a drawn shape, delete it and draw it again.</div>
+    <div class="note811">Call 811 before any digging. This app does not show utility lines.</div>
     <div id="fPointTools">
       <div class="btns">
         <button class="btn alt" id="fHere">Average my GPS</button>
@@ -232,9 +251,12 @@
     <h2 id="dTitle"></h2>
     <div id="dMeta"></div>
     <div id="dMeasure" style="font-size:13px;color:var(--mute);margin-top:6px"></div>
+    <div id="dElev" style="font-size:13px;color:var(--mute);margin-top:4px"></div>
+    <div id="dBy" style="font-size:13px;color:var(--mute);margin-top:4px"></div>
     <div id="walk"><div id="arrow">&#9650;</div><div><b id="dDist">...</b><div id="dBear" style="color:var(--mute);font-size:13px"></div></div></div>
     <div id="dNote" style="white-space:pre-wrap;line-height:1.45"></div>
     <img id="dPhoto" alt="" style="display:none">
+    <div id="dPhotoMeta"></div>
     <div id="dLoc" style="font-size:12px;color:var(--mute);margin-top:8px"></div>
     <div class="btns">
       <button class="btn alt" id="dGuide">Guide line</button>
@@ -253,7 +275,8 @@
       <div><select id="lSeason"><option value="all">Any time</option><option value="now">In season now</option></select></div>
     </div>
     <div id="lRows"></div>
-    <div class="btns">
+    <div class="btns wrap">
+      <button class="btn alt" id="lShare">Share pins</button>
       <button class="btn alt" id="lExport">Back up</button>
       <button class="btn alt" id="lImport">Restore</button>
       <button class="btn" id="lClose">Close</button>
@@ -285,12 +308,49 @@
   </div>
 </div>
 
+<!-- Share panel -->
+<div class="overlay" id="pShare" style="display:none">
+  <div class="card">
+    <h2>Share pins</h2>
+    <label>Your name (shown to the person who gets them)</label>
+    <input id="sName" type="text" maxlength="40" placeholder="Example: Josh">
+    <label>What to send</label>
+    <div id="sCats"></div>
+    <div id="sCount"></div>
+    <div id="sInfo"></div>
+    <p style="font-size:12px;color:var(--mute)">A link carries pins and drawings but not photos. A file carries photos too. If you send mine openings or pits, remind the person to stay out and stay back.</p>
+    <div class="btns wrap">
+      <button class="btn" id="sLink">Share link</button>
+      <button class="btn alt" id="sCopy">Copy link</button>
+      <button class="btn alt" id="sFile">Share file with photos</button>
+      <button class="btn alt" id="sGpx">Share GPX</button>
+    </div>
+    <div class="btns"><button class="btn alt" id="sClose">Close</button></div>
+  </div>
+</div>
+
+<!-- Incoming pins -->
+<div class="overlay top" id="pShareIn" style="display:none">
+  <div class="card">
+    <h2>Pins received</h2>
+    <p id="iSummary"></p>
+    <p id="iWarn" style="font-size:13px;color:#ffb4ab;display:none">This includes mine openings or pits. Treat those locations as dangerous and stay out and stay back.</p>
+    <p style="font-size:12px;color:var(--mute)">Items you already have stay as they are unless the incoming copy was edited more recently.</p>
+    <div class="btns"><button class="btn alt" id="iCancel">Cancel</button><button class="btn" id="iAdd">Add to my map</button></div>
+  </div>
+</div>
+
+<!-- Full screen photo -->
+<div class="overlay top" id="pPhoto" style="display:none">
+  <img id="bigPhoto" alt="">
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function () {
   "use strict";
 
-  var BUILD = "build 4 (inspect fix, depth ranges, layers, auto satellite, deep zoom)";
+  var BUILD = "build 5 (sharing, mine land and well layers, photos, locate button)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -299,6 +359,9 @@
   var URL_PORTALS = DEP + "DMO_MinePortalsandSeamElevationsHistoric/MapServer/0/query";
   var URL_SEAMELV = DEP + "DMO_CoalSeamElevations/MapServer/0/query";
   var URL_EPQS    = "https://epqs.nationalmap.gov/v1/json";
+  var URL_AML_PTS  = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/0/query";
+  var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
+  var URL_WELLS    = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGasEGSP/MapServer/7/query";
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
   var SWOYERSVILLE = [41.2987, -75.8791];
@@ -315,11 +378,11 @@
   var FILL = [0, 0.06, 0.16];   // mine area fill opacity: Off, Light, Medium
 
   var CATS = {
-    mine:  { label: "Mine entrance", icon: "\u26CF", color: "#e53935" },
-    pit:   { label: "Open pit",      icon: "\uD83D\uDD73", color: "#ef6c00" },
-    tree:  { label: "Tree",          icon: "\uD83C\uDF33", color: "#2e7d32" },
-    water: { label: "Water source",  icon: "\uD83D\uDCA7", color: "#0288d1" },
-    other: { label: "Other",         icon: "\uD83D\uDCCD", color: "#7b1fa2" }
+    mine:  { label: "Mine entrance", icon: "⛏", color: "#e53935" },
+    pit:   { label: "Open pit",      icon: "🕳", color: "#ef6c00" },
+    tree:  { label: "Tree",          icon: "🌳", color: "#2e7d32" },
+    water: { label: "Water source",  icon: "💧", color: "#0288d1" },
+    other: { label: "Other",         icon: "📍", color: "#7b1fa2" }
   };
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DIRS = [["N", 0], ["NE", 45], ["E", 90], ["SE", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]];
@@ -411,11 +474,29 @@
   var baseMode = lsGet("ms_base", "auto"); if (["auto", "topo", "sat", "osm"].indexOf(baseMode) < 0) baseMode = "auto";
   var keyOn = lsGet("ms_key", "0") === "1";
   var holesOn = lsGet("ms_holes", "1") !== "0";
+  var amlOn = lsGet("ms_aml", "0") === "1";
+  var wellsOn = lsGet("ms_wells", "0") === "1";
+  var myName = lsGet("ms_name", "");
+  function isNum(x) { return typeof x === "number" && isFinite(x); }
 
   // ---------- Map and base layers ----------
   var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: MAX_ZOOM }).setView(SWOYERSVILLE, 16);
   L.control.zoom({ position: "bottomright" }).addTo(map);
   L.control.scale({ position: "bottomleft", metric: false, imperial: true, maxWidth: 120 }).addTo(map);
+  // Locate button, stacked above the zoom buttons
+  var LocateCtl = L.Control.extend({
+    options: { position: "bottomright" },
+    onAdd: function () {
+      var d = L.DomUtil.create("div", "leaflet-bar");
+      var a = L.DomUtil.create("a", "", d);
+      a.href = "#"; a.title = "Center on my location"; a.setAttribute("role", "button"); a.setAttribute("aria-label", "Center on my location");
+      a.innerHTML = "&#9678;";
+      L.DomEvent.disableClickPropagation(d);
+      L.DomEvent.on(a, "click", function (e) { L.DomEvent.stop(e); recenter(); });
+      return d;
+    }
+  });
+  map.addControl(new LocateCtl());
 
   var topo = L.tileLayer(URL_TOPO, { maxZoom: MAX_ZOOM, maxNativeZoom: 16, attribution: "USGS The National Map" });
   var sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: MAX_ZOOM, maxNativeZoom: 19, attribution: "Imagery &copy; Esri" });
@@ -471,6 +552,10 @@
 
   var holeLayer = L.layerGroup();
   if (holesOn) holeLayer.addTo(map);
+  var amlLayer = L.layerGroup();
+  var wellsLayer = L.layerGroup();
+  if (amlOn) amlLayer.addTo(map);
+  if (wellsOn) wellsLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -682,7 +767,7 @@
     form = {
       id: p ? p.id : null, kind: kind, pts: p ? (p.pts || null) : (shape ? shape.pts : null),
       lat: p ? p.lat : lat, lon: p ? p.lon : lon, acc: p ? p.acc : acc,
-      photo: p ? p.photo : null, created: p ? p.created : null, refNote: p ? (p.refNote || "") : ""
+      photo: p ? p.photo : null, photoMeta: p ? (p.photoMeta || null) : null, created: p ? p.created : null, refNote: p ? (p.refNote || "") : ""
     };
     $("fTitleHead").textContent = p ? "Edit pin" : (kind === "point" ? "New pin" : "New drawing");
     $("fCat").value = p ? p.cat : (kind === "area" ? "pit" : (kind === "line" ? "other" : "tree"));
@@ -704,10 +789,21 @@
     $("fAvg").textContent = "";
     show("pForm", true);
   }
+  function photoMetaText(m, mine) {
+    if (!m || !isNum(m.t)) return "";
+    var s = "Photo from " + new Date(m.t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    if (isNum(m.h)) s += ", pointing about " + compassWord(m.h) + " (" + Math.round(m.h) + " degrees)" + (mine ? " when you tapped Take photo. The phone compass is approximate." : ". Phone compass, approximate.");
+    return s;
+  }
   function setPhotoPrev(src) {
     var im = $("fPhotoPrev");
     if (src) { im.src = src; im.style.display = "block"; } else { im.removeAttribute("src"); im.style.display = "none"; }
+    $("fPhotoMeta").textContent = src && form ? photoMetaText(form.photoMeta, true) : "";
   }
+  function openPhoto(src) { if (!src) return; $("bigPhoto").src = src; show("pPhoto", true); }
+  $("pPhoto").onclick = function () { show("pPhoto", false); };
+  $("fPhotoPrev").onclick = function () { openPhoto(this.getAttribute("src")); };
+  $("dPhoto").onclick = function () { openPhoto(this.getAttribute("src")); };
   function syncFormLoc() {
     var t;
     if (form.kind !== "point") t = (form.kind === "area" ? "Area" : "Line") + " with " + (form.pts ? form.pts.length : 0) + " points";
@@ -736,21 +832,33 @@
       }
     }
   });
-  $("fPhoto").onchange = function () {
-    var f = this.files && this.files[0];
-    if (!f) return;
+  var pendingHeading = null;       // phone direction at the moment Take photo was tapped
+  function pickPhoto(cam) {
+    pendingHeading = cam ? camHeading() : null;
+    var el = cam ? $("fCam") : $("fPhoto");
+    el.value = "";
+    el.click();
+  }
+  $("fTake").onclick = function () { pickPhoto(true); };
+  $("fChoose").onclick = function () { pickPhoto(false); };
+  function onPhotoPicked(f, cam) {
+    if (!f || !form) return;
+    var meta = { t: cam ? Date.now() : (f.lastModified || Date.now()), h: cam && isNum(pendingHeading) ? Math.round(pendingHeading) : null };
     var url = URL.createObjectURL(f), img = new Image();
     img.onload = function () {
       var max = 800, s = Math.min(1, max / Math.max(img.width, img.height));
       var c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       form.photo = c.toDataURL("image/jpeg", 0.7);
+      form.photoMeta = meta;
       URL.revokeObjectURL(url);
       setPhotoPrev(form.photo);
     };
     img.onerror = function () { toast("Could not read that photo"); };
     img.src = url;
-  };
+  }
+  $("fCam").onchange = function () { onPhotoPicked(this.files && this.files[0], true); };
+  $("fPhoto").onchange = function () { onPhotoPicked(this.files && this.files[0], false); };
 
   // Averaged GPS capture
   function startAvg() {
@@ -809,13 +917,17 @@
     if (avg) finishAvg();
     var title = $("fTitle").value.trim() || $("fSpecies").value.trim() || CATS[$("fCat").value].label;
     var now = Date.now();
+    var old = form.id ? byId(form.id) : null;
+    var moved = !old || old.lat !== form.lat || old.lon !== form.lon;
     var p = {
       id: form.id || ("p" + now + Math.random().toString(36).slice(2, 6)),
       kind: form.kind, pts: form.kind === "point" ? null : form.pts,
       cat: $("fCat").value, title: title, species: $("fSpecies").value.trim(),
       status: $("fStatus").value, from: parseInt($("fFrom").value, 10) || 0, to: parseInt($("fTo").value, 10) || 0,
-      note: $("fNote").value.trim(), photo: form.photo || null, refNote: form.refNote || "",
+      note: $("fNote").value.trim(), photo: form.photo || null, photoMeta: form.photo ? (form.photoMeta || null) : null, refNote: form.refNote || "",
       lat: form.lat, lon: form.lon, acc: form.acc || null,
+      elev: (!moved && old && isNum(old.elev)) ? old.elev : null,
+      by: old ? (old.by || "") : myName,
       created: form.created || now, updated: now
     };
     if ((p.from && !p.to) || (!p.from && p.to)) { toast("Set both season months, or leave both unset"); return; }
@@ -824,10 +936,33 @@
       if (i >= 0) pins[i] = p; else pins.push(p);
       setT(); redrawPins(); drawAlignZones(); show("pForm", false); form = null;
       toast("Saved");
+      ensureElev(p);
       if (detailId === p.id) openDetail(p.id);
       renderPinList();
     }).catch(function () { toast("Could not save. Storage may be full or blocked."); });
   };
+
+  // ---------- Ground elevation for pins ----------
+  var elevBusy = {};
+  function fetchElev(lat, lon) {
+    return getJSON(URL_EPQS, { x: lon, y: lat, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
+      var v = parseFloat(j.value);
+      if (!isFinite(v) || v < -1000) throw new Error("no elevation");
+      return v;
+    });
+  }
+  function ensureElev(p) {
+    if (!p || isNum(p.elev) || elevBusy[p.id] || !db) return;
+    elevBusy[p.id] = 1;
+    fetchElev(p.lat, p.lon).then(function (v) {
+      var cur = byId(p.id);
+      if (!cur || cur.lat !== p.lat || cur.lon !== p.lon) return;
+      cur.elev = v;
+      return dbPut(cur).then(function () {
+        if (detailId === cur.id) $("dElev").textContent = "Ground elevation about " + Math.round(v).toLocaleString() + " ft";
+      });
+    }).catch(function () {}).then(function () { delete elevBusy[p.id]; });
+  }
 
   // ---------- Pin detail and walk-back ----------
   function openDetail(id) {
@@ -843,9 +978,13 @@
     if (p.cat === "mine" || p.cat === "pit") meta += '<span class="badge" style="color:#ffb4ab">Stay out and stay back</span>';
     $("dMeta").innerHTML = meta;
     $("dMeasure").textContent = measureText(p);
+    $("dElev").textContent = isNum(p.elev) ? "Ground elevation about " + Math.round(p.elev).toLocaleString() + " ft" : "";
+    $("dBy").textContent = p.by ? "Added by " + p.by : "";
     $("dNote").textContent = p.note || "";
     var ph = $("dPhoto");
     if (p.photo && String(p.photo).indexOf("data:image/") === 0) { ph.src = p.photo; ph.style.display = "block"; } else { ph.removeAttribute("src"); ph.style.display = "none"; }
+    $("dPhotoMeta").textContent = p.photo ? photoMetaText(p.photoMeta, false) : "";
+    ensureElev(p);
     $("dLoc").textContent = p.lat.toFixed(6) + ", " + p.lon.toFixed(6) + (p.acc ? "  (saved with GPS +/- " + Math.round(p.acc * 3.28) + " ft)" : "") + (p.refNote ? "  (" + p.refNote + ")" : "");
     $("dGuide").textContent = guideId === id ? "Hide guide" : "Guide line";
     updateWalk();
@@ -881,7 +1020,21 @@
     var t = nearestTarget(p, myPos);
     guideLine = L.polyline([[myPos.lat, myPos.lon], [t[0], t[1]]], { color: "#f5a524", weight: 3, dashArray: "6 8" }).addTo(map);
   }
+  var oriAbs = null;               // latest absolute orientation reading {a, b, g, t}
+  // Direction the back of the phone points, from the full orientation reading. Null when no fresh compass data.
+  function camHeading() {
+    if (!oriAbs || Date.now() - oriAbs.t > 3000) return null;
+    var r = Math.PI / 180, x = oriAbs.b * r, y = oriAbs.g * r, z = oriAbs.a * r;
+    var cX = Math.cos(x), cY = Math.cos(y), cZ = Math.cos(z), sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+    var vx = -cZ * sY - sZ * sX * cY, vy = -sZ * sY + cZ * sX * cY;
+    if (Math.abs(vx) < 1e-6 && Math.abs(vy) < 1e-6) return null;   // phone lying flat, no usable direction
+    var h = Math.atan2(vx, vy) / r;
+    return (h + 360) % 360;
+  }
   function onHeading(e) {
+    if (e.type === "deviceorientationabsolute" && typeof e.alpha === "number" && typeof e.beta === "number" && typeof e.gamma === "number") {
+      oriAbs = { a: e.alpha, b: e.beta, g: e.gamma, t: Date.now() };
+    }
     var h = null;
     if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
     else if (e.absolute && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
@@ -953,7 +1106,7 @@
   $("lCat").onchange = renderPinList; $("lSeason").onchange = renderPinList;
   $("lExport").onclick = function () {
     if (!pins.length) { toast("Nothing to back up yet"); return; }
-    var blob = new Blob([JSON.stringify({ app: "mineseeker", version: 2, exported: new Date().toISOString(), pins: pins.map(function (p) { var q = Object.assign({}, p); delete q._d; return q; }) })], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({ app: "mineseeker", version: 3, exported: new Date().toISOString(), by: myName, pins: pins.map(function (p) { var q = Object.assign({}, p); delete q._d; return q; }) })], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "mineseeker-pins-" + new Date().toISOString().slice(0, 10) + ".json";
     document.body.appendChild(a); a.click(); a.remove();
@@ -961,44 +1114,286 @@
     toast("Backup saved to your downloads");
   };
   $("lImport").onclick = function () { $("lFile").click(); };
+  // ---------- Cleaning and merging incoming pins (restore file or shared link) ----------
+  function cleanPin(x) {
+    if (!x || !isNum(x.lat) || !isNum(x.lon) || Math.abs(x.lat) > 90 || Math.abs(x.lon) > 180) return null;
+    var kind = x.kind === "area" || x.kind === "line" ? x.kind : "point", pts = null;
+    if (kind !== "point") {
+      if (!Array.isArray(x.pts) || x.pts.length > 500) return null;
+      pts = x.pts.filter(function (q) { return Array.isArray(q) && isNum(Number(q[0])) && isNum(Number(q[1])); }).map(function (q) { return [Number(q[0]), Number(q[1])]; });
+      if (pts.length < (kind === "area" ? 3 : 2)) return null;
+    }
+    var photo = (typeof x.photo === "string" && x.photo.indexOf("data:image/") === 0) ? x.photo : null;
+    var pm = x.photoMeta, now = Date.now();
+    return {
+      id: typeof x.id === "string" && x.id ? x.id.slice(0, 40) : "p" + now + Math.random().toString(36).slice(2, 6),
+      kind: kind, pts: pts,
+      cat: CATS[x.cat] ? x.cat : "other", title: String(x.title || "Pin").slice(0, 80), species: String(x.species || "").slice(0, 60),
+      status: x.status === "check" ? "check" : "confirmed", from: Math.min(12, Math.max(0, x.from | 0)), to: Math.min(12, Math.max(0, x.to | 0)),
+      note: String(x.note || "").slice(0, 1000), refNote: String(x.refNote || "").slice(0, 120),
+      photo: photo, photoMeta: (photo && pm && isNum(pm.t)) ? { t: pm.t, h: isNum(pm.h) ? pm.h : null } : null,
+      lat: x.lat, lon: x.lon, acc: isNum(x.acc) ? x.acc : null, elev: isNum(x.elev) ? x.elev : null,
+      by: String(x.by || "").slice(0, 40),
+      created: isNum(x.created) ? x.created : now, updated: isNum(x.updated) ? x.updated : now
+    };
+  }
+  function cleanList(raw) {
+    var seen = {}, out = [];
+    (raw || []).slice(0, 2000).forEach(function (x) {
+      var p = cleanPin(x); if (!p) return;
+      var c = seen[p.id];
+      if (!c) { seen[p.id] = p; out.push(p); }
+      else if (p.updated > c.updated) { out[out.indexOf(c)] = p; seen[p.id] = p; }
+    });
+    return out;
+  }
+  // Newer edit wins. A pin you do not have yet is added. Deletions are not passed along.
+  function mergeIn(list, by) {
+    var add = 0, upd = 0, same = 0, jobs = [];
+    list.forEach(function (p) {
+      var cur = byId(p.id);
+      if (!cur) { if (by && !p.by) p.by = by; jobs.push(dbPut(p).then(function () { pins.push(p); add++; })); return; }
+      if ((p.updated || 0) > (cur.updated || 0)) {
+        if (!p.photo && cur.photo) { p.photo = cur.photo; p.photoMeta = cur.photoMeta || null; }
+        if (!p.by) p.by = cur.by || by || "";
+        if (!isNum(p.elev) && isNum(cur.elev) && cur.lat === p.lat && cur.lon === p.lon) p.elev = cur.elev;
+        jobs.push(dbPut(p).then(function () { var i = pins.findIndex(function (x) { return x.id === p.id; }); if (i >= 0) pins[i] = p; else pins.push(p); upd++; }));
+      } else same++;
+    });
+    return Promise.all(jobs).then(function () { return { add: add, upd: upd, same: same }; });
+  }
+  function afterMerge(r) {
+    setT(); redrawPins(); drawAlignZones(); renderPinList();
+    if (pairs.length) refreshOverlay();
+    var t = "Added " + r.add + ", updated " + r.upd;
+    if (r.same) t += ", " + r.same + " already up to date";
+    toast(t);
+  }
+
   $("lFile").onchange = function () {
     var f = this.files && this.files[0]; if (!f) return;
     var rd = new FileReader();
     rd.onload = function () {
       try {
-        var j = JSON.parse(rd.result), list = Array.isArray(j) ? j : j.pins, add = 0, jobs = [];
+        var j = JSON.parse(rd.result), list = Array.isArray(j) ? j : j.pins;
         if (!Array.isArray(list)) throw new Error("bad file");
-        list.forEach(function (x) {
-          if (!x || typeof x.lat !== "number" || typeof x.lon !== "number" || !isFinite(x.lat) || !isFinite(x.lon)) return;
-          var kind = x.kind === "area" || x.kind === "line" ? x.kind : "point", pts = null;
-          if (kind !== "point") {
-            if (!Array.isArray(x.pts) || x.pts.length > 500) return;
-            pts = x.pts.filter(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); }).map(function (q) { return [Number(q[0]), Number(q[1])]; });
-            if (pts.length < (kind === "area" ? 3 : 2)) return;
-          }
-          var p = {
-            id: typeof x.id === "string" && x.id ? x.id.slice(0, 40) : "p" + Date.now() + Math.random().toString(36).slice(2, 6),
-            kind: kind, pts: pts,
-            cat: CATS[x.cat] ? x.cat : "other", title: String(x.title || "Pin").slice(0, 80), species: String(x.species || "").slice(0, 60),
-            status: x.status === "check" ? "check" : "confirmed", from: Math.min(12, Math.max(0, x.from | 0)), to: Math.min(12, Math.max(0, x.to | 0)),
-            note: String(x.note || "").slice(0, 1000), refNote: String(x.refNote || "").slice(0, 120),
-            photo: (typeof x.photo === "string" && x.photo.indexOf("data:image/") === 0) ? x.photo : null,
-            lat: x.lat, lon: x.lon, acc: typeof x.acc === "number" ? x.acc : null, created: x.created || Date.now(), updated: Date.now()
-          };
-          if (byId(p.id)) return;
-          jobs.push(dbPut(p).then(function () { pins.push(p); add++; }));
-        });
-        Promise.all(jobs).then(function () { redrawPins(); renderPinList(); toast("Restored " + add + " item" + (add === 1 ? "" : "s")); });
+        var clean = cleanList(list);
+        if (!clean.length) { toast("No usable pins in that file"); return; }
+        mergeIn(clean, Array.isArray(j) ? "" : String(j.by || "").slice(0, 40)).then(afterMerge).catch(function () { toast("Could not save the restored pins"); });
       } catch (e) { toast("That file is not a MineSeeker backup"); }
     };
     rd.readAsText(f); this.value = "";
+  };
+
+  // ---------- Sharing pins (link, file, GPX) ----------
+  function abortOk(e) { if (e && e.name === "AbortError") return; throw e; }
+  function round6(x) { return Math.round(x * 1e6) / 1e6; }
+  function b64uEnc(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64uDec(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    var s = atob(str), a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  function streamBytes(stream) { return new Response(stream).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  // Link text starts with z (compressed) or r (plain)
+  function packText(text) {
+    var raw = new TextEncoder().encode(text);
+    try {
+      if (window.CompressionStream) {
+        var cs = new CompressionStream("deflate-raw"), w = cs.writable.getWriter();
+        w.write(raw).catch(function () {}); w.close().catch(function () {});
+        return streamBytes(cs.readable).then(function (b) { return "z" + b64uEnc(b); }).catch(function () { return "r" + b64uEnc(raw); });
+      }
+    } catch (e) {}
+    return Promise.resolve("r" + b64uEnc(raw));
+  }
+  function unpackText(s) {
+    var mode = s.charAt(0), bytes;
+    try { bytes = b64uDec(s.slice(1)); } catch (e) { return Promise.reject(new Error("bad link")); }
+    if (mode === "r") return Promise.resolve(new TextDecoder().decode(bytes));
+    if (mode === "z") {
+      if (!window.DecompressionStream) return Promise.reject(new Error("This browser cannot open compressed links"));
+      var ds = new DecompressionStream("deflate-raw"), w = ds.writable.getWriter();
+      w.write(bytes).catch(function () {}); w.close().catch(function () {});
+      return streamBytes(ds.readable).then(function (b) { return new TextDecoder().decode(b); });
+    }
+    return Promise.reject(new Error("Unknown link format"));
+  }
+  function packPin(p) {
+    var o = { i: p.id, k: p.kind === "area" ? "a" : (p.kind === "line" ? "l" : "p"), c: p.cat, t: p.title, la: round6(p.lat), lo: round6(p.lon) };
+    if (p.species) o.s = p.species;
+    if (p.status === "check") o.q = 1;
+    if (p.from) o.f = p.from;
+    if (p.to) o.e = p.to;
+    if (p.note) o.n = p.note;
+    if (isNum(p.acc)) o.ac = Math.round(p.acc * 10) / 10;
+    if (p.refNote) o.r = p.refNote;
+    if (isNum(p.elev)) o.el = Math.round(p.elev);
+    if (isNum(p.updated)) o.u = p.updated;
+    if (isNum(p.created)) o.cr = p.created;
+    if (p.by) o.by = p.by;
+    if (p.pts) o.pts = p.pts.map(function (q) { return [round6(q[0]), round6(q[1])]; });
+    return o;
+  }
+  function unpackPin(o) {
+    if (!o || typeof o !== "object") return null;
+    return { id: o.i, kind: o.k === "a" ? "area" : (o.k === "l" ? "line" : "point"), cat: o.c, title: o.t, lat: o.la, lon: o.lo,
+      species: o.s, status: o.q ? "check" : "confirmed", from: o.f, to: o.e, note: o.n, acc: o.ac, refNote: o.r, elev: o.el,
+      updated: o.u, created: o.cr, by: o.by, pts: o.pts };
+  }
+  function buildLink(list) {
+    var j = { v: 1, n: myName, p: list.map(packPin) };
+    return packText(JSON.stringify(j)).then(function (s) { return location.origin + location.pathname + "#share=" + s; });
+  }
+  function copyText(t) {
+    function legacy() {
+      var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("Link copied"); } catch (e) { toast("Could not copy the link"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { toast("Link copied"); }).catch(legacy);
+    legacy(); return Promise.resolve();
+  }
+  function sendFile(name, mimes, content, title) {
+    var i, f;
+    if (navigator.canShare && navigator.share) {
+      for (i = 0; i < mimes.length; i++) {
+        f = new File([content], name, { type: mimes[i] });
+        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title }).catch(abortOk);
+      }
+    }
+    f = new File([content], name, { type: mimes[0] });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(f); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    toast("Saved to your downloads. Send it from there.");
+    return Promise.resolve();
+  }
+  function xmlEsc(s) { return String(s == null ? "" : s).replace(/[<>&"']/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]; }); }
+  function gpxFor(list) {
+    var o = ['<?xml version="1.0" encoding="UTF-8"?>', '<gpx version="1.1" creator="MineSeeker" xmlns="http://www.topografix.com/GPX/1/1">'];
+    list.forEach(function (p) {
+      var c = (CATS[p.cat] || CATS.other).label;
+      var desc = [c, p.species, p.status === "check" ? "needs checking" : "", (p.from && p.to) ? seasonText(p) : "", p.note].filter(Boolean).join(". ");
+      if (isPoint(p)) {
+        o.push('<wpt lat="' + p.lat.toFixed(7) + '" lon="' + p.lon.toFixed(7) + '">' + (isNum(p.elev) ? "<ele>" + (p.elev * 0.3048).toFixed(1) + "</ele>" : "") +
+          "<name>" + xmlEsc(p.title) + "</name><desc>" + xmlEsc(desc) + "</desc><type>" + xmlEsc(c) + "</type></wpt>");
+      } else if (p.pts && p.pts.length) {
+        var pts = p.pts.slice(); if (p.kind === "area") pts.push(pts[0]);
+        o.push("<trk><name>" + xmlEsc(p.title) + "</name><desc>" + xmlEsc(desc) + "</desc><type>" + xmlEsc(c) + "</type><trkseg>" +
+          pts.map(function (q) { return '<trkpt lat="' + q[0].toFixed(7) + '" lon="' + q[1].toFixed(7) + '"/>'; }).join("") + "</trkseg></trk>");
+      }
+    });
+    o.push("</gpx>");
+    return o.join("\n");
+  }
+  function dateTag() { return new Date().toISOString().slice(0, 10); }
+  function shareSelected() {
+    var cats = {};
+    Array.prototype.forEach.call($("sCats").querySelectorAll("input"), function (c) { if (c.checked) cats[c.getAttribute("data-cat")] = 1; });
+    return pins.filter(function (p) { return cats[p.cat]; });
+  }
+  function renderShareCats() {
+    var counts = {}, h = "";
+    pins.forEach(function (p) { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+    Object.keys(CATS).forEach(function (k) {
+      if (!counts[k]) return;
+      h += '<label class="chk"><input type="checkbox" data-cat="' + k + '" checked> ' + CATS[k].icon + " " + esc(CATS[k].label) + " (" + counts[k] + ")</label>";
+    });
+    $("sCats").innerHTML = h || '<p style="color:var(--mute)">No pins yet.</p>';
+    Array.prototype.forEach.call($("sCats").querySelectorAll("input"), function (i) { i.onchange = updateShareInfo; });
+  }
+  var shareTok = 0;
+  function updateShareInfo() {
+    var sel = shareSelected(), tok = ++shareTok;
+    $("sCount").textContent = sel.length + " item" + (sel.length === 1 ? "" : "s") + " selected";
+    if (!sel.length) { $("sInfo").textContent = ""; return; }
+    buildLink(sel).then(function (u) {
+      if (tok !== shareTok) return;
+      $("sInfo").textContent = "Link length: " + u.length.toLocaleString() + " characters." + (u.length > 4000 ? " That is long for some messaging apps. If the link will not open, use Share file." : "");
+    }).catch(function () {});
+  }
+  function hazardText(sel) { return sel.some(function (p) { return p.cat === "mine" || p.cat === "pit"; }) ? " Some of these are mine openings or pits. Stay out and stay back." : ""; }
+  $("lShare").onclick = function () {
+    show("pList", false);
+    $("sName").value = myName;
+    renderShareCats(); updateShareInfo();
+    show("pShare", true);
+  };
+  $("sClose").onclick = function () { show("pShare", false); };
+  $("sName").oninput = function () { myName = this.value.trim().slice(0, 40); lsSet("ms_name", myName); updateShareInfo(); };
+  $("sLink").onclick = function () {
+    var sel = shareSelected();
+    if (!sel.length) { toast("Pick at least one type"); return; }
+    buildLink(sel).then(function (url) {
+      var text = "MineSeeker pins (" + sel.length + "). Open the link on your phone to add them to your map." + hazardText(sel);
+      if (navigator.share) return navigator.share({ title: "MineSeeker pins", text: text, url: url }).catch(abortOk);
+      return copyText(url);
+    }).catch(function () { toast("Could not share the link"); });
+  };
+  $("sCopy").onclick = function () {
+    var sel = shareSelected();
+    if (!sel.length) { toast("Pick at least one type"); return; }
+    buildLink(sel).then(copyText).catch(function () { toast("Could not make the link"); });
+  };
+  $("sFile").onclick = function () {
+    var sel = shareSelected();
+    if (!sel.length) { toast("Pick at least one type"); return; }
+    var body = JSON.stringify({ app: "mineseeker", version: 3, exported: new Date().toISOString(), by: myName, pins: sel });
+    sendFile("mineseeker-pins-" + dateTag() + ".json", ["application/json", "text/plain"], body, "MineSeeker pins").catch(function () { toast("Could not share the file"); });
+  };
+  $("sGpx").onclick = function () {
+    var sel = shareSelected();
+    if (!sel.length) { toast("Pick at least one type"); return; }
+    sendFile("mineseeker-pins-" + dateTag() + ".gpx", ["application/gpx+xml", "text/xml"], gpxFor(sel), "MineSeeker pins (GPX)").catch(function () { toast("Could not share the file"); });
+  };
+
+  // Receiving pins from a link
+  var pendingShare = null;
+  function showShareIn() {
+    if (!pendingShare) return;
+    var list = pendingShare.list, c = {};
+    list.forEach(function (p) { c[p.cat] = (c[p.cat] || 0) + 1; });
+    var parts = Object.keys(c).map(function (k) { return c[k] + " " + (CATS[k] || CATS.other).label.toLowerCase() + (c[k] > 1 ? "s" : ""); });
+    $("iSummary").textContent = (pendingShare.by ? pendingShare.by + " sent you " : "You received ") + list.length + " item" + (list.length > 1 ? "s" : "") + ": " + parts.join(", ") + ".";
+    $("iWarn").style.display = (c.mine || c.pit) ? "block" : "none";
+    show("pShareIn", true);
+  }
+  function handleHash() {
+    var h = location.hash || "";
+    if (h.indexOf("#share=") !== 0) return;
+    var data = h.slice(7);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    unpackText(data).then(function (t) {
+      var j = JSON.parse(t);
+      if (!j || !Array.isArray(j.p)) throw new Error("bad");
+      var list = cleanList(j.p.map(unpackPin));
+      if (!list.length) throw new Error("empty");
+      pendingShare = { list: list, by: String(j.n || "").slice(0, 40) };
+      if ($("modal").style.display === "none") showShareIn();
+    }).catch(function () { toast("That link could not be read"); });
+  }
+  $("iCancel").onclick = function () { pendingShare = null; show("pShareIn", false); };
+  $("iAdd").onclick = function () {
+    if (!pendingShare) return;
+    if (!db) { toast("Pin storage is not ready yet. Try again in a moment."); return; }
+    var ps = pendingShare; pendingShare = null; show("pShareIn", false);
+    mergeIn(ps.list, ps.by).then(afterMerge).catch(function () { toast("Could not save the received pins"); });
   };
 
   // ---------- Viewport data (mine polygons, official shafts) ----------
   var viewTimer = null;
   function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
   function loadView() {
-    if (map.getZoom() < MIN_ZOOM_POLY) { polyLayer.clearLayers(); holeLayer.clearLayers(); loadedKey = ""; return; }
+    if (map.getZoom() < MIN_ZOOM_POLY) { polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = ""; return; }
     var b = map.getBounds().pad(0.2);
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
     if (key === loadedKey) return;
@@ -1020,6 +1415,64 @@
     getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
       .then(function (g) { addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
       .catch(function () {});
+
+    // Other state layers use their own published positions, so the mine alignment is not applied to them
+    amlLayer.clearLayers(); wellsLayer.clearLayers();
+    var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
+    if (amlOn) {
+      getJSON(URL_AML_PTS, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" }))
+        .then(function (g) { addAml(g); }).catch(function () { layerFail("Abandoned mine land points"); });
+      getJSON(URL_AML_POLY, Object.assign({}, plain, { outFields: "OBJECTID", maxAllowableOffset: 0.00001 }))
+        .then(function (g) { addAmlAreas(g); }).catch(function () { layerFail("Abandoned mine land areas"); });
+    }
+    if (wellsOn) {
+      getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "FARML_ID,WELL_TYPE,COUNTY_NAM,MUNICIPAL,ACTIV_MINE,MINE_OUT_AREAS,COMMENTS" }))
+        .then(function (g) { addWells(g); }).catch(function () { layerFail("Gas and oil wells"); });
+    }
+  }
+  var failedLayers = {};
+  function layerFail(name) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load. The state service may be down or blocking this page."); }
+  function tooMany(g, name) {
+    if (g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))) toast(name + ": too many here to show them all. Zoom in to see everything.");
+  }
+  function plainDot(ll, fill, stroke, radius, rows, title) {
+    var m = L.circleMarker(ll, { radius: radius, color: stroke, weight: 1, fillColor: fill, fillOpacity: 0.95, bubblingMouseEvents: false });
+    m.bindPopup("<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : ""));
+    m.on("click", function (e) {
+      if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
+      if (inspectMode) { m.closePopup(); probeAt(e.latlng); }
+    });
+    return m;
+  }
+  function addAml(g) {
+    tooMany(g, "Abandoned mine land");
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      var rows = [];
+      if (p.SF_TYPE) rows.push("Type: " + p.SF_TYPE);
+      if (p.SF_PROBL_1) rows.push("Problem: " + p.SF_PROBL_1);
+      if (p.SF_STATUS) rows.push("Status: " + p.SF_STATUS);
+      if (p.SF_PRIOR_1) rows.push("Priority: " + p.SF_PRIOR_1);
+      plainDot([c[1], c[0]], "#ff9100", "#4a2500", 5, rows, p.SF_NAME || "Abandoned mine land").addTo(amlLayer);
+    });
+  }
+  function addAmlAreas(g) {
+    L.geoJSON(g, { interactive: false, style: function () { return { color: "#ff9100", weight: 2, dashArray: "5 4", fillColor: "#ff9100", fillOpacity: 0.07 }; } }).addTo(amlLayer);
+  }
+  function addWells(g) {
+    tooMany(g, "Wells");
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      var rows = [];
+      if (p.FARML_ID) rows.push("Farmline ID: " + p.FARML_ID);
+      if (p.MUNICIPAL || p.COUNTY_NAM) rows.push([p.MUNICIPAL, p.COUNTY_NAM].filter(Boolean).join(", "));
+      if (p.ACTIV_MINE) rows.push("Active mine: " + p.ACTIV_MINE);
+      if (p.MINE_OUT_AREAS) rows.push("Mined out areas: " + p.MINE_OUT_AREAS);
+      if (p.COMMENTS) rows.push(p.COMMENTS);
+      plainDot([c[1], c[0]], "#b388ff", "#2a1b52", 4, rows, p.WELL_TYPE || "Well record").addTo(wellsLayer);
+    });
   }
   function addHoles(g, titleFn, lineFn) {
     (g.features || []).forEach(function (f) {
@@ -1039,7 +1492,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon);
   }
@@ -1321,7 +1774,17 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyKey").checked = keyOn; $("lyHoles").checked = holesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn;
     show("pLayers", true);
+  };
+  function reloadData() { loadedKey = ""; loadView(); }
+  $("lyAml").onchange = function () {
+    amlOn = this.checked; lsSet("ms_aml", amlOn ? "1" : "0");
+    if (amlOn) { amlLayer.addTo(map); reloadData(); } else { map.removeLayer(amlLayer); amlLayer.clearLayers(); }
+  };
+  $("lyWells").onchange = function () {
+    wellsOn = this.checked; lsSet("ms_wells", wellsOn ? "1" : "0");
+    if (wellsOn) { wellsLayer.addTo(map); reloadData(); } else { map.removeLayer(wellsLayer); wellsLayer.clearLayers(); }
   };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
@@ -1342,7 +1805,12 @@
   if (window.ResizeObserver) new ResizeObserver(function () { syncSheet(); }).observe($("sheet"));
   window.addEventListener("resize", syncSheet);
   $("buildTag").textContent = BUILD;
-  $("ok").onclick = function () { show("modal", false); };
+  $("ok").onclick = function () { show("modal", false); if (pendingShare) showShareIn(); };
+  function recenter() {
+    if (!myPos) { toast("No GPS fix yet"); return; }
+    map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 16));
+    if (!inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); }
+  }
   $("grab").onclick = function () {
     var s = $("sheet"); s.classList.toggle("min");
     $("grabHint").textContent = s.classList.contains("min") ? "tap to expand" : "tap to collapse";
@@ -1379,6 +1847,8 @@
   // ---------- Start ----------
   initForm();
   syncSheet();
+  handleHash();
+  window.addEventListener("hashchange", handleHash);
   dbOpen().then(function (d) { db = d; return dbAll(); }).then(function (all) {
     pins = all; redrawPins(); setT(); refreshOverlay();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
