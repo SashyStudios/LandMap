@@ -57,7 +57,7 @@
   .two { display:flex; gap:8px; }
   .two > div { flex:1; }
   #fPhotoPrev { width:100%; border-radius:8px; margin-top:8px; display:none; }
-  .legend { display:none; position:absolute; right:8px; top:112px; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
+  .legend { display:none; position:absolute; right:8px; top:112px; max-width:66vw; max-height:44vh; overflow-y:auto; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
   .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
   .leaflet-container { background:#222; }
   .pin { width:32px; height:32px; border-radius:50%; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 2px 6px rgba(0,0,0,.6); }
@@ -360,7 +360,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.4 (springs and distance)";
+  var BUILD = "build 5.5 (everything on at start)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -489,11 +489,16 @@
   // ---------- State that the map setup needs ----------
   var fillLevel = parseInt(lsGet("ms_fill", "1"), 10); if (!(fillLevel >= 0 && fillLevel <= 2)) fillLevel = 1;
   var baseMode = lsGet("ms_base", "auto"); if (["auto", "topo", "sat", "osm"].indexOf(baseMode) < 0) baseMode = "auto";
-  var keyOn = lsGet("ms_key", "0") === "1";
+  // Everything starts on. A one-time reset turns the data layers and the key on for phones that saved older choices.
+  // After that, whatever a person switches off in Layers stays off.
+  if (lsGet("ms_defaults", "") !== "5.5") {
+    lsSet("ms_holes", "1"); lsSet("ms_aml", "1"); lsSet("ms_wells", "1"); lsSet("ms_springs", "1"); lsSet("ms_key", "1"); lsSet("ms_defaults", "5.5");
+  }
+  var keyOn = lsGet("ms_key", "1") !== "0";
   var holesOn = lsGet("ms_holes", "1") !== "0";
-  var amlOn = lsGet("ms_aml", "0") === "1";
-  var wellsOn = lsGet("ms_wells", "0") === "1";
-  var springsOn = lsGet("ms_springs", "0") === "1";
+  var amlOn = lsGet("ms_aml", "1") !== "0";
+  var wellsOn = lsGet("ms_wells", "1") !== "0";
+  var springsOn = lsGet("ms_springs", "1") !== "0";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
 
