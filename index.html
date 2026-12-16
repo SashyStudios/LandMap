@@ -17,9 +17,15 @@
   button.chip.on { background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:600; }
   #status { flex-basis:100%; width:fit-content; max-width:100%; font-size:12px; padding:5px 10px; color:var(--mute); }
   #sheet { position:absolute; left:0; right:0; bottom:0; z-index:1000; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; max-height:55vh; display:flex; flex-direction:column; transition: transform .2s; }
-  #sheet.min { transform: translateY(calc(100% - 52px)); }
+  #sheet.min { transform: translateY(calc(100% - var(--minOff, 80px))); }
   #grab { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:700; }
   #grab small { color:var(--mute); font-weight:400; }
+  #grabHead { display:none; height:30px; line-height:22px; padding:0 16px; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--mute); }
+  #sheet.min #grabHead { display:block; }
+  #grabHead.mined { color:#ffb4ab; }
+  #grabHead.near { color:var(--accent); }
+  #grabHead.clear { color:#a5d6a7; }
+  .warnbox { margin-top:8px; padding:8px 10px; border-radius:8px; background:#3a2c14; border:1px solid var(--accent); font-size:12px; line-height:1.4; }
   #body { overflow-y:auto; padding:0 16px 20px; }
   .verdict { padding:12px; border-radius:10px; margin-bottom:12px; font-weight:600; }
   .verdict.mined { background:#3a1f1c; border:1px solid var(--bad); }
@@ -131,13 +137,15 @@
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
   <div><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
+  <div><i style="background:#ffd600;border:1px solid #1a1200;width:16px;height:4px;vertical-align:middle"></i>Gas transmission pipeline (approximate)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
-  <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 📍 other</div>
+  <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, 📍 other</div>
   <div>Dashed ring on a pin: needs checking</div>
 </div>
 
-<div id="sheet">
-  <div id="grab"><span>Under your feet</span><small id="grabHint">tap to collapse</small></div>
+<div id="sheet" class="min">
+  <div id="grab"><span>Under your feet</span><small id="grabHint">tap to expand</small></div>
+  <div id="grabHead" class="wait">Waiting for a location fix...</div>
   <div id="body">
     <div id="verdict" class="verdict wait">Waiting for a location fix...</div>
     <div id="cols">
@@ -160,7 +168,7 @@
     <h2>Read this first</h2>
     <p>We are doing the best we can with the data we have been given. This map is only as accurate as what has been reported.</p>
     <p>Old mine maps are missing workings, have position errors, and depth numbers are estimates. Never use this app to decide whether it is safe to dig, build, enter an opening, or walk on unstable ground. Stay out of mine openings and off subsiding ground.</p>
-    <p>Call 811 at least three business days before any digging. This app does not show utility lines.</p>
+    <p>Call 811 at least three business days before any digging. This app does not show most utility lines. The gas pipelines it draws are approximate, and any other utility marks are only what people entered.</p>
     <div class="btns"><button class="btn" id="ok">I understand</button></div>
     <p style="font-size:11px;color:var(--mute);text-align:center" id="buildTag"></p>
   </div>
@@ -187,6 +195,7 @@
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
+    <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <label class="chk"><input type="checkbox" id="lyKey"> Show map key</label>
     <div class="btns"><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -205,6 +214,11 @@
       <input id="fSpecies" type="text" maxlength="60" list="speciesList" placeholder="Example: Sugar maple">
       <datalist id="speciesList"></datalist>
     </div>
+    <div id="fKindWrap" style="display:none">
+      <label>Kind</label>
+      <select id="fKind"></select>
+    </div>
+    <div id="fUtilWarn" class="warnbox" style="display:none">Utility locations here are marked by whoever entered them. They are approximate, can be wrong, and may be out of date. This is not a substitute for calling 811 before you dig.</div>
     <label>Status</label>
     <select id="fStatus">
       <option value="confirmed">Confirmed</option>
@@ -231,7 +245,7 @@
     <div id="fAvg"></div>
     <div id="fWarn"></div>
     <div id="fShapeInfo" style="display:none;font-size:12px;color:var(--mute);margin-top:6px">To change the outline of a drawn shape, delete it and draw it again.</div>
-    <div class="note811">Call 811 before any digging. This app does not show utility lines.</div>
+    <div class="note811">Call 811 before any digging. This app does not show most utility lines. Pipelines are approximate, and utility pins are only what someone entered.</div>
     <div id="fPointTools">
       <div class="btns">
         <button class="btn alt" id="fHere">Average my GPS</button>
@@ -265,6 +279,7 @@
     <div id="dBy" style="font-size:13px;color:var(--mute);margin-top:4px"></div>
     <div id="walk"><div id="arrow">&#9650;</div><div><b id="dDist">...</b><div id="dBear" style="color:var(--mute);font-size:13px"></div></div></div>
     <div id="dNote" style="white-space:pre-wrap;line-height:1.45"></div>
+    <div id="dUtilWarn" class="warnbox" style="display:none">Entered by the person who added it. Approximate and may be wrong or out of date. Call 811 before you dig.</div>
     <img id="dPhoto" alt="" style="display:none">
     <div id="dPhotoMeta"></div>
     <div id="dLoc" style="font-size:12px;color:var(--mute);margin-top:8px"></div>
@@ -360,7 +375,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.5 (everything on at start)";
+  var BUILD = "build 5.6 (pipelines, utilities, collapsed panel)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -373,6 +388,7 @@
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
+  var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
   var SWOYERSVILLE = [41.2987, -75.8791];
@@ -393,8 +409,16 @@
     pit:   { label: "Open pit",      icon: "🕳", color: "#ef6c00" },
     tree:  { label: "Tree",          icon: "🌳", color: "#2e7d32" },
     water: { label: "Water source",  icon: "💧", color: "#0288d1" },
+    utility: { label: "Utility",     icon: "🔧", color: "#eeeeee" },
     other: { label: "Other",         icon: "📍", color: "#7b1fa2" }
   };
+  // Kinds for water and utility pins. The choice is saved in the pin's species field, so it travels with shares and GPX files.
+  var WATER_KINDS = ["Drinking spring", "Jug-fill spigot", "Creek or stream", "Pond or lake", "Other"];
+  var UTIL_KINDS = [["Gas or oil", "#fdd835"], ["Electric", "#e53935"], ["Water line", "#1e88e5"], ["Sewer", "#43a047"], ["Communications", "#fb8c00"], ["Other or unknown", "#eeeeee"]];
+  function pinColor(p) {
+    if (p.cat === "utility") for (var i = 0; i < UTIL_KINDS.length; i++) if (UTIL_KINDS[i][0] === p.species) return UTIL_KINDS[i][1];
+    return (CATS[p.cat] || CATS.other).color;
+  }
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DIRS = [["N", 0], ["NE", 45], ["E", 90], ["SE", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]];
   // Editable starting points for Northeast PA. Pick the months that match what you see on the ground.
@@ -491,14 +515,17 @@
   var baseMode = lsGet("ms_base", "auto"); if (["auto", "topo", "sat", "osm"].indexOf(baseMode) < 0) baseMode = "auto";
   // Everything starts on. A one-time reset turns the data layers and the key on for phones that saved older choices.
   // After that, whatever a person switches off in Layers stays off.
-  if (lsGet("ms_defaults", "") !== "5.5") {
-    lsSet("ms_holes", "1"); lsSet("ms_aml", "1"); lsSet("ms_wells", "1"); lsSet("ms_springs", "1"); lsSet("ms_key", "1"); lsSet("ms_defaults", "5.5");
+  var defVer = lsGet("ms_defaults", "");
+  if (defVer !== "5.5" && defVer !== "5.6") {
+    lsSet("ms_holes", "1"); lsSet("ms_aml", "1"); lsSet("ms_wells", "1"); lsSet("ms_springs", "1"); lsSet("ms_key", "1");
   }
+  if (defVer !== "5.6") { lsSet("ms_pipes", "1"); lsSet("ms_defaults", "5.6"); }
   var keyOn = lsGet("ms_key", "1") !== "0";
   var holesOn = lsGet("ms_holes", "1") !== "0";
   var amlOn = lsGet("ms_aml", "1") !== "0";
   var wellsOn = lsGet("ms_wells", "1") !== "0";
   var springsOn = lsGet("ms_springs", "1") !== "0";
+  var pipesOn = lsGet("ms_pipes", "1") !== "0";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
 
@@ -578,9 +605,11 @@
   var amlLayer = L.layerGroup();
   var wellsLayer = L.layerGroup();
   var springsLayer = L.layerGroup();
+  var pipesLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
   if (wellsOn) wellsLayer.addTo(map);
   if (springsOn) springsLayer.addTo(map);
+  if (pipesOn) pipesLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -753,14 +782,15 @@
   function pinIcon(p) {
     var c = CATS[p.cat] || CATS.other;
     var cls = "pin" + (p.status === "check" ? " chk" : "") + (inSeason(p) ? " hot" : "");
-    return L.divIcon({ className: "", html: '<div class="' + cls + '" style="background:' + c.color + '">' + c.icon + '</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
+    return L.divIcon({ className: "", html: '<div class="' + cls + '" style="background:' + pinColor(p) + '">' + c.icon + '</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
   }
   function redrawPins() {
     pinLayer.clearLayers();
     pins.forEach(function (p) {
       var c = CATS[p.cat] || CATS.other, g = null;
-      if (p.kind === "area" && p.pts && p.pts.length >= 3) g = L.polygon(p.pts, { color: c.color, weight: 3, fillColor: c.color, fillOpacity: 0.25, bubblingMouseEvents: false });
-      else if (p.kind === "line" && p.pts && p.pts.length >= 2) g = L.polyline(p.pts, { color: c.color, weight: 4, bubblingMouseEvents: false });
+      var pc = pinColor(p);
+      if (p.kind === "area" && p.pts && p.pts.length >= 3) g = L.polygon(p.pts, { color: pc, weight: 3, fillColor: pc, fillOpacity: 0.25, bubblingMouseEvents: false });
+      else if (p.kind === "line" && p.pts && p.pts.length >= 2) g = L.polyline(p.pts, { color: pc, weight: 4, bubblingMouseEvents: false });
       if (g) {
         g.on("click", function (e) { if (drawing) addVertex(e.latlng); else openDetail(p.id); });
         g.addTo(pinLayer);
@@ -798,6 +828,7 @@
     $("fCat").value = p ? p.cat : (kind === "area" ? "pit" : (kind === "line" ? "other" : "tree"));
     $("fTitle").value = p ? p.title : "";
     $("fSpecies").value = p ? (p.species || "") : "";
+    fillKind($("fCat").value, p ? (p.species || "") : "");
     $("fStatus").value = p ? p.status : "confirmed";
     $("fFrom").value = String(p ? (p.from | 0) : 0);
     $("fTo").value = String(p ? (p.to | 0) : 0);
@@ -844,9 +875,20 @@
     } else w.style.display = "none";
   }
   function syncSpeciesVisibility() {
-    $("fSpeciesWrap").style.display = ($("fCat").value === "tree" || $("fCat").value === "other") ? "block" : "none";
+    var c = $("fCat").value, kindCat = c === "water" || c === "utility";
+    $("fSpeciesWrap").style.display = (c === "tree" || c === "other") ? "block" : "none";
+    $("fKindWrap").style.display = kindCat ? "block" : "none";
+    $("fUtilWarn").style.display = c === "utility" ? "block" : "none";
   }
-  $("fCat").onchange = syncSpeciesVisibility;
+  // Fill the Kind list for water or utility pins. A value that is not in the list is kept so nothing is lost.
+  function fillKind(cat, cur) {
+    var list = cat === "utility" ? UTIL_KINDS.map(function (k) { return k[0]; }) : (cat === "water" ? WATER_KINDS : []);
+    var items = [["", "Not set"]].concat(list.map(function (x) { return [x, x]; }));
+    if (cur && list.indexOf(cur) < 0 && (cat === "water" || cat === "utility")) items.push([cur, cur]);
+    fillSelect($("fKind"), items);
+    $("fKind").value = cur && (list.indexOf(cur) >= 0 || cat === "water" || cat === "utility") ? cur : "";
+  }
+  $("fCat").onchange = function () { fillKind($("fCat").value, ""); syncSpeciesVisibility(); };
   $("fSpecies").addEventListener("change", function () {
     var v = $("fSpecies").value.trim().toLowerCase();
     for (var i = 0; i < SPECIES.length; i++) {
@@ -940,14 +982,16 @@
   };
   $("fSave").onclick = function () {
     if (avg) finishAvg();
-    var title = $("fTitle").value.trim() || $("fSpecies").value.trim() || CATS[$("fCat").value].label;
+    var cat0 = $("fCat").value, kindCat0 = cat0 === "water" || cat0 === "utility";
+    var species0 = kindCat0 ? $("fKind").value : $("fSpecies").value.trim();
+    var title = $("fTitle").value.trim() || species0 || CATS[cat0].label;
     var now = Date.now();
     var old = form.id ? byId(form.id) : null;
     var moved = !old || old.lat !== form.lat || old.lon !== form.lon;
     var p = {
       id: form.id || ("p" + now + Math.random().toString(36).slice(2, 6)),
       kind: form.kind, pts: form.kind === "point" ? null : form.pts,
-      cat: $("fCat").value, title: title, species: $("fSpecies").value.trim(),
+      cat: cat0, title: title, species: species0,
       status: $("fStatus").value, from: parseInt($("fFrom").value, 10) || 0, to: parseInt($("fTo").value, 10) || 0,
       note: $("fNote").value.trim(), photo: form.photo || null, photoMeta: form.photo ? (form.photoMeta || null) : null, refNote: form.refNote || "",
       lat: form.lat, lon: form.lon, acc: form.acc || null,
@@ -1000,6 +1044,7 @@
     if (p.species) meta += '<span class="badge">' + esc(p.species) + '</span>';
     meta += '<span class="badge">' + (p.status === "check" ? "Needs checking" : "Confirmed") + '</span>';
     if (p.from && p.to) meta += '<span class="badge' + (inSeason(p) ? " hot" : "") + '">' + esc(seasonText(p)) + (inSeason(p) ? " (now)" : "") + '</span>';
+    $("dUtilWarn").style.display = p.cat === "utility" ? "block" : "none";
     if (p.cat === "mine" || p.cat === "pit") meta += '<span class="badge" style="color:#ffb4ab">Stay out and stay back</span>';
     $("dMeta").innerHTML = meta;
     $("dMeasure").textContent = measureText(p);
@@ -1445,7 +1490,7 @@
   var viewTimer = null;
   function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
   function loadView() {
-    if (map.getZoom() < MIN_ZOOM_POLY) { viewTok++; polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); loadedKey = ""; return; }
+    if (map.getZoom() < MIN_ZOOM_POLY) { viewTok++; polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = ""; return; }
     var b = map.getBounds().pad(0.2);
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
     if (key === loadedKey) return;
@@ -1485,6 +1530,10 @@
     if (springsOn) {
       track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(springsLayer); addSprings(g); }).catch(function () { layerFail("Springs"); });
+    }
+    if (pipesOn) {
+      track("gas pipelines", getJSON(URL_PIPES, Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: 0.00005 })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(pipesLayer); addPipes(g); }).catch(function () { layerFail("Gas pipelines"); });
     }
   }
   var failedLayers = {};
@@ -1576,6 +1625,32 @@
       plainDot([c[1], c[0]], "#2979ff", "#0d2a66", 5, rows, p.GNIS_NAME || "Spring or seep (unnamed)", ["water"]).addTo(springsLayer);
     });
   }
+  // Natural gas transmission lines from the federal energy data. Approximate routes only, so the popup says so.
+  function addPipes(g) {
+    tooMany(g, "Gas pipelines");
+    function pick(p, name) { for (var k in p) if (k.toLowerCase() === name) return p[k]; return null; }
+    var feats = (g.features || []).filter(function (f) { return f.geometry && (f.geometry.type === "LineString" || f.geometry.type === "MultiLineString"); });
+    if (!feats.length) return;
+    // Dark edge first, then the yellow line on top, so the line stands out on any background
+    L.geoJSON({ type: "FeatureCollection", features: feats }, { interactive: false, style: function () { return { color: "#1a1200", weight: 8, opacity: 0.85 }; } }).addTo(pipesLayer);
+    L.geoJSON({ type: "FeatureCollection", features: feats }, {
+      style: function () { return { color: "#ffd600", weight: 4, opacity: 1, bubblingMouseEvents: false }; },
+      onEachFeature: function (f, layer) {
+        var p = f.properties || {}, rows = [];
+        var op = pick(p, "operator"), ty = pick(p, "typepipe"), st = pick(p, "status");
+        if (op) rows.push("Operator: " + op);
+        if (ty) rows.push("Type: " + ty);
+        if (st) rows.push("Status: " + st);
+        rows.push("Source: federal energy data. The route is approximate and can be hundreds of feet off.");
+        rows.push("Not for digging. Call 811 before you dig, and check your deed for easements.");
+        layer.bindPopup("<b>Natural gas transmission pipeline</b><br>" + rows.map(esc).join("<br>"));
+        layer.on("click", function (e) {
+          if (drawing) { layer.closePopup(); addVertex(e.latlng); return; }
+          if (inspectMode) { layer.closePopup(); probeAt(e.latlng); }
+        });
+      }
+    }).addTo(pipesLayer);
+  }
   function addWells(g) { addWellDots(g, wellsLayer, "#b388ff", "#2a1b52", "Well record", "Wells"); }
   function addHoles(g, titleFn, lineFn) {
     (g.features || []).forEach(function (f) {
@@ -1595,7 +1670,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon);
   }
@@ -1691,7 +1766,7 @@
       var shallow = rows.filter(function (r) { return r.est && r.est.mid != null; })[0];
       var msg = rows.length + " mined seam" + (rows.length > 1 ? "s" : "") + " recorded under this spot";
       var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : "Depth could not be estimated from the data nearby.";
-      setVerdict("mined", msg, sub);
+      setVerdict("mined", msg, sub, shallow ? "Mined below you, roughly " + rangeText(shallow.est).replace("~", "") + " down" : msg);
     } else if (near.length) {
       var seen2 = {}, names = [];
       near.forEach(function (f) { var n = f.attributes && f.attributes.COAL_SEAM; if (n && !seen2[n]) { seen2[n] = 1; names.push(n); } });
@@ -1758,7 +1833,9 @@
     syncSheet();
   }
 
-  function setVerdict(kind, title, sub) {
+  function setVerdict(kind, title, sub, head) {
+    var gh = $("grabHead");
+    gh.className = kind; gh.textContent = head || title;
     var v = $("verdict");
     v.className = "verdict " + kind;
     v.innerHTML = esc(title) + (sub ? "<small>" + sub + "</small>" : "");
@@ -1877,7 +1954,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyKey").checked = keyOn; $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyPipes").checked = pipesOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -1893,6 +1970,10 @@
     springsOn = this.checked; lsSet("ms_springs", springsOn ? "1" : "0");
     if (springsOn) { springsLayer.addTo(map); reloadData(); } else { map.removeLayer(springsLayer); springsLayer.clearLayers(); }
   };
+  $("lyPipes").onchange = function () {
+    pipesOn = this.checked; lsSet("ms_pipes", pipesOn ? "1" : "0");
+    if (pipesOn) { pipesLayer.addTo(map); reloadData(); } else { map.removeLayer(pipesLayer); pipesLayer.clearLayers(); }
+  };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
   $("lyFill").onchange = function () { fillLevel = parseInt(this.value, 10) || 0; lsSet("ms_fill", String(fillLevel)); restyle(); };
@@ -1906,7 +1987,9 @@
   // ---------- UI ----------
   function syncSheet() {
     var s = $("sheet");
-    var h = s.classList.contains("min") ? 52 : s.offsetHeight;
+    var mo = $("grab").offsetHeight + 32;
+    document.documentElement.style.setProperty("--minOff", mo + "px");
+    var h = s.classList.contains("min") ? mo : s.offsetHeight;
     document.documentElement.style.setProperty("--sheetH", (h + 6) + "px");
   }
   if (window.ResizeObserver) new ResizeObserver(function () { syncSheet(); }).observe($("sheet"));
