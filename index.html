@@ -123,7 +123,8 @@
   <div><i style="background:#9e9e9e"></i>Date not recorded</div>
   <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
-  <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well record</div>
+  <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory)</div>
+  <div><i style="background:#f48fb1;border-radius:50%"></i>Historical well location (older maps)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
 </div>
 
@@ -176,7 +177,8 @@
     </select>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
-    <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil well records</label>
+    <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory)</label>
+    <label class="chk"><input type="checkbox" id="lyOld"> Show historical well locations (older maps)</label>
     <label class="chk"><input type="checkbox" id="lyKey"> Show map key</label>
     <div class="btns"><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -350,7 +352,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5 (sharing, mine land and well layers, photos, locate button)";
+  var BUILD = "build 5.1 (statewide gas and oil wells)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -361,7 +363,8 @@
   var URL_EPQS    = "https://epqs.nationalmap.gov/v1/json";
   var URL_AML_PTS  = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/0/query";
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
-  var URL_WELLS    = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGasEGSP/MapServer/7/query";
+  var URL_WELLS    = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGas/MapServer/2/query";
+  var URL_WELLS_OLD = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGas/MapServer/5/query";
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
   var SWOYERSVILLE = [41.2987, -75.8791];
@@ -476,6 +479,7 @@
   var holesOn = lsGet("ms_holes", "1") !== "0";
   var amlOn = lsGet("ms_aml", "0") === "1";
   var wellsOn = lsGet("ms_wells", "0") === "1";
+  var oldOn = lsGet("ms_old", "0") === "1";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
 
@@ -554,8 +558,10 @@
   if (holesOn) holeLayer.addTo(map);
   var amlLayer = L.layerGroup();
   var wellsLayer = L.layerGroup();
+  var oldLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
   if (wellsOn) wellsLayer.addTo(map);
+  if (oldOn) oldLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -1393,7 +1399,7 @@
   var viewTimer = null;
   function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
   function loadView() {
-    if (map.getZoom() < MIN_ZOOM_POLY) { polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = ""; return; }
+    if (map.getZoom() < MIN_ZOOM_POLY) { polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); oldLayer.clearLayers(); loadedKey = ""; return; }
     var b = map.getBounds().pad(0.2);
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
     if (key === loadedKey) return;
@@ -1417,7 +1423,7 @@
       .catch(function () {});
 
     // Other state layers use their own published positions, so the mine alignment is not applied to them
-    amlLayer.clearLayers(); wellsLayer.clearLayers();
+    amlLayer.clearLayers(); wellsLayer.clearLayers(); oldLayer.clearLayers();
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
     if (amlOn) {
       getJSON(URL_AML_PTS, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" }))
@@ -1426,8 +1432,12 @@
         .then(function (g) { addAmlAreas(g); }).catch(function () { layerFail("Abandoned mine land areas"); });
     }
     if (wellsOn) {
-      getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "FARML_ID,WELL_TYPE,COUNTY_NAM,MUNICIPAL,ACTIV_MINE,MINE_OUT_AREAS,COMMENTS" }))
+      getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" }))
         .then(function (g) { addWells(g); }).catch(function () { layerFail("Gas and oil wells"); });
+    }
+    if (oldOn) {
+      getJSON(URL_WELLS_OLD, Object.assign({}, plain, { outFields: "*" }))
+        .then(function (g) { addOldWells(g); }).catch(function () { layerFail("Historical well locations"); });
     }
   }
   var failedLayers = {};
@@ -1460,20 +1470,36 @@
   function addAmlAreas(g) {
     L.geoJSON(g, { interactive: false, style: function () { return { color: "#ff9100", weight: 2, dashArray: "5 4", fillColor: "#ff9100", fillOpacity: 0.07 }; } }).addTo(amlLayer);
   }
-  function addWells(g) {
-    tooMany(g, "Wells");
+  // Well popups list whatever the state record holds, so they work even if field names differ by layer
+  var SKIP_ATTR = { OBJECTID: 1, FID: 1, GLOBALID: 1, SHAPE: 1 };
+  function attrText(k, v) {
+    if (/DATE/i.test(k) && isNum(v) && v > 1e11) return new Date(v).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    return String(v);
+  }
+  function wellRows(p) {
+    var rows = [];
+    Object.keys(p).forEach(function (k) {
+      var v = p[k];
+      if (rows.length >= 8 || SKIP_ATTR[k.toUpperCase()] || v == null || v === "" || typeof v === "object") return;
+      rows.push(k.replace(/_/g, " ").toLowerCase() + ": " + attrText(k, v));
+    });
+    return rows;
+  }
+  function wellTitle(p, fallback) {
+    var keys = ["WELL_NAME", "SITE_NAME", "FARM_NAME", "FARML_ID", "WELL_TYPE"];
+    for (var i = 0; i < keys.length; i++) if (p[keys[i]]) return String(p[keys[i]]);
+    return fallback;
+  }
+  function addWellDots(g, layer, fill, stroke, fallback, name) {
+    tooMany(g, name);
     (g.features || []).forEach(function (f) {
       if (!f.geometry || f.geometry.type !== "Point") return;
       var c = f.geometry.coordinates, p = f.properties || {};
-      var rows = [];
-      if (p.FARML_ID) rows.push("Farmline ID: " + p.FARML_ID);
-      if (p.MUNICIPAL || p.COUNTY_NAM) rows.push([p.MUNICIPAL, p.COUNTY_NAM].filter(Boolean).join(", "));
-      if (p.ACTIV_MINE) rows.push("Active mine: " + p.ACTIV_MINE);
-      if (p.MINE_OUT_AREAS) rows.push("Mined out areas: " + p.MINE_OUT_AREAS);
-      if (p.COMMENTS) rows.push(p.COMMENTS);
-      plainDot([c[1], c[0]], "#b388ff", "#2a1b52", 4, rows, p.WELL_TYPE || "Well record").addTo(wellsLayer);
+      plainDot([c[1], c[0]], fill, stroke, 4, wellRows(p), wellTitle(p, fallback)).addTo(layer);
     });
   }
+  function addWells(g) { addWellDots(g, wellsLayer, "#b388ff", "#2a1b52", "Well record", "Wells"); }
+  function addOldWells(g) { addWellDots(g, oldLayer, "#f48fb1", "#4a1530", "Historical well location", "Historical wells"); }
   function addHoles(g, titleFn, lineFn) {
     (g.features || []).forEach(function (f) {
       if (!f.geometry || f.geometry.type !== "Point") return;
@@ -1492,7 +1518,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); oldLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon);
   }
@@ -1774,7 +1800,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyKey").checked = keyOn; $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lyOld").checked = oldOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -1785,6 +1811,10 @@
   $("lyWells").onchange = function () {
     wellsOn = this.checked; lsSet("ms_wells", wellsOn ? "1" : "0");
     if (wellsOn) { wellsLayer.addTo(map); reloadData(); } else { map.removeLayer(wellsLayer); wellsLayer.clearLayers(); }
+  };
+  $("lyOld").onchange = function () {
+    oldOn = this.checked; lsSet("ms_old", oldOn ? "1" : "0");
+    if (oldOn) { oldLayer.addTo(map); reloadData(); } else { map.removeLayer(oldLayer); oldLayer.clearLayers(); }
   };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
