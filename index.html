@@ -130,7 +130,10 @@
   <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
+  <div><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
+  <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 📍 other</div>
+  <div>Dashed ring on a pin: needs checking</div>
 </div>
 
 <div id="sheet">
@@ -183,6 +186,7 @@
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
+    <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyKey"> Show map key</label>
     <div class="btns"><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -356,7 +360,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.3 (loading indicator)";
+  var BUILD = "build 5.4 (springs and distance)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -368,6 +372,7 @@
   var URL_AML_PTS  = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/0/query";
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
+  var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
   var SWOYERSVILLE = [41.2987, -75.8791];
@@ -488,6 +493,7 @@
   var holesOn = lsGet("ms_holes", "1") !== "0";
   var amlOn = lsGet("ms_aml", "0") === "1";
   var wellsOn = lsGet("ms_wells", "0") === "1";
+  var springsOn = lsGet("ms_springs", "0") === "1";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
 
@@ -566,8 +572,10 @@
   if (holesOn) holeLayer.addTo(map);
   var amlLayer = L.layerGroup();
   var wellsLayer = L.layerGroup();
+  var springsLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
   if (wellsOn) wellsLayer.addTo(map);
+  if (springsOn) springsLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -1432,7 +1440,7 @@
   var viewTimer = null;
   function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
   function loadView() {
-    if (map.getZoom() < MIN_ZOOM_POLY) { viewTok++; polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = ""; return; }
+    if (map.getZoom() < MIN_ZOOM_POLY) { viewTok++; polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); loadedKey = ""; return; }
     var b = map.getBounds().pad(0.2);
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
     if (key === loadedKey) return;
@@ -1469,15 +1477,30 @@
       track("gas and oil wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function () { layerFail("Gas and oil wells"); });
     }
+    if (springsOn) {
+      track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(springsLayer); addSprings(g); }).catch(function () { layerFail("Springs"); });
+    }
   }
   var failedLayers = {};
   function layerFail(name) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load. The state service may be down or blocking this page."); }
   function tooMany(g, name) {
     if (g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))) toast(name + ": too many here to show them all. Zoom in to see everything.");
   }
-  function plainDot(ll, fill, stroke, radius, rows, title) {
+  // Distance and direction from a state-data dot to the closest pin of yours, so you can see how far off the data is
+  function nearestPinLine(ll, cats) {
+    var best = null, bd = 1e18;
+    pins.forEach(function (p) {
+      if (!isPoint(p) || (cats && cats.indexOf(p.cat) < 0)) return;
+      var d = dist(ll.lat, ll.lng, p.lat, p.lon);
+      if (d < bd) { bd = d; best = p; }
+    });
+    if (!best || bd > 1609) return "";
+    return "<br><i>Your nearest " + (cats ? (CATS[best.cat] || CATS.other).label.toLowerCase() + " " : "") + "pin: " + esc(best.title) + ", " + fmtDist(bd) + " " + compassWord(bearing(ll.lat, ll.lng, best.lat, best.lon)) + " of this dot</i>";
+  }
+  function plainDot(ll, fill, stroke, radius, rows, title, cats) {
     var m = L.circleMarker(ll, { radius: radius, color: stroke, weight: 1, fillColor: fill, fillOpacity: 0.95, bubblingMouseEvents: false });
-    m.bindPopup("<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : ""));
+    m.bindPopup(function () { return "<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + nearestPinLine(m.getLatLng(), cats); });
     m.on("click", function (e) {
       if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
       if (inspectMode) { m.closePopup(); probeAt(e.latlng); }
@@ -1494,7 +1517,7 @@
       if (p.SF_PROBL_1) rows.push("Problem: " + p.SF_PROBL_1);
       if (p.SF_STATUS) rows.push("Status: " + p.SF_STATUS);
       if (p.SF_PRIOR_1) rows.push("Priority: " + p.SF_PRIOR_1);
-      plainDot([c[1], c[0]], "#ff9100", "#4a2500", 5, rows, p.SF_NAME || "Abandoned mine land").addTo(amlLayer);
+      plainDot([c[1], c[0]], "#ff9100", "#4a2500", 5, rows, p.SF_NAME || "Abandoned mine land", ["mine", "pit"]).addTo(amlLayer);
     });
   }
   function addAmlAreas(g) {
@@ -1539,6 +1562,15 @@
       plainDot([c[1], c[0]], fill, stroke, 4, wellRows(p), wellTitle(p, fallback)).addTo(layer);
     });
   }
+  function addSprings(g) {
+    tooMany(g, "Springs");
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {}, rows = ["Source: USGS topographic map record"];
+      if (p.FDATE != null && p.FDATE !== "") rows.push("Record updated: " + attrText("FDATE", p.FDATE));
+      plainDot([c[1], c[0]], "#2979ff", "#0d2a66", 5, rows, p.GNIS_NAME || "Spring or seep (unnamed)", ["water"]).addTo(springsLayer);
+    });
+  }
   function addWells(g) { addWellDots(g, wellsLayer, "#b388ff", "#2a1b52", "Well record", "Wells"); }
   function addHoles(g, titleFn, lineFn) {
     (g.features || []).forEach(function (f) {
@@ -1558,7 +1590,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon);
   }
@@ -1840,7 +1872,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyKey").checked = keyOn; $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -1851,6 +1883,10 @@
   $("lyWells").onchange = function () {
     wellsOn = this.checked; lsSet("ms_wells", wellsOn ? "1" : "0");
     if (wellsOn) { wellsLayer.addTo(map); reloadData(); } else { map.removeLayer(wellsLayer); wellsLayer.clearLayers(); }
+  };
+  $("lySprings").onchange = function () {
+    springsOn = this.checked; lsSet("ms_springs", springsOn ? "1" : "0");
+    if (springsOn) { springsLayer.addTo(map); reloadData(); } else { map.removeLayer(springsLayer); springsLayer.clearLayers(); }
   };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
