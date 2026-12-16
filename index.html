@@ -88,11 +88,16 @@
   #bigPhoto { max-width:100%; max-height:92vh; border-radius:8px; }
   #fPhotoMeta, #dPhotoMeta { font-size:12px; color:var(--mute); margin-top:6px; }
   #sInfo, #sCount { font-size:12px; color:var(--mute); margin-top:6px; line-height:1.4; }
+  #loadBar { display:none; position:absolute; top:0; left:0; right:0; height:3px; z-index:1100; overflow:hidden; background:rgba(245,165,36,.2); pointer-events:none; }
+  #loadBar i { position:absolute; top:0; bottom:0; width:35%; background:var(--accent); animation: lb 1.1s ease-in-out infinite; }
+  @keyframes lb { 0% { left:-35%; } 100% { left:100%; } }
+  #loadChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); }
   .note811 { font-size:12px; color:var(--mute); margin-top:10px; line-height:1.4; }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="loadBar"><i></i></div>
 
 <div id="topbar">
   <button class="chip on" id="btnFollow">Follow</button>
@@ -103,6 +108,7 @@
   <button class="chip" id="btnAlign">Align</button>
   <button class="chip" id="btnLayers">Layers</button>
   <div class="chip" id="status">Starting GPS...</div>
+  <div class="chip" id="loadChip"></div>
 </div>
 
 <div id="drawBar">
@@ -350,7 +356,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.2 (wells from PASDA)";
+  var BUILD = "build 5.3 (loading indicator)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -423,12 +429,18 @@
   function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
   function qs(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(o[k]); }).join("&"); }
   function getJSON(url, params) {
-    return fetch(url + "?" + qs(params)).then(function (r) {
+    var ctl = window.AbortController ? new AbortController() : null, t = null;
+    if (ctl) t = setTimeout(function () { ctl.abort(); }, 30000);
+    return fetch(url + "?" + qs(params), ctl ? { signal: ctl.signal } : undefined).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
+      clearTimeout(t);
       if (j && j.error) throw new Error(j.error.message || "Service error");
       return j;
+    }, function (e) {
+      clearTimeout(t);
+      throw (e && e.name === "AbortError") ? new Error("Timed out") : e;
     });
   }
   function lastMinedYear(v) {
@@ -1389,45 +1401,73 @@
     mergeIn(ps.list, ps.by).then(afterMerge).catch(function () { toast("Could not save the received pins"); });
   };
 
+  // ---------- Loading indicator ----------
+  var loadJobs = {}, loadFailed = {}, loadSlow = false, loadSlowT = null, loadHideT = null, viewTok = 0;
+  function loadNames() { return Object.keys(loadJobs).filter(function (k) { return loadJobs[k] > 0; }); }
+  function loadUpdate() {
+    var names = loadNames(), bar = $("loadBar"), chip = $("loadChip"), failed = Object.keys(loadFailed);
+    clearTimeout(loadHideT);
+    if (names.length) {
+      bar.style.display = "block"; chip.style.display = "block";
+      chip.textContent = (loadSlow ? "Slow connection, still loading: " : "Still loading: ") + names.join(", ");
+      return;
+    }
+    bar.style.display = "none"; clearTimeout(loadSlowT); loadSlowT = null; loadSlow = false;
+    chip.style.display = "block";
+    if (failed.length) chip.textContent = "Did not load: " + failed.join(", ") + ". Tap to retry.";
+    else { chip.textContent = "Map data loaded"; loadHideT = setTimeout(function () { chip.style.display = "none"; }, 1500); }
+  }
+  function track(name, p) {
+    if (!loadNames().length && !loadSlowT) loadSlowT = setTimeout(function () { loadSlow = true; loadUpdate(); }, 20000);
+    loadJobs[name] = (loadJobs[name] || 0) + 1; loadUpdate();
+    return p.then(function (v) { loadJobs[name]--; delete loadFailed[name]; loadUpdate(); return v; },
+      function (e) { loadJobs[name]--; loadFailed[name] = 1; loadUpdate(); throw e; });
+  }
+  $("loadChip").onclick = function () {
+    if (!Object.keys(loadFailed).length || loadNames().length) return;
+    loadFailed = {}; failedLayers = {}; reloadData();
+  };
+
   // ---------- Viewport data (mine polygons, official shafts) ----------
   var viewTimer = null;
   function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
   function loadView() {
-    if (map.getZoom() < MIN_ZOOM_POLY) { polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = ""; return; }
+    if (map.getZoom() < MIN_ZOOM_POLY) { viewTok++; polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); loadedKey = ""; return; }
     var b = map.getBounds().pad(0.2);
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
     if (key === loadedKey) return;
     loadedKey = key;
+    var tok = ++viewTok, cleared = {};
+    // Old dots stay on screen until the first new result for that layer arrives
+    function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
     // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
     var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
     var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
     var env = [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)].join(",");
     var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
-    getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 }))
-      .then(function (g) { polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
+    track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
+      .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
       .catch(function (e) { setStatus("Mine areas failed: " + e.message); });
 
-    holeLayer.clearLayers();
-    getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" }))
-      .then(function (g) { addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
+    track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
+      .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
       .catch(function () {});
-    getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
-      .then(function (g) { addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
+    track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
+      .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
       .catch(function () {});
 
     // Other state layers use their own published positions, so the mine alignment is not applied to them
-    amlLayer.clearLayers(); wellsLayer.clearLayers();
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
     if (amlOn) {
-      getJSON(URL_AML_PTS, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" }))
-        .then(function (g) { addAml(g); }).catch(function () { layerFail("Abandoned mine land points"); });
-      getJSON(URL_AML_POLY, Object.assign({}, plain, { outFields: "OBJECTID", maxAllowableOffset: 0.00001 }))
-        .then(function (g) { addAmlAreas(g); }).catch(function () { layerFail("Abandoned mine land areas"); });
+      track("abandoned mine land", getJSON(URL_AML_PTS, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAml(g); }).catch(function () { layerFail("Abandoned mine land points"); });
+      track("abandoned mine land", getJSON(URL_AML_POLY, Object.assign({}, plain, { outFields: "OBJECTID", maxAllowableOffset: 0.00001 })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAmlAreas(g); }).catch(function () { layerFail("Abandoned mine land areas"); });
     }
     if (wellsOn) {
-      getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" }))
-        .then(function (g) { addWells(g); }).catch(function () { layerFail("Gas and oil wells"); });
+      track("gas and oil wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function () { layerFail("Gas and oil wells"); });
     }
   }
   var failedLayers = {};
@@ -1460,10 +1500,10 @@
   function addAmlAreas(g) {
     L.geoJSON(g, { interactive: false, style: function () { return { color: "#ff9100", weight: 2, dashArray: "5 4", fillColor: "#ff9100", fillOpacity: 0.07 }; } }).addTo(amlLayer);
   }
-  // Well popups show the most useful state fields first, and fall back to whatever the record holds
+  // Well popups list whatever the state record holds, so they work even if field names differ by layer
   var SKIP_ATTR = { OBJECTID: 1, FID: 1, GLOBALID: 1, SHAPE: 1 };
   function attrText(k, v) {
-    if (/DATE|DAT$|SPUD|PLUGG/i.test(k) && isNum(v) && v > 1e11) return new Date(v).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    if (/DATE/i.test(k) && isNum(v) && v > 1e11) return new Date(v).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
     return String(v);
   }
   var WELL_FIELDS = [
