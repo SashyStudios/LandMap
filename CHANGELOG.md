@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.5 (2026-12-17)
+- New open-at-this-spot links (a web address ending in #go= and the coordinates). Tapping one opens MineSeeker, flies to that spot, drops an Inspect pin and shows what is under it. It does not save anything to the receiver's pins
+- Copy coordinates (in a pin's detail view and in map popups) now copies the numbers plus an open-at-this-spot link
+- Share this pin now sends text only (name, note, coordinates, Google Maps link, a link that adds the pin to the receiver's map, and an open-at-this-spot link), because apps like Messages drop the text when a photo is attached. For pins with a photo, a second button, Now send the photo, sends the picture on its own with a caption strip showing the name and coordinates
+- New Copy link button on each pin that copies the link that adds the pin to another phone's map
+- The first GPS fix no longer pulls the map away from a spot opened from a link
+
 ## Build 5.8.4 (2026-12-17)
 - New Share this pin button on every pin. It sends the pin's photo as a normal picture, with the note, coordinates, a Google Maps link and a MineSeeker link in the message
 - If an app will not take the photo, it sends the pin without it and says so. Any other failure shows the real error name

@@ -340,9 +340,10 @@
     <img id="dPhoto" alt="" style="display:none">
     <div id="dPhotoMeta"></div>
     <div id="dLoc" style="font-size:12px;color:var(--mute);margin-top:8px"></div>
-    <div class="btns"><button class="btn" id="dShare">Share this pin</button></div>
+    <div class="btns"><button class="btn" id="dShare">Share this pin</button><button class="btn alt" id="dPhotoSend" style="display:none">Send photo</button></div>
     <div class="btns wrap">
       <button class="btn alt" id="dCopy">Copy coordinates</button>
+      <button class="btn alt" id="dCopyLink">Copy link</button>
       <button class="btn alt" id="dMaps">Open in Google Maps</button>
     </div>
     <div class="btns">
@@ -437,7 +438,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.4 (Share this pin, photo zoom)";
+  var BUILD = "build 5.8.5 (open-at-spot links, share this pin as text)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -557,16 +558,19 @@
   function coordLinks(lat, lon) {
     return '<br><a href="#" class="plink" data-copy="' + coordText(lat, lon) + '">Copy coordinates</a> &nbsp; <a class="plink" target="_blank" rel="noopener" href="' + mapsUrl(lat, lon) + '">Open in Google Maps</a>';
   }
-  function copyText(t) {
+  // Link that opens MineSeeker at a spot and checks what is under it
+  function goUrl(lat, lon) { return location.origin + location.pathname + "#go=" + lat.toFixed(6) + "," + lon.toFixed(6); }
+  function copyCoords(lat, lon) { copyText(coordText(lat, lon) + "\nOpen in MineSeeker: " + goUrl(lat, lon), "Copied coordinates and link"); }
+  function copyText(t, msg) {
     function fallback() {
       var ta = document.createElement("textarea");
       ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select();
       var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
       ta.remove();
-      toast(ok ? "Copied " + t : "Could not copy. Long-press the coordinates instead.");
+      toast(ok ? (msg || "Copied " + t) : "Could not copy. Long-press the coordinates instead.");
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast("Copied " + t); }, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast(msg || "Copied " + t); }, fallback);
     else fallback();
   }
   // Capture phase, because map popups stop clicks from bubbling up to the page
@@ -574,7 +578,8 @@
     var a = e.target && e.target.closest ? e.target.closest("[data-copy]") : null;
     if (!a) return;
     e.preventDefault(); e.stopPropagation();
-    copyText(a.getAttribute("data-copy"));
+    var raw = a.getAttribute("data-copy"), m = /^(-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)$/.exec(raw);
+    if (m) copyCoords(parseFloat(m[1]), parseFloat(m[2])); else copyText(raw);
   }, true);
   function toast(t) { var e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = "none"; }, 3200); }
   function show(id, on) { $(id).style.display = on ? "flex" : "none"; }
@@ -1211,6 +1216,7 @@
     var ph = $("dPhoto");
     if (p.photo && String(p.photo).indexOf("data:image/") === 0) { ph.src = p.photo; ph.style.display = "block"; } else { ph.removeAttribute("src"); ph.style.display = "none"; }
     $("dPhotoMeta").textContent = p.photo ? photoMetaText(p.photoMeta, false) : "";
+    var ps = $("dPhotoSend"); ps.style.display = p.photo ? "" : "none"; ps.textContent = "Send photo"; ps.classList.add("alt"); $("dShare").classList.remove("alt");
     ensureElev(p);
     $("dLoc").textContent = p.lat.toFixed(6) + ", " + p.lon.toFixed(6) + (p.acc ? "  (saved with GPS +/- " + Math.round(p.acc * 3.28) + " ft)" : "") + (p.refNote ? "  (" + p.refNote + ")" : "");
     $("dGuide").textContent = guideId === id ? "Hide guide" : "Guide line";
@@ -1232,15 +1238,10 @@
   }
   $("dClose").onclick = function () { detailId = null; show("pDetail", false); };
   $("dEdit").onclick = function () { var p = byId(detailId); if (!p) return; show("pDetail", false); openForm(p); };
-  $("dCopy").onclick = function () { var p = byId(detailId); if (p) copyText(coordText(p.lat, p.lon)); };
+  $("dCopy").onclick = function () { var p = byId(detailId); if (p) copyCoords(p.lat, p.lon); };
+  $("dCopyLink").onclick = function () { var p = byId(detailId); if (p) buildLink([p]).then(copyLink).catch(function () { toast("Could not make the link"); }); };
   $("dMaps").onclick = function () { var p = byId(detailId); if (p) window.open(mapsUrl(p.lat, p.lon), "_blank"); };
-  // Share this pin: the photo (if any) goes as a normal picture, with the note, coordinates and an app link in the message text.
-  function dataUrlToFile(u, name) {
-    var m = /^data:([^;,]+);base64,(.*)$/.exec(u || ""); if (!m) return null;
-    var bin = atob(m[2]), arr = new Uint8Array(bin.length), i;
-    for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new File([arr], name, { type: m[1] });
-  }
+  // Share this pin. Step 1 sends text only (apps like Messages drop text when a photo comes with it), step 2 sends the photo.
   function pinShareText(p, link) {
     var c = CATS[p.cat] || CATS.other, t = [p.title + " (" + c.label + (p.species ? ", " + p.species : "") + ")"];
     if (p.note) t.push(p.note);
@@ -1248,29 +1249,63 @@
     t.push(mapsUrl(p.lat, p.lon));
     if (p.cat === "mine" || p.cat === "pit") t.push("Stay out and stay back.");
     if (p.cat === "utility") t.push("Approximate. Call 811 before you dig.");
-    t.push("Open in MineSeeker to add it to your map: " + link);
+    t.push("Add this pin to your MineSeeker map: " + link);
+    t.push("Or just look at this spot in MineSeeker: " + goUrl(p.lat, p.lon));
     return t.join("\n");
+  }
+  // The photo with a caption strip (name and coordinates) drawn under it, so a lone picture still says where it is
+  function captionedPhoto(p) {
+    return new Promise(function (resolve, reject) {
+      var im = new Image();
+      im.onerror = function () { reject(new Error("photo")); };
+      im.onload = function () {
+        try {
+          var w = Math.min(im.naturalWidth, 1600), h = Math.round(im.naturalHeight * w / im.naturalWidth);
+          var strip = Math.max(70, Math.round(w * 0.11)), fs = Math.round(strip * 0.34);
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h + strip;
+          var cx = cv.getContext("2d");
+          cx.fillStyle = "#1d1915"; cx.fillRect(0, 0, w, h + strip);
+          cx.drawImage(im, 0, 0, w, h);
+          cx.textBaseline = "middle";
+          cx.fillStyle = "#ffffff"; cx.font = "bold " + fs + "px sans-serif";
+          cx.fillText(String(p.title || "").slice(0, 60), Math.round(strip * 0.2), h + Math.round(strip * 0.3), w - strip * 0.4);
+          cx.fillStyle = "#f5a524"; cx.font = fs + "px sans-serif";
+          cx.fillText(coordText(p.lat, p.lon), Math.round(strip * 0.2), h + Math.round(strip * 0.72), w - strip * 0.4);
+          cv.toBlob(function (blob) {
+            if (!blob) { reject(new Error("photo")); return; }
+            resolve(new File([blob], "pin-photo.jpg", { type: "image/jpeg" }));
+          }, "image/jpeg", 0.85);
+        } catch (e) { reject(e); }
+      };
+      im.src = p.photo;
+    });
+  }
+  function dataUrlToFile(u, name) {
+    var m = /^data:([^;,]+);base64,(.*)$/.exec(u || ""); if (!m) return null;
+    var bin = atob(m[2]), arr = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], name, { type: m[1] });
   }
   $("dShare").onclick = function () {
     var p = byId(detailId); if (!p) return;
     buildLink([p]).then(function (link) {
-      var text = pinShareText(p, link), file = null, title = "MineSeeker: " + p.title;
-      try { if (p.photo) file = dataUrlToFile(p.photo, "pin-photo.jpg"); } catch (e) { file = null; }
-      if (!navigator.share) { return copyLink(link).then(function () { toast("Sharing is not available here. Link copied."); }); }
-      var data = { title: title, text: text };
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
-      return navigator.share(data).catch(function (e) {
-        if (e && e.name === "AbortError") return;
-        // Some apps refuse a photo plus text. Try the text alone so the person can still send the pin.
-        if (data.files) {
-          return navigator.share({ title: title, text: text }).then(function () { toast("The photo could not be attached. Sent the pin without it."); })
-            .catch(function (e2) { if (e2 && e2.name === "AbortError") return; throw e2; });
-        }
-        throw e;
-      });
+      var text = pinShareText(p, link), title = "MineSeeker: " + p.title;
+      if (!navigator.share) return copyText(text, "Sharing is not available here. Copied the pin text and links.");
+      return navigator.share({ title: title, text: text }).then(function () {
+        if (p.photo && detailId === p.id) { $("dPhotoSend").textContent = "Now send the photo"; $("dPhotoSend").classList.remove("alt"); $("dShare").classList.add("alt"); }
+      }).catch(function (e) { if (e && e.name === "AbortError") return; throw e; });
     }).catch(function (e) {
-      toast("Could not share (" + ((e && e.name) || "error") + "). Use Copy coordinates instead.");
+      toast("Could not share (" + ((e && e.name) || "error") + "). Use Copy link instead.");
     });
+  };
+  $("dPhotoSend").onclick = function () {
+    var p = byId(detailId); if (!p || !p.photo) return;
+    var title = "MineSeeker photo: " + p.title;
+    captionedPhoto(p).catch(function () { return dataUrlToFile(p.photo, "pin-photo.jpg"); }).then(function (file) {
+      if (!file) throw new Error("photo");
+      if (!navigator.share || !navigator.canShare || !navigator.canShare({ files: [file] })) { toast("This phone will not share the photo from here. Press and hold the photo to save it."); return; }
+      return navigator.share({ files: [file], title: title }).catch(function (e) { if (e && e.name === "AbortError") return; throw e; });
+    }).catch(function (e) { toast("Could not send the photo (" + ((e && e.name) || "error") + ")"); });
   };
   $("dGuide").onclick = function () {
     if (guideId === detailId) { guideId = null; clearGuide(); $("dGuide").textContent = "Guide line"; return; }
@@ -1590,8 +1625,21 @@
     $("iWarn").style.display = (c.mine || c.pit) ? "block" : "none";
     show("pShareIn", true);
   }
+  var goHold = false;   // a shared spot is showing, so the first GPS fix must not pull the map away from it
   function handleHash() {
     var h = location.hash || "";
+    var g = /^#go=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(h);
+    if (g) {
+      var glat = parseFloat(g[1]), glon = parseFloat(g[2]);
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      if (!(glat >= -90 && glat <= 90 && glon >= -180 && glon <= 180)) { toast("That link has bad coordinates"); return; }
+      goHold = true; follow = false; $("btnFollow").classList.remove("on");
+      inspectMode = true; $("btnPin").classList.add("on");
+      map.setView([glat, glon], 17);
+      probeAt(L.latLng(glat, glon));
+      toast("Showing the shared spot. Tap Inspect to switch back to your location.");
+      return;
+    }
     if (h.indexOf("#share=") !== 0) return;
     var data = h.slice(7);
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
@@ -2103,7 +2151,7 @@
     if (!meMarker) {
       meMarker = L.circleMarker([lat, lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1e88e5", fillOpacity: 1, interactive: false }).addTo(map);
       meCircle = L.circle([lat, lon], { radius: acc, color: "#1e88e5", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(map);
-      map.setView([lat, lon], 16);
+      if (!goHold) map.setView([lat, lon], 16);
     } else {
       meMarker.setLatLng([lat, lon]); meCircle.setLatLng([lat, lon]).setRadius(acc);
     }
