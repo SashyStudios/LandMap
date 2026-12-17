@@ -9,6 +9,7 @@
   :root { --bg:#14110f; --panel:#1d1915; --line:#3a332b; --text:#f2ece4; --mute:#a99d8e; --accent:#f5a524; --bad:#ef5350; --ok:#66bb6a; --sheetH:58px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: -apple-system, Roboto, "Segoe UI", sans-serif; overflow:hidden; }
+  @supports (height:100dvh) { html, body { height:100dvh; } }
   #map { position:absolute; inset:0; }
   .leaflet-bottom { bottom: var(--sheetH); }
   #topbar { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; flex-wrap:wrap; gap:6px; padding:8px; pointer-events:none; }
@@ -16,8 +17,10 @@
   button.chip { cursor:pointer; }
   button.chip.on { background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:600; }
   #status { flex-basis:100%; width:fit-content; max-width:100%; font-size:12px; padding:5px 10px; color:var(--mute); }
-  #sheet { position:absolute; left:0; right:0; bottom:0; z-index:1000; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; max-height:55vh; display:flex; flex-direction:column; transition: transform .2s; }
-  #sheet.min { transform: translateY(calc(100% - var(--minOff, 80px))); }
+  #sheet { position:absolute; left:0; right:0; bottom:0; z-index:1000; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; max-height:55vh; display:flex; flex-direction:column; }
+  #sheet.min #body { display:none; }
+  #grabCoord { display:none; padding:0 16px 10px; font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; user-select:text; }
+  #sheet.min #grabCoord { display:block; }
   #grab { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:700; }
   #grab small { color:var(--mute); font-weight:400; }
   #grabHead { display:none; height:30px; line-height:22px; padding:0 16px; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--mute); }
@@ -152,6 +155,7 @@
 <div id="sheet" class="min">
   <div id="grab"><span>Under your feet</span><small id="grabHint">tap to expand</small></div>
   <div id="grabHead" class="wait">Waiting for a location fix...</div>
+  <div id="grabCoord"></div>
   <div id="body">
     <div id="verdict" class="verdict wait">Waiting for a location fix...</div>
     <div id="cols">
@@ -427,7 +431,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8 (popups stay open, zoom hints, About page)";
+  var BUILD = "build 5.8.1 (bar fixes, coordinates line, audit fixes)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -863,6 +867,13 @@
     var cls = "pin" + (p.status === "check" ? " chk" : "") + (inSeason(p) ? " hot" : "");
     return L.divIcon({ className: "", html: '<div class="' + cls + '" style="background:' + pinColor(p) + '">' + c.icon + '</div>', iconSize: [32, 32], iconAnchor: [16, 16] });
   }
+  // While drawing, picking a spot, or inspecting, a tap on a pin counts as a tap on the map under it
+  function pinTap(e, id) {
+    if (drawing) { addVertex(e.latlng); return; }
+    if (pickingOnMap || inspectMode) { map.fire("click", { latlng: e.latlng }); return; }
+    if (aPicking) return;
+    openDetail(id);
+  }
   function redrawPins() {
     pinLayer.clearLayers();
     pins.forEach(function (p) {
@@ -871,11 +882,11 @@
       if (p.kind === "area" && p.pts && p.pts.length >= 3) g = L.polygon(p.pts, { color: pc, weight: 3, fillColor: pc, fillOpacity: 0.25, bubblingMouseEvents: false });
       else if (p.kind === "line" && p.pts && p.pts.length >= 2) g = L.polyline(p.pts, { color: pc, weight: 4, bubblingMouseEvents: false });
       if (g) {
-        g.on("click", function (e) { if (drawing) addVertex(e.latlng); else openDetail(p.id); });
+        g.on("click", function (e) { pinTap(e, p.id); });
         g.addTo(pinLayer);
       }
       var m = L.marker([p.lat, p.lon], { icon: pinIcon(p), title: p.title });
-      m.on("click", function (e) { if (drawing) addVertex(e.latlng); else openDetail(p.id); });
+      m.on("click", function (e) { pinTap(e, p.id); });
       m.addTo(pinLayer);
     });
   }
@@ -1402,7 +1413,7 @@
     var j = { v: 1, n: myName, p: list.map(packPin) };
     return packText(JSON.stringify(j)).then(function (s) { return location.origin + location.pathname + "#share=" + s; });
   }
-  function copyText(t) {
+  function copyLink(t) {
     function legacy() {
       var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select();
@@ -1487,13 +1498,13 @@
     buildLink(sel).then(function (url) {
       var text = "MineSeeker pins (" + sel.length + "). Open the link on your phone to add them to your map." + hazardText(sel);
       if (navigator.share) return navigator.share({ title: "MineSeeker pins", text: text, url: url }).catch(abortOk);
-      return copyText(url);
+      return copyLink(url);
     }).catch(function () { toast("Could not share the link"); });
   };
   $("sCopy").onclick = function () {
     var sel = shareSelected();
     if (!sel.length) { toast("Pick at least one type"); return; }
-    buildLink(sel).then(copyText).catch(function () { toast("Could not make the link"); });
+    buildLink(sel).then(copyLink).catch(function () { toast("Could not make the link"); });
   };
   $("sFile").onclick = function () {
     var sel = shareSelected();
@@ -1584,7 +1595,7 @@
   map.on("popupopen", function (e) { openPop = e.popup; });
   map.on("popupclose", function (e) { if (openPop === e.popup) openPop = null; scheduleView(); });
   function popupInView() {
-    if (!openPop) return false;
+    if (!openPop || !map.hasLayer(openPop)) return false;
     var ll = openPop.getLatLng();
     return !!ll && map.getBounds().contains(ll);
   }
@@ -1662,8 +1673,14 @@
   }
   var failedLayers = {};
   function layerFail(name, e) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load: " + reasonOf(e) + ". Tap the message at the top to retry."); }
+  var tooManySeen = { z: null, names: {} };
   function tooMany(g, name) {
-    if (g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))) toast(name + ": too many here to show them all. Zoom in to see everything.");
+    if (!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)))) return;
+    var z = map.getZoom();
+    if (tooManySeen.z !== z) tooManySeen = { z: z, names: {} };
+    if (tooManySeen.names[name]) return;
+    tooManySeen.names[name] = 1;
+    toast(name + ": too many here to show them all. Zoom in to see everything.");
   }
   // Distance and direction from a state-data dot to the closest pin of yours, so you can see how far off the data is
   function nearestPinLine(ll, cats) {
@@ -1817,7 +1834,7 @@
   function refreshOverlay() {
     polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
-    if (lastQ) inspect(lastQ.lat, lastQ.lon);
+    if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
 
   // ---------- Inspection (what is under this spot) ----------
@@ -1826,12 +1843,21 @@
     else probeMarker = L.marker(ll, { interactive: false, opacity: 0.8 }).addTo(map);
     var s = $("sheet");
     if (s.classList.contains("min")) { s.classList.remove("min"); $("grabHint").textContent = "tap to collapse"; syncSheet(); }
-    inspect(ll.lat, ll.lng);
+    inspect(ll.lat, ll.lng, "pin");
   }
 
-  function inspect(lat, lon) {
-    if (busy) { queued = { lat: lat, lon: lon }; return; }
-    busy = true; lastQ = { lat: lat, lon: lon };
+  // Coordinates line in the collapsed bar, so a screenshot shows exactly where the checked spot is
+  function coordLine(src, lat, lon) {
+    var t = lat.toFixed(5) + ", " + lon.toFixed(5);
+    if (src === "pin") return "Dropped pin: " + t;
+    if (src === "gps") return "You: " + t + (myPos && isFinite(myPos.acc) ? " (GPS +/- " + Math.round(myPos.acc * 3.28084) + " ft)" : "");
+    return "Spot: " + t;
+  }
+  function inspect(lat, lon, src) {
+    src = src || (lastQ && lastQ.src) || "gps";
+    if (busy) { queued = { lat: lat, lon: lon, src: src }; return; }
+    busy = true; lastQ = { lat: lat, lon: lon, src: src };
+    $("grabCoord").textContent = coordLine(src, lat, lon);
     applyHighlight(lat, lon);
     setVerdict("wait", "Checking mine records...", "");
     // Mine data is queried at the matching position in the official data, after undoing your alignment
@@ -1851,7 +1877,7 @@
       setVerdict("wait", "Could not reach the mine data service", esc(e.message) + ". Check your signal and try again.");
     }).then(function () {
       busy = false;
-      if (queued) { var qq = queued; queued = null; inspect(qq.lat, qq.lon); }
+      if (queued) { var qq = queued; queued = null; inspect(qq.lat, qq.lon, qq.src); }
     });
   }
 
@@ -2018,12 +2044,13 @@
     updateWalk();
     if ($("pList").style.display !== "none") renderPinList();
     if (inspectMode) return;
-    if (!lastQ || dist(lastQ.lat, lastQ.lon, lat, lon) >= MIN_MOVE_M) inspect(lat, lon);
+    if (!lastQ || dist(lastQ.lat, lastQ.lon, lat, lon) >= MIN_MOVE_M) inspect(lat, lon, "gps");
   }
   function onErr(e) {
-    setStatus("GPS: " + (e.code === 1 ? "permission denied" : "no fix"));
-    setVerdict("wait", "No GPS fix", "Allow location access, or tap Inspect and tap the map to check any spot.");
-    if (!lastQ) inspect(SWOYERSVILLE[0], SWOYERSVILLE[1]);
+    setStatus("GPS: " + (e.code === 1 ? "permission denied" : (myPos ? "signal lost, showing your last position" : "no fix")));
+    // A timeout after you already had a fix should not wipe the panel
+    if (e.code === 1 || !myPos) setVerdict("wait", "No GPS fix", "Allow location access, or tap Inspect and tap the map to check any spot.");
+    if (!lastQ) inspect(SWOYERSVILLE[0], SWOYERSVILLE[1], "spot");
   }
   if (navigator.geolocation) navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   else onErr({ code: 0 });
@@ -2144,10 +2171,7 @@
   // ---------- UI ----------
   function syncSheet() {
     var s = $("sheet");
-    var mo = $("grab").offsetHeight + 32;
-    document.documentElement.style.setProperty("--minOff", mo + "px");
-    var h = s.classList.contains("min") ? mo : s.offsetHeight;
-    document.documentElement.style.setProperty("--sheetH", (h + 6) + "px");
+    document.documentElement.style.setProperty("--sheetH", (s.offsetHeight + 6) + "px");
   }
   if (window.ResizeObserver) new ResizeObserver(function () { syncSheet(); }).observe($("sheet"));
   window.addEventListener("resize", syncSheet);
@@ -2171,7 +2195,7 @@
     inspectMode = !inspectMode; this.classList.toggle("on", inspectMode);
     if (!inspectMode) {
       if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
-      if (myPos) inspect(myPos.lat, myPos.lon);
+      if (myPos) inspect(myPos.lat, myPos.lon, "gps");
     } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap anywhere to check what is under that spot"); }
   };
   $("btnAdd").onclick = function () {

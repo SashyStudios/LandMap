@@ -2,6 +2,16 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.1 (2026-12-17)
+- The collapsed "Under your feet" bar now shows the coordinates of the checked spot ("Dropped pin: ..." after an Inspect tap, "You: ..." with GPS accuracy otherwise), so a screenshot shows exactly where it is
+- The collapsed bar hides the panel contents instead of sliding it, so nothing peeks out below the headline
+- Page height now follows the phone browser's toolbar
+- Copy coordinates shows "Copied" with the coordinates instead of "Link copied"
+- A GPS timeout after you already had a fix no longer wipes the panel
+- Tapping a pin or a drawn shape while you are drawing, picking a spot, or inspecting now counts as a tap on the map underneath
+- Safety check so an open popup can never block map data from reloading
+- The "too many to show" notice appears once per zoom level instead of on every pan
+
 ## Build 5.8 (2026-12-17)
 - Popups stay open until you close them, instead of vanishing when the map reloads data
 - Tap a dashed orange abandoned mine area to see its state record and a plain-words explanation
