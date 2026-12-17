@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.2 (2026-12-17)
+- Much easier to tap map dots: wells, springs, abandoned mine land, and mine openings each get an invisible tap circle around them, so a thumb does not have to hit the exact pixel
+- Pipelines get a wider invisible tap strip along the line
+- If a dot popup ever cannot be built, it now says so instead of staying silent
+
 ## Build 5.8.1 (2026-12-17)
 - The collapsed "Under your feet" bar now shows the coordinates of the checked spot ("Dropped pin: ..." after an Inspect tap, "You: ..." with GPS accuracy otherwise), so a screenshot shows exactly where it is
 - The collapsed bar hides the panel contents instead of sliding it, so nothing peeks out below the headline

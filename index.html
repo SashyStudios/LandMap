@@ -431,7 +431,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.1 (bar fixes, coordinates line, audit fixes)";
+  var BUILD = "build 5.8.2 (bigger tap targets)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -454,6 +454,8 @@
   var MIN_ZOOM_POLY = 14;       // mine areas and shafts load from here
   var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
   var ZOOM_PIPES = 10;          // pipelines are few, so they load from much farther out
+  var TAP_R = 13;               // invisible tap circle around map dots, in pixels
+  var PIPE_HIT = 16;            // invisible tap strip along pipelines, in pixels
   var NEAR_M = 61;              // about 200 ft caution zone around mapped workings
   var AVG_MS = 15000;           // GPS averaging time for new pins
   var GPS_WARN_FT = 30;         // warn when reported GPS error is worse than this
@@ -1694,13 +1696,20 @@
     return "<br><i>Your nearest " + (cats ? (CATS[best.cat] || CATS.other).label.toLowerCase() + " " : "") + "pin: " + esc(best.title) + ", " + fmtDist(bd) + " " + compassWord(bearing(ll.lat, ll.lng, best.lat, best.lon)) + " of this dot</i>";
   }
   function plainDot(ll, fill, stroke, radius, rows, title, cats, about) {
-    var m = L.circleMarker(ll, { radius: radius, color: stroke, weight: 1, fillColor: fill, fillOpacity: 0.95, bubblingMouseEvents: false });
-    m.bindPopup(function () { var ll0 = m.getLatLng(); return "<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + (about ? "<br><i>" + esc(about) + "</i>" : "") + nearestPinLine(ll0, cats) + coordLinks(ll0.lat, ll0.lng); });
+    var dot = L.circleMarker(ll, { radius: radius, color: stroke, weight: 1, fillColor: fill, fillOpacity: 0.95, interactive: false });
+    // Invisible larger circle on top carries the tap, so a thumb does not have to hit the exact pixel
+    var m = L.circleMarker(ll, { radius: TAP_R, stroke: false, fill: true, fillOpacity: 0, bubblingMouseEvents: false });
+    m.bindPopup(function () {
+      try {
+        var ll0 = m.getLatLng();
+        return "<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + (about ? "<br><i>" + esc(about) + "</i>" : "") + nearestPinLine(ll0, cats) + coordLinks(ll0.lat, ll0.lng);
+      } catch (err) { return "This popup could not be built: " + esc(err && err.message); }
+    });
     m.on("click", function (e) {
       if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
       if (inspectMode) { m.closePopup(); probeAt(e.latlng); }
     });
-    return m;
+    return L.layerGroup([dot, m]);
   }
   function addAml(g) {
     tooMany(g, "Abandoned mine land");
@@ -1792,10 +1801,13 @@
     function pick(p, name) { for (var k in p) if (k.toLowerCase() === name) return p[k]; return null; }
     var feats = (g.features || []).filter(function (f) { return f.geometry && (f.geometry.type === "LineString" || f.geometry.type === "MultiLineString"); });
     if (!feats.length) return;
+    var fc = { type: "FeatureCollection", features: feats };
     // Dark edge first, then the yellow line on top, so the line stands out on any background
-    L.geoJSON({ type: "FeatureCollection", features: feats }, { interactive: false, style: function () { return { color: "#1a1200", weight: 8, opacity: 0.85 }; } }).addTo(pipesLayer);
-    L.geoJSON({ type: "FeatureCollection", features: feats }, {
-      style: function () { return { color: "#ffd600", weight: 4, opacity: 1, bubblingMouseEvents: false }; },
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#1a1200", weight: 8, opacity: 0.85 }; } }).addTo(pipesLayer);
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ffd600", weight: 4, opacity: 1 }; } }).addTo(pipesLayer);
+    // Invisible wide strip on top carries the tap and the popup
+    L.geoJSON(fc, {
+      style: function () { return { color: "#000", weight: PIPE_HIT, opacity: 0, bubblingMouseEvents: false }; },
       onEachFeature: function (f, layer) {
         var p = f.properties || {}, rows = [];
         var op = pick(p, "operator"), ty = pick(p, "typepipe"), st = pick(p, "status");
@@ -1820,14 +1832,15 @@
       var c = f.geometry.coordinates, p = f.properties || {};
       var q = fwd(c[1], c[0]);
       var label = titleFn(p) + (lineFn(p)[0] ? " (" + lineFn(p)[0] + ")" : "");
-      var m = L.circleMarker([q[0], q[1]], { radius: 4, color: "#003c43", weight: 1, fillColor: "#00e5ff", fillOpacity: 0.95, bubblingMouseEvents: false, _raw: [c[1], c[0]], _label: label });
+      var dot = L.circleMarker([q[0], q[1]], { radius: 4, color: "#003c43", weight: 1, fillColor: "#00e5ff", fillOpacity: 0.95, interactive: false, _raw: [c[1], c[0]], _label: label });
+      var m = L.circleMarker([q[0], q[1]], { radius: TAP_R, stroke: false, fill: true, fillOpacity: 0, bubblingMouseEvents: false });
       m.bindPopup("<b>" + esc(titleFn(p)) + "</b><br>" + lineFn(p).filter(Boolean).map(esc).join("<br>") + "<br><i>An official record of a mine opening, such as a shaft or tunnel entrance. Many are sealed or have collapsed. Never enter.</i>" + coordLinks(c[1], c[0]));
       m.on("click", function (e) {
         if (aPicking) { m.closePopup(); addPair(aPicking, c[1], c[0], label); aPicking = null; show("pAlign", true); return; }
         if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
         if (inspectMode) { m.closePopup(); probeAt(e.latlng); }
       });
-      m.addTo(holeLayer);
+      dot.addTo(holeLayer); m.addTo(holeLayer);
     });
   }
   map.on("moveend", scheduleView);
