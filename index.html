@@ -95,7 +95,10 @@
   .leaflet-touch .leaflet-bar a { width:38px; height:38px; line-height:38px; font-size:20px; }
   .btns.wrap { flex-wrap:wrap; }
   .btns.wrap .btn { flex:1 1 40%; }
-  #bigPhoto { max-width:100%; max-height:92vh; border-radius:8px; }
+  #pPhoto { touch-action:none; overflow:hidden; }
+  #bigPhoto { max-width:100%; max-height:92vh; border-radius:8px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; transform-origin:center center; will-change:transform; }
+  #bigX { position:absolute; top:12px; right:12px; width:44px; height:44px; border-radius:22px; border:1px solid var(--line); background:rgba(29,25,21,.92); color:var(--text); font-size:22px; line-height:1; font-family:inherit; z-index:2; }
+  #bigHint { position:absolute; left:0; right:0; bottom:14px; text-align:center; font-size:12px; color:rgba(255,255,255,.6); pointer-events:none; }
   #fPhotoMeta, #dPhotoMeta { font-size:12px; color:var(--mute); margin-top:6px; }
   #sInfo, #sCount { font-size:12px; color:var(--mute); margin-top:6px; line-height:1.4; }
   #loadBar { display:none; position:absolute; top:0; left:0; right:0; height:3px; z-index:1100; overflow:hidden; background:rgba(245,165,36,.2); pointer-events:none; }
@@ -337,6 +340,7 @@
     <img id="dPhoto" alt="" style="display:none">
     <div id="dPhotoMeta"></div>
     <div id="dLoc" style="font-size:12px;color:var(--mute);margin-top:8px"></div>
+    <div class="btns"><button class="btn" id="dShare">Share this pin</button></div>
     <div class="btns wrap">
       <button class="btn alt" id="dCopy">Copy coordinates</button>
       <button class="btn alt" id="dMaps">Open in Google Maps</button>
@@ -359,7 +363,7 @@
     </div>
     <div id="lRows"></div>
     <div class="btns wrap">
-      <button class="btn alt" id="lShare">Share pins</button>
+      <button class="btn alt" id="lShare">Share several</button>
       <button class="btn alt" id="lExport">Back up</button>
       <button class="btn alt" id="lImport">Restore</button>
       <button class="btn" id="lClose">Close</button>
@@ -394,19 +398,17 @@
 <!-- Share panel -->
 <div class="overlay" id="pShare" style="display:none">
   <div class="card">
-    <h2>Share pins</h2>
+    <h2>Share several pins</h2>
     <label>Your name (shown to the person who gets them)</label>
     <input id="sName" type="text" maxlength="40" placeholder="Example: Josh">
     <label>What to send</label>
     <div id="sCats"></div>
     <div id="sCount"></div>
     <div id="sInfo"></div>
-    <p style="font-size:12px;color:var(--mute)">A link carries pins and drawings but not photos. A file carries photos too. If you send mine openings or pits, remind the person to stay out and stay back.</p>
+    <p style="font-size:12px;color:var(--mute)">A link carries pins and drawings but not photos. To send a photo, open the pin and tap Share this pin. If you send mine openings or pits, remind the person to stay out and stay back.</p>
     <div class="btns wrap">
       <button class="btn" id="sLink">Share link</button>
       <button class="btn alt" id="sCopy">Copy link</button>
-      <button class="btn alt" id="sFile">Share file with photos</button>
-      <button class="btn alt" id="sGpx">Share GPX</button>
     </div>
     <div class="btns"><button class="btn alt" id="sClose">Close</button></div>
   </div>
@@ -426,6 +428,8 @@
 <!-- Full screen photo -->
 <div class="overlay top" id="pPhoto" style="display:none">
   <img id="bigPhoto" alt="">
+  <button id="bigX" type="button" aria-label="Close photo">&times;</button>
+  <div id="bigHint">Pinch or double-tap to zoom. Drag to move.</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -433,7 +437,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.3 (Key button)";
+  var BUILD = "build 5.8.4 (Share this pin, photo zoom)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -950,8 +954,67 @@
     if (src) { im.src = src; im.style.display = "block"; } else { im.removeAttribute("src"); im.style.display = "none"; }
     $("fPhotoMeta").textContent = src && form ? photoMetaText(form.photoMeta, true) : "";
   }
-  function openPhoto(src) { if (!src) return; $("bigPhoto").src = src; show("pPhoto", true); }
-  $("pPhoto").onclick = function () { show("pPhoto", false); };
+  var pz = { s: 1, x: 0, y: 0 }, pzPtr = {}, pzStart = null, pzMoved = false, pzLastTap = null;
+  function pzApply() { $("bigPhoto").style.transform = "translate(" + pz.x + "px," + pz.y + "px) scale(" + pz.s + ")"; }
+  function pzClamp() {
+    var im = $("bigPhoto"), ov = $("pPhoto");
+    var mx = Math.max(0, (pz.s * im.offsetWidth - ov.clientWidth) / 2) + 60, my = Math.max(0, (pz.s * im.offsetHeight - ov.clientHeight) / 2) + 60;
+    if (pz.s <= 1.001) { pz.s = 1; pz.x = 0; pz.y = 0; return; }
+    pz.x = Math.max(-mx, Math.min(mx, pz.x)); pz.y = Math.max(-my, Math.min(my, pz.y));
+  }
+  // Zoom to scale ns keeping the screen point (fx, fy) in place
+  function pzZoom(ns, fx, fy) {
+    ns = Math.max(1, Math.min(6, ns));
+    var r = $("pPhoto").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, k = ns / pz.s;
+    pz.x = (fx - cx) - (fx - cx - pz.x) * k; pz.y = (fy - cy) - (fy - cy - pz.y) * k; pz.s = ns;
+    pzClamp(); pzApply();
+  }
+  function pzReset() { pz.s = 1; pz.x = 0; pz.y = 0; pzPtr = {}; pzStart = null; pzApply(); }
+  function pzPts() { return Object.keys(pzPtr).map(function (k) { return pzPtr[k]; }); }
+  function pzSnap() {
+    var a = pzPts();
+    if (a.length >= 2) pzStart = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, s: pz.s, mode: "pinch" };
+    else if (a.length === 1) pzStart = { x: a[0].x, y: a[0].y, px: pz.x, py: pz.y, mode: "pan" };
+    else pzStart = null;
+  }
+  $("pPhoto").addEventListener("pointerdown", function (e) {
+    if (e.target === $("bigX")) return;
+    pzPtr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), tgt: e.target };
+    try { this.setPointerCapture(e.pointerId); } catch (x) {}
+    pzMoved = pzPts().length > 1 ? true : false; pzSnap();
+  });
+  $("pPhoto").addEventListener("pointermove", function (e) {
+    var q = pzPtr[e.pointerId]; if (!q) return;
+    q.x = e.clientX; q.y = e.clientY;
+    if (Math.hypot(q.x - q.x0, q.y - q.y0) > 8) pzMoved = true;
+    var a = pzPts();
+    if (a.length >= 2 && pzStart && pzStart.mode === "pinch") {
+      var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
+      pzZoom(pzStart.s * d / pzStart.d, (a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2);
+    } else if (a.length === 1 && pzStart && pzStart.mode === "pan" && pz.s > 1) {
+      pz.x = pzStart.px + (q.x - pzStart.x); pz.y = pzStart.py + (q.y - pzStart.y); pzClamp(); pzApply();
+    }
+  });
+  function pzUp(e) {
+    var q = pzPtr[e.pointerId]; if (!q) return;
+    delete pzPtr[e.pointerId];
+    var wasTap = !pzMoved && Date.now() - q.t < 400 && Object.keys(pzPtr).length === 0;
+    if (wasTap && e.type === "pointerup") {
+      var now = Date.now();
+      if (pzLastTap && now - pzLastTap.t < 320 && Math.hypot(e.clientX - pzLastTap.x, e.clientY - pzLastTap.y) < 40) {
+        pzLastTap = null; pzZoom(pz.s > 1.5 ? 1 : 3, e.clientX, e.clientY);
+      } else {
+        pzLastTap = { t: now, x: e.clientX, y: e.clientY };
+        if (q.tgt === $("pPhoto")) show("pPhoto", false);   // a tap on the dark area closes it
+      }
+    }
+    pzSnap();
+  }
+  $("pPhoto").addEventListener("pointerup", pzUp);
+  $("pPhoto").addEventListener("pointercancel", pzUp);
+  $("pPhoto").addEventListener("wheel", function (e) { e.preventDefault(); pzZoom(pz.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
+  $("bigX").onclick = function () { show("pPhoto", false); };
+  function openPhoto(src) { if (!src) return; pzReset(); $("bigPhoto").src = src; show("pPhoto", true); }
   $("fPhotoPrev").onclick = function () { openPhoto(this.getAttribute("src")); };
   $("dPhoto").onclick = function () { openPhoto(this.getAttribute("src")); };
   function syncFormLoc() {
@@ -1171,6 +1234,44 @@
   $("dEdit").onclick = function () { var p = byId(detailId); if (!p) return; show("pDetail", false); openForm(p); };
   $("dCopy").onclick = function () { var p = byId(detailId); if (p) copyText(coordText(p.lat, p.lon)); };
   $("dMaps").onclick = function () { var p = byId(detailId); if (p) window.open(mapsUrl(p.lat, p.lon), "_blank"); };
+  // Share this pin: the photo (if any) goes as a normal picture, with the note, coordinates and an app link in the message text.
+  function dataUrlToFile(u, name) {
+    var m = /^data:([^;,]+);base64,(.*)$/.exec(u || ""); if (!m) return null;
+    var bin = atob(m[2]), arr = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], name, { type: m[1] });
+  }
+  function pinShareText(p, link) {
+    var c = CATS[p.cat] || CATS.other, t = [p.title + " (" + c.label + (p.species ? ", " + p.species : "") + ")"];
+    if (p.note) t.push(p.note);
+    t.push("Location: " + coordText(p.lat, p.lon) + (isPoint(p) ? "" : " (nearest point of the outline)"));
+    t.push(mapsUrl(p.lat, p.lon));
+    if (p.cat === "mine" || p.cat === "pit") t.push("Stay out and stay back.");
+    if (p.cat === "utility") t.push("Approximate. Call 811 before you dig.");
+    t.push("Open in MineSeeker to add it to your map: " + link);
+    return t.join("\n");
+  }
+  $("dShare").onclick = function () {
+    var p = byId(detailId); if (!p) return;
+    buildLink([p]).then(function (link) {
+      var text = pinShareText(p, link), file = null, title = "MineSeeker: " + p.title;
+      try { if (p.photo) file = dataUrlToFile(p.photo, "pin-photo.jpg"); } catch (e) { file = null; }
+      if (!navigator.share) { return copyLink(link).then(function () { toast("Sharing is not available here. Link copied."); }); }
+      var data = { title: title, text: text };
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+      return navigator.share(data).catch(function (e) {
+        if (e && e.name === "AbortError") return;
+        // Some apps refuse a photo plus text. Try the text alone so the person can still send the pin.
+        if (data.files) {
+          return navigator.share({ title: title, text: text }).then(function () { toast("The photo could not be attached. Sent the pin without it."); })
+            .catch(function (e2) { if (e2 && e2.name === "AbortError") return; throw e2; });
+        }
+        throw e;
+      });
+    }).catch(function (e) {
+      toast("Could not share (" + ((e && e.name) || "error") + "). Use Copy coordinates instead.");
+    });
+  };
   $("dGuide").onclick = function () {
     if (guideId === detailId) { guideId = null; clearGuide(); $("dGuide").textContent = "Guide line"; return; }
     guideId = detailId; $("dGuide").textContent = "Hide guide"; drawGuide();
@@ -1427,41 +1528,6 @@
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { toast("Link copied"); }).catch(legacy);
     legacy(); return Promise.resolve();
   }
-  function sendFile(name, mimes, content, title) {
-    var i, f;
-    if (navigator.canShare && navigator.share) {
-      for (i = 0; i < mimes.length; i++) {
-        f = new File([content], name, { type: mimes[i] });
-        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title }).catch(abortOk);
-      }
-    }
-    f = new File([content], name, { type: mimes[0] });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(f); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    toast("Saved to your downloads. Send it from there.");
-    return Promise.resolve();
-  }
-  function xmlEsc(s) { return String(s == null ? "" : s).replace(/[<>&"']/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]; }); }
-  function gpxFor(list) {
-    var o = ['<?xml version="1.0" encoding="UTF-8"?>', '<gpx version="1.1" creator="MineSeeker" xmlns="http://www.topografix.com/GPX/1/1">'];
-    list.forEach(function (p) {
-      var c = (CATS[p.cat] || CATS.other).label;
-      var desc = [c, p.species, p.status === "check" ? "needs checking" : "", (p.from && p.to) ? seasonText(p) : "", p.note].filter(Boolean).join(". ");
-      if (isPoint(p)) {
-        o.push('<wpt lat="' + p.lat.toFixed(7) + '" lon="' + p.lon.toFixed(7) + '">' + (isNum(p.elev) ? "<ele>" + (p.elev * 0.3048).toFixed(1) + "</ele>" : "") +
-          "<name>" + xmlEsc(p.title) + "</name><desc>" + xmlEsc(desc) + "</desc><type>" + xmlEsc(c) + "</type></wpt>");
-      } else if (p.pts && p.pts.length) {
-        var pts = p.pts.slice(); if (p.kind === "area") pts.push(pts[0]);
-        o.push("<trk><name>" + xmlEsc(p.title) + "</name><desc>" + xmlEsc(desc) + "</desc><type>" + xmlEsc(c) + "</type><trkseg>" +
-          pts.map(function (q) { return '<trkpt lat="' + q[0].toFixed(7) + '" lon="' + q[1].toFixed(7) + '"/>'; }).join("") + "</trkseg></trk>");
-      }
-    });
-    o.push("</gpx>");
-    return o.join("\n");
-  }
-  function dateTag() { return new Date().toISOString().slice(0, 10); }
   function shareSelected() {
     var cats = {};
     Array.prototype.forEach.call($("sCats").querySelectorAll("input"), function (c) { if (c.checked) cats[c.getAttribute("data-cat")] = 1; });
@@ -1480,11 +1546,13 @@
   var shareTok = 0;
   function updateShareInfo() {
     var sel = shareSelected(), tok = ++shareTok;
-    $("sCount").textContent = sel.length + " item" + (sel.length === 1 ? "" : "s") + " selected";
+    var withPhotos = sel.filter(function (p) { return p.photo; }).length;
+    $("sCount").textContent = sel.length + " item" + (sel.length === 1 ? "" : "s") + " selected" +
+      (withPhotos ? ". " + withPhotos + (withPhotos === 1 ? " has a photo, which the link leaves out. Use Share this pin on the pin to send its photo." : " have photos, which the link leaves out. Use Share this pin on each pin to send its photo.") : "");
     if (!sel.length) { $("sInfo").textContent = ""; return; }
     buildLink(sel).then(function (u) {
       if (tok !== shareTok) return;
-      $("sInfo").textContent = "Link length: " + u.length.toLocaleString() + " characters." + (u.length > 4000 ? " That is long for some messaging apps. If the link will not open, use Share file." : "");
+      $("sInfo").textContent = "Link length: " + u.length.toLocaleString() + " characters." + (u.length > 4000 ? " That is long for some messaging apps. If the link will not open, send fewer pins at a time." : "");
     }).catch(function () {});
   }
   function hazardText(sel) { return sel.some(function (p) { return p.cat === "mine" || p.cat === "pit"; }) ? " Some of these are mine openings or pits. Stay out and stay back." : ""; }
@@ -1509,17 +1577,6 @@
     var sel = shareSelected();
     if (!sel.length) { toast("Pick at least one type"); return; }
     buildLink(sel).then(copyLink).catch(function () { toast("Could not make the link"); });
-  };
-  $("sFile").onclick = function () {
-    var sel = shareSelected();
-    if (!sel.length) { toast("Pick at least one type"); return; }
-    var body = JSON.stringify({ app: "mineseeker", version: 3, exported: new Date().toISOString(), by: myName, pins: sel });
-    sendFile("mineseeker-pins-" + dateTag() + ".json", ["application/json", "text/plain"], body, "MineSeeker pins").catch(function () { toast("Could not share the file"); });
-  };
-  $("sGpx").onclick = function () {
-    var sel = shareSelected();
-    if (!sel.length) { toast("Pick at least one type"); return; }
-    sendFile("mineseeker-pins-" + dateTag() + ".gpx", ["application/gpx+xml", "text/xml"], gpxFor(sel), "MineSeeker pins (GPX)").catch(function () { toast("Could not share the file"); });
   };
 
   // Receiving pins from a link

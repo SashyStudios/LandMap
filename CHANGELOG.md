@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.4 (2026-12-17)
+- New Share this pin button on every pin. It sends the pin's photo as a normal picture, with the note, coordinates, a Google Maps link and a MineSeeker link in the message
+- If an app will not take the photo, it sends the pin without it and says so. Any other failure shows the real error name
+- Share panel renamed Share several. It sends a link only, warns when selected pins have photos that the link leaves out, and no longer offers file or GPX sharing (both failed on Android). Back up and Restore are unchanged
+- Photo viewer now supports pinch zoom (up to 6 times), double-tap zoom, and drag to move around, with a Close button in the corner
+
 ## Build 5.8.3 (2026-12-17)
 - The map key is now opened and closed with a small Key button in the top right. It is open at launch and folds away the first time you touch, drag, or zoom the map, and you can bring it back any time
 - The "Show map key" checkbox in Layers is gone, since the button replaces it
