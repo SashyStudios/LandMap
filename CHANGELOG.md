@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.3 (2026-12-17)
+- The map key is now opened and closed with a small Key button in the top right. It is open at launch and folds away the first time you touch, drag, or zoom the map, and you can bring it back any time
+- The "Show map key" checkbox in Layers is gone, since the button replaces it
+- The key now lists the dashed abandoned mine problem areas
+
 ## Build 5.8.2 (2026-12-17)
 - Much easier to tap map dots: wells, springs, abandoned mine land, and mine openings each get an invisible tap circle around them, so a thumb does not have to hit the exact pixel
 - Pipelines get a wider invisible tap strip along the line
