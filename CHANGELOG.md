@@ -2,6 +2,16 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8 (2026-12-17)
+- Popups stay open until you close them, instead of vanishing when the map reloads data
+- Tap a dashed orange abandoned mine area to see its state record and a plain-words explanation
+- One-line "what is this" in popups for wells, springs, mine openings, and abandoned mine land dots
+- Layers now load at different zoom levels: gas pipelines from far out, wells, springs, and abandoned mine land from about the 1 mile scale, mine areas and openings from the closest zoom
+- A "zoom in" message at the top says what is missing when you are zoomed out too far; tap it to zoom in
+- The "did not load" notice now says why (timed out, server error, request refused, or no connection)
+- Where the nearby seam readings put a seam above today's ground, the app now says so and shows how far above, instead of "no usable depth" alone
+- New "About the map" page, opened from the Layers panel
+
 ## Build 5.7 (2026-12-16)
 - Copy coordinates and Open in Google Maps buttons on your pins and on wells, springs, abandoned mine land, and shaft and portal dots
 - Pipeline popups now say the federal data appears to date from about 2020 and can be well off
@@ -29,5 +39,5 @@ Newest first. Builds before 5.2 are not itemized here (the first mine overlay, G
 
 ## Known issues
 - The springs layer sometimes does not load (the USGS server is slow or unreachable at times)
-- Popups can close by themselves when the map reloads data (fix planned)
-- Depth estimates show "no usable depth" where the nearby seam readings sit above the ground
+- Depth is still not given where the nearby seam readings sit above the ground; the cause (hill dug away, nearby higher readings, or elevation mismatch) cannot be told apart yet
+- Wells are capped at 2,000 records per view, so very dense drilling areas can show only part of them until you zoom in

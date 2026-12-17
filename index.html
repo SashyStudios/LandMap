@@ -99,6 +99,10 @@
   @keyframes lb { 0% { left:-35%; } 100% { left:100%; } }
   #loadChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); }
   .plink { color:#0d47a1; font-weight:600; font-size:13px; }
+  #zoomChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); cursor:pointer; }
+  .abt h4 { margin:14px 0 4px; color:var(--accent); font-size:14px; }
+  .abt p { font-size:13px; margin:4px 0; }
+  .abt .sw { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; vertical-align:middle; }
   .note811 { font-size:12px; color:var(--mute); margin-top:10px; line-height:1.4; }
 </style>
 </head>
@@ -116,6 +120,7 @@
   <button class="chip" id="btnLayers">Layers</button>
   <div class="chip" id="status">Starting GPS...</div>
   <div class="chip" id="loadChip"></div>
+  <div class="chip" id="zoomChip"></div>
 </div>
 
 <div id="drawBar">
@@ -198,7 +203,49 @@
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <label class="chk"><input type="checkbox" id="lyKey"> Show map key</label>
-    <div class="btns"><button class="btn" id="lyClose">Close</button></div>
+    <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
+  </div>
+</div>
+
+<!-- About the map -->
+<div class="overlay" id="pAbout" style="display:none; align-items:flex-end;">
+  <div class="card abt" style="max-height:88vh">
+    <h2>About the map</h2>
+    <p>A quick guide to what you are looking at. Every layer here is approximate, so use it as a clue and not as proof.</p>
+
+    <h4>Dashed orange areas</h4>
+    <p>These are abandoned mine problem areas listed by the state. They mark hazards left from old coal mining that are too big to show as a single dot, such as dangerous highwalls. The outline is approximate. Tap one for details. Stay out and stay back.</p>
+
+    <h4>Mined-out area outlines</h4>
+    <p>These show where coal was dug out underground, taken from scanned old mine maps. The color is when the area was last worked:
+      <span class="sw" style="background:#8d6e63"></span>before 1930,
+      <span class="sw" style="background:#ff8f00"></span>1930 to 1949,
+      <span class="sw" style="background:#e53935"></span>1950 or later,
+      <span class="sw" style="background:#9e9e9e"></span>date not recorded. An outline does not make a spot exact, and no outline does not make it safe.</p>
+
+    <h4>Cyan dots and orange dots</h4>
+    <p><span class="sw" style="background:#00e5ff;border-radius:50%"></span>Cyan dots are official records of mine openings, such as shafts and tunnel entrances. Many are sealed or have collapsed. <span class="sw" style="background:#ff9100;border-radius:50%"></span>Orange dots are spots on the state's abandoned mine problem list, such as open shafts, mine fires, or water coming out of old workings.</p>
+
+    <h4>Purple and blue dots</h4>
+    <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing.</p>
+
+    <h4>Yellow pipelines</h4>
+    <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
+
+    <h4>Depth numbers</h4>
+    <p>A depth is the ground height at your spot minus an old seam reading from a nearby map. Those readings come from many different maps, so think shallow, medium, or deep and not exact feet. Sometimes the readings put a seam above today's ground. That can happen where a hill has been dug away, or where the readings come from higher ground nearby. The app then gives no depth.</p>
+
+    <h4>Why there is an Align tool</h4>
+    <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
+
+    <h4>When nothing shows up</h4>
+    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
+
+    <h4>Where the data comes from</h4>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Pennsylvania DCNR, USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+
+    <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
+    <div class="btns"><button class="btn" id="abClose">Close</button></div>
   </div>
 </div>
 
@@ -380,7 +427,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.7 (copy coordinates, pipeline note)";
+  var BUILD = "build 5.8 (popups stay open, zoom hints, About page)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -400,7 +447,9 @@
   var SEAM_SEARCH_M = 500;
   var SEAM_GOOD_M = 150;        // a reading this close counts as a decent estimate
   var MIN_MOVE_M = 8;
-  var MIN_ZOOM_POLY = 14;
+  var MIN_ZOOM_POLY = 14;       // mine areas and shafts load from here
+  var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
+  var ZOOM_PIPES = 10;          // pipelines are few, so they load from much farther out
   var NEAR_M = 61;              // about 200 ft caution zone around mapped workings
   var AVG_MS = 15000;           // GPS averaging time for new pins
   var GPS_WARN_FT = 30;         // warn when reported GPS error is worse than this
@@ -1504,14 +1553,23 @@
     }
     bar.style.display = "none"; clearTimeout(loadSlowT); loadSlowT = null; loadSlow = false;
     chip.style.display = "block";
-    if (failed.length) chip.textContent = "Did not load: " + failed.join(", ") + ". Tap to retry.";
+    if (failed.length) chip.textContent = "Did not load: " + failed.map(function (k) { return k + " (" + loadFailed[k] + ")"; }).join(", ") + ". Tap to retry.";
     else { chip.textContent = "Map data loaded"; loadHideT = setTimeout(function () { chip.style.display = "none"; }, 1500); }
+  }
+  // Short plain reason a request failed, so the notice says why
+  function reasonOf(e) {
+    var m = String((e && e.message) || "");
+    if (/timed out/i.test(m)) return "timed out";
+    if (/^HTTP 5/.test(m)) return "server error";
+    if (/^HTTP 4/.test(m)) return "request refused";
+    if (/failed to fetch|networkerror|load failed|network request/i.test(m)) return "no connection or blocked";
+    return "server error";
   }
   function track(name, p) {
     if (!loadNames().length && !loadSlowT) loadSlowT = setTimeout(function () { loadSlow = true; loadUpdate(); }, 20000);
     loadJobs[name] = (loadJobs[name] || 0) + 1; loadUpdate();
     return p.then(function (v) { loadJobs[name]--; delete loadFailed[name]; loadUpdate(); return v; },
-      function (e) { loadJobs[name]--; loadFailed[name] = 1; loadUpdate(); throw e; });
+      function (e) { loadJobs[name]--; loadFailed[name] = reasonOf(e); loadUpdate(); throw e; });
   }
   $("loadChip").onclick = function () {
     if (!Object.keys(loadFailed).length || loadNames().length) return;
@@ -1521,55 +1579,89 @@
   // ---------- Viewport data (mine polygons, official shafts) ----------
   var viewTimer = null;
   function scheduleView() { clearTimeout(viewTimer); viewTimer = setTimeout(loadView, 400); }
+  // A popup that is open should stay open. New data waits until it closes, unless you have moved away from it.
+  var openPop = null;
+  map.on("popupopen", function (e) { openPop = e.popup; });
+  map.on("popupclose", function (e) { if (openPop === e.popup) openPop = null; scheduleView(); });
+  function popupInView() {
+    if (!openPop) return false;
+    var ll = openPop.getLatLng();
+    return !!ll && map.getBounds().contains(ll);
+  }
+  function zoomHintText(z) {
+    if (z >= MIN_ZOOM_POLY) return "";
+    if (z < ZOOM_PIPES) return "Zoom in to load map data. Tap here to zoom in.";
+    var need = ["mine areas"];
+    if (z < ZOOM_PTS) {
+      if (amlOn) need.push("abandoned mine land");
+      if (wellsOn) need.push("wells");
+      if (springsOn) need.push("springs");
+    }
+    return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
+  }
+  function updateZoomHint() {
+    var t = zoomHintText(map.getZoom()), c = $("zoomChip");
+    if (t) { c.textContent = t; c.style.display = "block"; } else c.style.display = "none";
+  }
+  $("zoomChip").onclick = function () { map.setZoom(MIN_ZOOM_POLY); };
+  map.on("zoomend", updateZoomHint);
   function loadView() {
-    if (map.getZoom() < MIN_ZOOM_POLY) { viewTok++; polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = ""; return; }
+    var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
+    updateZoomHint();
+    if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); }
+    if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
+    if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
-    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
     var tok = ++viewTok, cleared = {};
     // Old dots stay on screen until the first new result for that layer arrives
     function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
-    // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
-    var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
-    var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
-    var env = [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)].join(",");
-    var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
-    track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
-      .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
-      .catch(function (e) { setStatus("Mine areas failed: " + e.message); });
+    if (mineOk) {
+      // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
+      var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
+      var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
+      var env = [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)].join(",");
+      var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
-    track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
-      .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
-      .catch(function () {});
-    track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
-      .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
-      .catch(function () {});
+      track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
+        .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
+        .catch(function (e) { setStatus("Mine areas failed: " + e.message); });
+
+      track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
+        .catch(function () {});
+      track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
+        .catch(function () {});
+    }
 
     // Other state layers use their own published positions, so the mine alignment is not applied to them
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
-    if (amlOn) {
+    if (amlOn && ptsOk) {
       track("abandoned mine land", getJSON(URL_AML_PTS, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" })))
-        .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAml(g); }).catch(function () { layerFail("Abandoned mine land points"); });
-      track("abandoned mine land", getJSON(URL_AML_POLY, Object.assign({}, plain, { outFields: "OBJECTID", maxAllowableOffset: 0.00001 })))
-        .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAmlAreas(g); }).catch(function () { layerFail("Abandoned mine land areas"); });
+        .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAml(g); }).catch(function (e) { layerFail("Abandoned mine land points", e); });
+      track("abandoned mine land", getJSON(URL_AML_POLY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAmlAreas(g); }).catch(function (e) { layerFail("Abandoned mine land areas", e); });
     }
-    if (wellsOn) {
+    if (wellsOn && ptsOk) {
       track("gas and oil wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
-        .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function () { layerFail("Gas and oil wells"); });
+        .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function (e) { layerFail("Gas and oil wells", e); });
     }
-    if (springsOn) {
+    if (springsOn && ptsOk) {
       track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
-        .then(function (g) { if (tok !== viewTok) return; fresh(springsLayer); addSprings(g); }).catch(function () { layerFail("Springs"); });
+        .then(function (g) { if (tok !== viewTok) return; fresh(springsLayer); addSprings(g); }).catch(function (e) { layerFail("Springs", e); });
     }
     if (pipesOn) {
-      track("gas pipelines", getJSON(URL_PIPES, Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: 0.00005 })))
-        .then(function (g) { if (tok !== viewTok) return; fresh(pipesLayer); addPipes(g); }).catch(function () { layerFail("Gas pipelines"); });
+      track("gas pipelines", getJSON(URL_PIPES, Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: z >= 13 ? 0.00005 : 0.0002 })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(pipesLayer); addPipes(g); }).catch(function (e) { layerFail("Gas pipelines", e); });
     }
   }
   var failedLayers = {};
-  function layerFail(name) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load. The state service may be down or blocking this page."); }
+  function layerFail(name, e) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load: " + reasonOf(e) + ". Tap the message at the top to retry."); }
   function tooMany(g, name) {
     if (g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))) toast(name + ": too many here to show them all. Zoom in to see everything.");
   }
@@ -1584,9 +1676,9 @@
     if (!best || bd > 1609) return "";
     return "<br><i>Your nearest " + (cats ? (CATS[best.cat] || CATS.other).label.toLowerCase() + " " : "") + "pin: " + esc(best.title) + ", " + fmtDist(bd) + " " + compassWord(bearing(ll.lat, ll.lng, best.lat, best.lon)) + " of this dot</i>";
   }
-  function plainDot(ll, fill, stroke, radius, rows, title, cats) {
+  function plainDot(ll, fill, stroke, radius, rows, title, cats, about) {
     var m = L.circleMarker(ll, { radius: radius, color: stroke, weight: 1, fillColor: fill, fillOpacity: 0.95, bubblingMouseEvents: false });
-    m.bindPopup(function () { var ll0 = m.getLatLng(); return "<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + nearestPinLine(ll0, cats) + coordLinks(ll0.lat, ll0.lng); });
+    m.bindPopup(function () { var ll0 = m.getLatLng(); return "<b>" + esc(title) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + (about ? "<br><i>" + esc(about) + "</i>" : "") + nearestPinLine(ll0, cats) + coordLinks(ll0.lat, ll0.lng); });
     m.on("click", function (e) {
       if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
       if (inspectMode) { m.closePopup(); probeAt(e.latlng); }
@@ -1603,11 +1695,31 @@
       if (p.SF_PROBL_1) rows.push("Problem: " + p.SF_PROBL_1);
       if (p.SF_STATUS) rows.push("Status: " + p.SF_STATUS);
       if (p.SF_PRIOR_1) rows.push("Priority: " + p.SF_PRIOR_1);
-      plainDot([c[1], c[0]], "#ff9100", "#4a2500", 5, rows, p.SF_NAME || "Abandoned mine land", ["mine", "pit"]).addTo(amlLayer);
+      plainDot([c[1], c[0]], "#ff9100", "#4a2500", 5, rows, p.SF_NAME || "Abandoned mine land", ["mine", "pit"], "A spot on the state's list of abandoned mine problems, left from old mining. Stay out and stay back.").addTo(amlLayer);
     });
   }
+  var AML_AREA_TEXT = "Dashed orange areas like this are abandoned mine problem areas listed by the state. They are left over from old coal mining. Typical problems include dangerous highwalls, ground that can sink, open shafts, and mine fires. The outline is approximate. Stay out and stay back.";
+  function pickCI(p, name) { for (var k in p) if (k.toLowerCase() === name) return p[k]; return null; }
+  function amlAreaHtml(p, ll) {
+    var rows = [], t = pickCI(p, "sf_type"), pr = pickCI(p, "sf_probl_1"), st = pickCI(p, "sf_status"), pri = pickCI(p, "sf_prior_1"), nm = pickCI(p, "sf_name");
+    if (t) rows.push("Type: " + t);
+    if (pr) rows.push("Problem: " + pr);
+    if (st) rows.push("Status: " + st);
+    if (pri) rows.push("Priority: " + pri);
+    return "<b>" + esc(nm || "Abandoned mine problem area") + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + "<br><i>" + esc(AML_AREA_TEXT) + "</i>" + coordLinks(ll.lat, ll.lng);
+  }
   function addAmlAreas(g) {
-    L.geoJSON(g, { interactive: false, style: function () { return { color: "#ff9100", weight: 2, dashArray: "5 4", fillColor: "#ff9100", fillOpacity: 0.07 }; } }).addTo(amlLayer);
+    var layer = L.geoJSON(g, {
+      style: function () { return { color: "#ff9100", weight: 2, dashArray: "5 4", fillColor: "#ff9100", fillOpacity: 0.07 }; },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          // While placing pins, drawing, or inspecting, taps belong to the map and reach it too
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(amlAreaHtml(f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(amlLayer);
+    layer.bringToBack();   // keeps dots above the area so they stay tappable
   }
   // Well popups list whatever the state record holds, so they work even if field names differ by layer
   var SKIP_ATTR = { OBJECTID: 1, FID: 1, GLOBALID: 1, SHAPE: 1 };
@@ -1645,7 +1757,7 @@
     (g.features || []).forEach(function (f) {
       if (!f.geometry || f.geometry.type !== "Point") return;
       var c = f.geometry.coordinates, p = f.properties || {};
-      plainDot([c[1], c[0]], fill, stroke, 4, wellRows(p), wellTitle(p, fallback)).addTo(layer);
+      plainDot([c[1], c[0]], fill, stroke, 4, wellRows(p), wellTitle(p, fallback), null, "A gas or oil well record from the state inventory. It may be active or plugged (sealed). Locations are approximate.").addTo(layer);
     });
   }
   function addSprings(g) {
@@ -1654,7 +1766,7 @@
       if (!f.geometry || f.geometry.type !== "Point") return;
       var c = f.geometry.coordinates, p = f.properties || {}, rows = ["Source: USGS topographic map record"];
       if (p.FDATE != null && p.FDATE !== "") rows.push("Record updated: " + attrText("FDATE", p.FDATE));
-      plainDot([c[1], c[0]], "#2979ff", "#0d2a66", 5, rows, p.GNIS_NAME || "Spring or seep (unnamed)", ["water"]).addTo(springsLayer);
+      plainDot([c[1], c[0]], "#2979ff", "#0d2a66", 5, rows, p.GNIS_NAME || "Spring or seep (unnamed)", ["water"], "A spring or seep taken from USGS topographic maps. It may be dry, have moved, or be hard to find.").addTo(springsLayer);
     });
   }
   // Natural gas transmission lines from the federal energy data. Approximate routes only, so the popup says so.
@@ -1692,7 +1804,7 @@
       var q = fwd(c[1], c[0]);
       var label = titleFn(p) + (lineFn(p)[0] ? " (" + lineFn(p)[0] + ")" : "");
       var m = L.circleMarker([q[0], q[1]], { radius: 4, color: "#003c43", weight: 1, fillColor: "#00e5ff", fillOpacity: 0.95, bubblingMouseEvents: false, _raw: [c[1], c[0]], _label: label });
-      m.bindPopup("<b>" + esc(titleFn(p)) + "</b><br>" + lineFn(p).filter(Boolean).map(esc).join("<br>") + coordLinks(c[1], c[0]));
+      m.bindPopup("<b>" + esc(titleFn(p)) + "</b><br>" + lineFn(p).filter(Boolean).map(esc).join("<br>") + "<br><i>An official record of a mine opening, such as a shaft or tunnel entrance. Many are sealed or have collapsed. Never enter.</i>" + coordLinks(c[1], c[0]));
       m.on("click", function (e) {
         if (aPicking) { m.closePopup(); addPair(aPicking, c[1], c[0], label); aPicking = null; show("pAlign", true); return; }
         if (drawing) { m.closePopup(); addVertex(e.latlng); return; }
@@ -1757,12 +1869,12 @@
   // Depth range for one seam from its three nearest readings. Readings that put the seam above ground are ignored.
   function estimateSeam(reads, key, groundFt) {
     var rs = reads.filter(function (r) { return r.key === key; }).slice(0, 3);
-    var ok = [], bad = 0;
+    var ok = [], bad = 0, above = [];
     rs.forEach(function (r) {
       var dp = groundFt - r.elev;
-      if (dp >= 0 && dp <= 3000) { r.depth = dp; ok.push(r); } else bad++;
+      if (dp >= 0 && dp <= 3000) { r.depth = dp; ok.push(r); } else { bad++; if (dp < 0) above.push(-dp); }
     });
-    if (!ok.length) return { none: true, total: rs.length, bad: bad };
+    if (!ok.length) return { none: true, total: rs.length, bad: bad, aboveN: above.length, aboveMin: above.length ? Math.min.apply(null, above) : 0, aboveMax: above.length ? Math.max.apply(null, above) : 0 };
     var ds = ok.map(function (r) { return r.depth; }).sort(function (a, b) { return a - b; });
     var lo = ds[0], hi = ds[ds.length - 1];
     var mid = ds.length % 2 ? ds[(ds.length - 1) / 2] : (ds[ds.length / 2 - 1] + ds[ds.length / 2]) / 2;
@@ -1798,7 +1910,7 @@
     if (rows.length) {
       var shallow = rows.filter(function (r) { return r.est && r.est.mid != null; })[0];
       var msg = rows.length + " mined seam" + (rows.length > 1 ? "s" : "") + " recorded under this spot";
-      var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : "Depth could not be estimated from the data nearby.";
+      var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : (rows.some(function (r) { return r.est && r.est.none && r.est.aboveN && r.est.aboveN === r.est.total; }) ? "No depth can be given. The nearest seam readings sit above today's ground level, which can happen where a hill has been dug away (see the list below)." : "Depth could not be estimated from the data nearby.");
       setVerdict("mined", msg, sub, shallow ? "Mined below you, roughly " + rangeText(shallow.est).replace("~", "") + " down" : msg);
     } else if (near.length) {
       var seen2 = {}, names = [];
@@ -1819,10 +1931,20 @@
       if (!haveGround) note = "No surface elevation. ";
       else if (e && e.none) {
         depthTxt = "no usable depth";
-        note = e.total ? "The nearby readings put this seam above the ground, so I ignored them (see Data check). " : "No elevation reading for this seam within " + SEAM_SEARCH_M + " m. ";
+        if (e.total && e.aboveN === e.total) {
+          var lo0 = Math.round(e.aboveMin), hi0 = Math.round(e.aboveMax), gap = (hi0 - lo0 < 10) ? "about " + hi0 + " ft" : lo0 + " to " + hi0 + " ft";
+          if (e.aboveMax <= 15) {
+            depthTxt = "near ground level";
+            note = "The recorded seam elevation is only " + gap + " above the ground surface here. The elevation sources can disagree by about that much, so no depth can be given. ";
+          } else {
+            depthTxt = "above ground";
+            note = "The nearby readings put this seam " + gap + " above today's ground level. The hill above it may have been dug away by stripping or other work, or the readings may come from higher ground nearby. No depth can be given (see Data check). ";
+          }
+        } else if (e.total) note = "The nearby readings gave no believable depth (they are above the ground or far too deep), so I ignored them (see Data check). ";
+        else note = "No elevation reading for this seam within " + SEAM_SEARCH_M + " m. ";
       } else if (e) {
         depthTxt = rangeText(e);
-        note = "From " + e.n + " reading" + (e.n > 1 ? "s" : "") + ", nearest " + Math.round(e.near) + " m away: " + e.conf + ". " + (e.bad ? e.bad + " other reading" + (e.bad > 1 ? "s" : "") + " ignored because they put the seam above ground. " : "");
+        note = "From " + e.n + " reading" + (e.n > 1 ? "s" : "") + ", nearest " + Math.round(e.near) + " m away: " + e.conf + ". " + (e.bad ? e.bad + " other reading" + (e.bad > 1 ? "s" : "") + " ignored because they were above the ground or far too deep. " : "");
       }
       var rec = r.rec;
       r.color = SEAM_COLORS[i % SEAM_COLORS.length];
@@ -1858,7 +1980,7 @@
     if (!reads.length) dc += '<div class="row"><small>No seam elevation readings within ' + SEAM_SEARCH_M + ' m.</small></div>';
     reads.slice(0, 24).forEach(function (r) {
       var dp = haveGround ? groundFt - r.elev : null;
-      var dTxt = dp == null ? "n/a" : (dp < 0 ? "above ground" : "~" + Math.round(dp) + " ft");
+      var dTxt = dp == null ? "n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft");
       dc += '<div class="row"><span class="d">' + esc(dTxt) + '</span><b>' + esc(r.name) + '</b><small>Recorded elevation ' + Math.round(r.elev) + ' ft, ' + Math.round(r.d) + ' m away to the ' + compassWord(r.brg) + ' (' + esc(r.src) + ')</small></div>';
     });
     dc += '<small style="color:var(--mute)">Depth here is ground elevation minus the recorded seam elevation. The state notes that these elevations come from many old maps that use different reference levels.</small></details>';
@@ -2008,6 +2130,8 @@
     if (pipesOn) { pipesLayer.addTo(map); reloadData(); } else { map.removeLayer(pipesLayer); pipesLayer.clearLayers(); }
   };
   $("lyClose").onclick = function () { show("pLayers", false); };
+  $("lyAbout").onclick = function () { show("pLayers", false); show("pAbout", true); };
+  $("abClose").onclick = function () { show("pAbout", false); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
   $("lyFill").onchange = function () { fillLevel = parseInt(this.value, 10) || 0; lsSet("ms_fill", String(fillLevel)); restyle(); };
   $("lyKey").onchange = function () { keyOn = this.checked; lsSet("ms_key", keyOn ? "1" : "0"); $("legend").style.display = keyOn ? "block" : "none"; };
