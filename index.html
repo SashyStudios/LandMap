@@ -438,7 +438,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.5 (open-at-spot links, share this pin as text)";
+  var BUILD = "build 5.8.6 (safer pin receiving, neutral start)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -454,7 +454,7 @@
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
-  var SWOYERSVILLE = [41.2987, -75.8791];
+  var PA_CENTER = [40.95, -77.75];   // neutral opening view: all of Pennsylvania, until GPS finds you
   var SEAM_SEARCH_M = 500;
   var SEAM_GOOD_M = 150;        // a reading this close counts as a decent estimate
   var MIN_MOVE_M = 8;
@@ -626,7 +626,7 @@
   function isNum(x) { return typeof x === "number" && isFinite(x); }
 
   // ---------- Map and base layers ----------
-  var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: MAX_ZOOM }).setView(SWOYERSVILLE, 16);
+  var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: MAX_ZOOM }).setView(PA_CENTER, 6);
   L.control.zoom({ position: "bottomright" }).addTo(map);
   L.control.scale({ position: "bottomleft", metric: false, imperial: true, maxWidth: 120 }).addTo(map);
   // Locate button, stacked above the zoom buttons
@@ -818,6 +818,14 @@
       rq.onerror = function () { rej(rq.error); };
     });
   }
+  function errName(e) { return String(e ? (e.name && e.name !== "Error" ? e.name : (e.message || e.name)) : "") .slice(0, 40) || "error"; }
+  // Wait for pin storage to open instead of refusing the first tap
+  function whenDb(ms) {
+    return new Promise(function (res, rej) {
+      var t0 = Date.now();
+      (function chk() { if (db) return res(); if (Date.now() - t0 > ms) return rej(new Error("StorageNotReady")); setTimeout(chk, 100); })();
+    });
+  }
   function dbAll() {
     return new Promise(function (res, rej) {
       var rq = db.transaction("pins", "readonly").objectStore("pins").getAll();
@@ -830,6 +838,7 @@
       var tx = db.transaction("pins", "readwrite"); tx.objectStore("pins").put(p);
       tx.oncomplete = function () { res(); };
       tx.onerror = function () { rej(tx.error); };
+      tx.onabort = function () { rej(tx.error || new Error("StorageAborted")); };
     });
   }
   function dbDel(id) {
@@ -837,6 +846,7 @@
       var tx = db.transaction("pins", "readwrite"); tx.objectStore("pins").delete(id);
       tx.oncomplete = function () { res(); };
       tx.onerror = function () { rej(tx.error); };
+      tx.onabort = function () { rej(tx.error || new Error("StorageAborted")); };
     });
   }
 
@@ -1465,10 +1475,13 @@
     return Promise.all(jobs).then(function () { return { add: add, upd: upd, same: same }; });
   }
   function afterMerge(r) {
-    setT(); redrawPins(); drawAlignZones(); renderPinList();
-    if (pairs.length) refreshOverlay();
+    var bad = 0;
+    [setT, redrawPins, drawAlignZones, renderPinList, function () { if (pairs.length) refreshOverlay(); }].forEach(function (f) {
+      try { f(); } catch (e) { bad++; try { console.error(e); } catch (x) {} }
+    });
     var t = "Added " + r.add + ", updated " + r.upd;
     if (r.same) t += ", " + r.same + " already up to date";
+    if (bad) t += ". Saved, but the screen did not refresh. Reload the page.";
     toast(t);
   }
 
@@ -1481,7 +1494,7 @@
         if (!Array.isArray(list)) throw new Error("bad file");
         var clean = cleanList(list);
         if (!clean.length) { toast("No usable pins in that file"); return; }
-        mergeIn(clean, Array.isArray(j) ? "" : String(j.by || "").slice(0, 40)).then(afterMerge).catch(function () { toast("Could not save the restored pins"); });
+        mergeIn(clean, Array.isArray(j) ? "" : String(j.by || "").slice(0, 40)).then(afterMerge).catch(function (e) { toast("Could not save the restored pins (" + errName(e) + ")"); });
       } catch (e) { toast("That file is not a MineSeeker backup"); }
     };
     rd.readAsText(f); this.value = "";
@@ -1615,7 +1628,10 @@
   };
 
   // Receiving pins from a link
-  var pendingShare = null;
+  var pendingShare = null, SS_KEY = "ms_pending";
+  function ssSave() {
+    try { if (pendingShare) sessionStorage.setItem(SS_KEY, JSON.stringify(pendingShare)); else sessionStorage.removeItem(SS_KEY); } catch (e) {}
+  }
   function showShareIn() {
     if (!pendingShare) return;
     var list = pendingShare.list, c = {};
@@ -1625,6 +1641,7 @@
     $("iWarn").style.display = (c.mine || c.pit) ? "block" : "none";
     show("pShareIn", true);
   }
+  var gpsDenied = false;
   var goHold = false;   // a shared spot is showing, so the first GPS fix must not pull the map away from it
   function handleHash() {
     var h = location.hash || "";
@@ -1649,15 +1666,21 @@
       var list = cleanList(j.p.map(unpackPin));
       if (!list.length) throw new Error("empty");
       pendingShare = { list: list, by: String(j.n || "").slice(0, 40) };
+      ssSave();
       if ($("modal").style.display === "none") showShareIn();
     }).catch(function () { toast("That link could not be read"); });
   }
-  $("iCancel").onclick = function () { pendingShare = null; show("pShareIn", false); };
+  $("iCancel").onclick = function () { pendingShare = null; ssSave(); show("pShareIn", false); };
   $("iAdd").onclick = function () {
     if (!pendingShare) return;
-    if (!db) { toast("Pin storage is not ready yet. Try again in a moment."); return; }
-    var ps = pendingShare; pendingShare = null; show("pShareIn", false);
-    mergeIn(ps.list, ps.by).then(afterMerge).catch(function () { toast("Could not save the received pins"); });
+    var ps = pendingShare, btn = $("iAdd"); btn.disabled = true;
+    whenDb(8000).then(function () { return mergeIn(ps.list, ps.by); }).then(function (r) {
+      pendingShare = null; ssSave(); btn.disabled = false; show("pShareIn", false);
+      afterMerge(r);
+    }).catch(function (e) {
+      btn.disabled = false;   // keep the popup open so they can try again
+      toast("Could not save the received pins (" + errName(e) + "). Tap Add to my map to try again.");
+    });
   };
 
   // ---------- Loading indicator ----------
@@ -1720,10 +1743,12 @@
     return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
   }
   function updateZoomHint() {
-    var t = zoomHintText(map.getZoom()), c = $("zoomChip");
+    var z = map.getZoom(), t = zoomHintText(z), c = $("zoomChip");
+    // On the neutral statewide opening view, say what is going on instead of offering to zoom into a random spot
+    if (t && !myPos && !goHold && !lastQ && z < 9) t = gpsDenied ? "Location is off. Zoom in on the map, or allow location to jump to you." : "Finding your location. You can also zoom in on the map.";
     if (t) { c.textContent = t; c.style.display = "block"; } else c.style.display = "none";
   }
-  $("zoomChip").onclick = function () { map.setZoom(MIN_ZOOM_POLY); };
+  $("zoomChip").onclick = function () { if (!myPos && !goHold && !lastQ && map.getZoom() < 9) return; map.setZoom(MIN_ZOOM_POLY); };
   map.on("zoomend", updateZoomHint);
   function loadView() {
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
@@ -2170,7 +2195,7 @@
     setStatus("GPS: " + (e.code === 1 ? "permission denied" : (myPos ? "signal lost, showing your last position" : "no fix")));
     // A timeout after you already had a fix should not wipe the panel
     if (e.code === 1 || !myPos) setVerdict("wait", "No GPS fix", "Allow location access, or tap Inspect and tap the map to check any spot.");
-    if (!lastQ) inspect(SWOYERSVILLE[0], SWOYERSVILLE[1], "spot");
+    gpsDenied = (e.code === 1); updateZoomHint();
   }
   if (navigator.geolocation) navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   else onErr({ code: 0 });
@@ -2347,7 +2372,17 @@
   // ---------- Start ----------
   initForm();
   syncSheet();
+  var hadShareLink = (location.hash || "").indexOf("#share=") === 0;
   handleHash();
+  if (!hadShareLink && !pendingShare) {
+    try {
+      var rawPending = sessionStorage.getItem(SS_KEY);
+      if (rawPending) {
+        var po = JSON.parse(rawPending), pl = cleanList(po.list);
+        if (pl.length) { pendingShare = { list: pl, by: String(po.by || "").slice(0, 40) }; if ($("modal").style.display === "none") showShareIn(); }
+      }
+    } catch (e) {}
+  }
   window.addEventListener("hashchange", handleHash);
   dbOpen().then(function (d) { db = d; return dbAll(); }).then(function (all) {
     pins = all; redrawPins(); setT(); refreshOverlay();

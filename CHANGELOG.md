@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.6 (2026-12-18)
+- The map now opens on a neutral view of all of Pennsylvania instead of a fixed town, then flies to the person's location once GPS finds them. If GPS is off or denied, the bottom panel no longer runs a report for a fixed spot, and a note explains what to do
+- Receiving pins is safer. Add to my map now waits for pin storage to open instead of refusing, keeps the popup open and the incoming pins held if saving fails, and shows the real error name. An incoming share now survives a page reload (for example when the location permission changes)
+- A problem redrawing the map after a save can no longer show up as a save failure. If the save worked, you get "Added" and a note to reload if the screen did not refresh
+- Saving or deleting a pin now reports a storage abort (for example full storage) instead of hanging
+
 ## Build 5.8.5 (2026-12-17)
 - New open-at-this-spot links (a web address ending in #go= and the coordinates). Tapping one opens MineSeeker, flies to that spot, drops an Inspect pin and shows what is under it. It does not save anything to the receiver's pins
 - Copy coordinates (in a pin's detail view and in map popups) now copies the numbers plus an open-at-this-spot link
