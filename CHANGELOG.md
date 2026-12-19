@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.9 (2026-12-19)
+- New layer: water wells from the state groundwater database (green dots, on in the Layers panel). Tapping one shows type, use, well depth, depth to bedrock, reported yield, town and county, how the spot was located and how reliable the record is. Street addresses are left out on purpose because these are private homes.
+- About the map and the key explain the green dots and note that public water supplies are not included.
+- Mine subsidence risk layers were NOT added: both state layers are marked "Not for commercial use or resale". Held until the terms are cleared.
+
 ## Build 5.8.16 (2026-12-19)
 - The ground test now stops waiting after 25 seconds and reports what it has, or says it could not look up ground heights, so it can no longer stay on "still checking" forever.
 - The Copy this report button now rebuilds the report at the moment you tap it, so it always includes the newest ground test result.

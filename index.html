@@ -216,6 +216,7 @@
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
+    <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -240,8 +241,8 @@
     <h4>Cyan dots and orange dots</h4>
     <p><span class="sw" style="background:#00e5ff;border-radius:50%"></span>Cyan dots are official records of mine openings, such as shafts and tunnel entrances. Many are sealed or have collapsed. <span class="sw" style="background:#ff9100;border-radius:50%"></span>Orange dots are spots on the state's abandoned mine problem list, such as open shafts, mine fires, or water coming out of old workings.</p>
 
-    <h4>Purple and blue dots</h4>
-    <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing.</p>
+    <h4>Purple, blue and green dots</h4>
+    <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
 
     <h4>Yellow pipelines</h4>
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
@@ -253,10 +254,10 @@
     <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
 
     <h4>When nothing shows up</h4>
-    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
+    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Pennsylvania DCNR, USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Pennsylvania DCNR (water wells), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -443,7 +444,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.16 (ground test time limit, copy rebuilds)";
+  var BUILD = "build 5.9 (water wells layer)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -455,6 +456,7 @@
   var URL_AML_PTS  = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/0/query";
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
+  var URL_WATER    = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWellsLocated/MapServer/0/query";
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
@@ -638,6 +640,7 @@
   var amlOn = lsGet("ms_aml", "1") !== "0";
   var wellsOn = lsGet("ms_wells", "1") !== "0";
   var springsOn = lsGet("ms_springs", "1") !== "0";
+  var waterOn = lsGet("ms_water", "1") !== "0";
   var pipesOn = lsGet("ms_pipes", "1") !== "0";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
@@ -718,10 +721,12 @@
   var amlLayer = L.layerGroup();
   var wellsLayer = L.layerGroup();
   var springsLayer = L.layerGroup();
+  var waterLayer = L.layerGroup();
   var pipesLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
   if (wellsOn) wellsLayer.addTo(map);
   if (springsOn) springsLayer.addTo(map);
+  if (waterOn) waterLayer.addTo(map);
   if (pipesOn) pipesLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
@@ -1834,6 +1839,7 @@
       if (amlOn) need.push("abandoned mine land");
       if (wellsOn) need.push("wells");
       if (springsOn) need.push("springs");
+      if (waterOn) need.push("water wells");
     }
     return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
   }
@@ -1849,7 +1855,7 @@
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
-    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); }
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
@@ -1890,6 +1896,10 @@
     if (wellsOn && ptsOk) {
       track("gas and oil wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function (e) { layerFail("Gas and oil wells", e); });
+    }
+    if (waterOn && ptsOk) {
+      track("water wells", getJSON(URL_WATER, Object.assign({}, plain, { outFields: WATER_FIELDS })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(waterLayer); addWater(g); }).catch(function (e) { layerFail("Water wells", e); });
     }
     if (springsOn && ptsOk) {
       track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
@@ -2013,6 +2023,34 @@
       plainDot([c[1], c[0]], fill, stroke, 4, wellRows(p), wellTitle(p, fallback), null, "A gas or oil well record from the state inventory. It may be active or plugged (sealed). Locations are approximate.").addTo(layer);
     });
   }
+  // Water wells from the state groundwater database. The street address field is left out on purpose: these are private homes.
+  var WATER_FIELDS = "County,Municipality,TypeOfSite,WellUses,SiteUses,WellDepth,BedrockDepthFT,BedrockReached,Discharge,CoordinateCollectionMethod,DataReliability";
+  function waterRows(p) {
+    var rows = [], n;
+    function txt(v) { return v == null || typeof v === "object" ? "" : String(v).replace(/\s+/g, " ").trim(); }
+    function cut(t, k) { return t.length > k ? t.slice(0, k - 1).replace(/[ ,;]+$/, "") + "..." : t; }
+    var use = txt(p.WellUses) || txt(p.SiteUses);
+    if (txt(p.TypeOfSite)) rows.push("Type: " + txt(p.TypeOfSite));
+    if (use) rows.push("Use: " + cut(use, 90));
+    n = parseFloat(p.WellDepth); if (isFinite(n) && n > 0) rows.push("Well depth: " + Math.round(n) + " ft");
+    n = parseFloat(p.BedrockDepthFT);
+    if (isFinite(n) && n > 0) rows.push("Depth to bedrock: " + Math.round(n) + " ft");
+    else if (/^no/i.test(txt(p.BedrockReached))) rows.push("Bedrock was not reached");
+    n = parseFloat(p.Discharge); if (isFinite(n) && n > 0) rows.push("Reported yield: " + (n < 10 ? n.toFixed(1) : Math.round(n)) + " gallons per minute");
+    var where = [txt(p.Municipality), txt(p.County) ? txt(p.County) + " County" : ""].filter(Boolean).join(", ");
+    if (where) rows.push("Place: " + where);
+    if (txt(p.CoordinateCollectionMethod)) rows.push("Location found by: " + cut(txt(p.CoordinateCollectionMethod), 40));
+    if (txt(p.DataReliability)) rows.push("Record reliability: " + cut(txt(p.DataReliability), 70));
+    return rows;
+  }
+  function addWater(g) {
+    tooMany(g, "Water wells");
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      plainDot([c[1], c[0]], "#69f0ae", "#0b3d24", 4, waterRows(p), "Water well record", ["water"], "A water well from the state groundwater database. The spot is approximate and the record may be old. Public water supplies are not included.").addTo(waterLayer);
+    });
+  }
   function addSprings(g) {
     tooMany(g, "Springs");
     (g.features || []).forEach(function (f) {
@@ -2072,7 +2110,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
@@ -2548,7 +2586,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyPipes").checked = pipesOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -2563,6 +2601,10 @@
   $("lySprings").onchange = function () {
     springsOn = this.checked; lsSet("ms_springs", springsOn ? "1" : "0");
     if (springsOn) { springsLayer.addTo(map); reloadData(); } else { map.removeLayer(springsLayer); springsLayer.clearLayers(); }
+  };
+  $("lyWater").onchange = function () {
+    waterOn = this.checked; lsSet("ms_water", waterOn ? "1" : "0");
+    if (waterOn) { waterLayer.addTo(map); reloadData(); } else { map.removeLayer(waterLayer); waterLayer.clearLayers(); }
   };
   $("lyPipes").onchange = function () {
     pipesOn = this.checked; lsSet("ms_pipes", pipesOn ? "1" : "0");
