@@ -19,7 +19,8 @@ The app started as a Pennsylvania mine map overlay on a phone's GPS. It is growi
 3. **One new layer per build, tested on real land,** so a failure points to one cause.
 4. **The owner's own record is the heart of it:** pins, photos, and notes, kept with dates, with a backup that can be passed on.
 5. **Screening information, not engineering.** The app says so on the first screen and keeps saying so. It never replaces a survey, a geotechnical report, a mine records search, or a call to 811.
-6. **Do not rebuild what existing free tools already do well.** Link to them instead. The app's value is the combination: underground records, water, pipelines, and the owner's own notes, on a phone, on the property.
+6. **Teach as well as show.** Every layer and popup explains what it is and what it cannot tell you, so a new user learns the land and not just the colors.
+7. **Do not rebuild what existing free tools already do well.** Link to them instead. The app's value is the combination: underground records, water, pipelines, and the owner's own notes, on a phone, on the property.
 
 ## Order of work
 
@@ -38,6 +39,7 @@ The app started as a Pennsylvania mine map overlay on a phone's GPS. It is growi
 - Depth to bedrock in the popup if the state model can be queried
 
 ### After that
+- A short first-run walk-through for new users (a few screens: what is under you, how to drop a pin, what the colors mean, where the Key and About are), skippable and replayable from About. It teaches people what the app can tell them about their land before they see a busy map
 - Soils, including building, septic, and excavation ratings from the USDA soil survey (service to be checked)
 - Property lines, if county parcel data turns out to be simple
 - A one-page summary for a tapped spot or drawn area: mines and depth, bedrock, soils, slope, nearby wells and pipelines, abandoned mine land, with each source's date and limits, shareable as a screenshot or PDF
