@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.14 (2026-12-19)
+- The ground test now checks up to 9 readings (was 15), three lookups at a time (was all at once), so the USGS elevation service is not flooded.
+- A failed or empty USGS elevation answer is tried once more after about a second, for both the surface elevation at your pin and the ground test. This is meant to stop "Surface elevation: unavailable" from appearing after a brief hiccup.
+
 ## Build 5.8.13 (2026-12-19)
 - New test in Data check and the copied report: for a few readings from each source map (up to 15), the app looks up the real ground height at the reading's own mapped spot. If the seam is below the ground there, the zero point is probably fine and the old map is placed off from your spot. If it is still above the ground there, that map probably counts from a different zero point. The result assumes each reading is placed correctly on its own map, and says "mixed" when it cannot tell.
 

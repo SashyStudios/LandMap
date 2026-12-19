@@ -439,7 +439,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.13 (tests the ground at each reading's own spot)";
+  var BUILD = "build 5.8.14 (gentler elevation lookups, with a retry)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -460,6 +460,7 @@
 
   var PA_CENTER = [40.95, -77.75];   // neutral opening view: all of Pennsylvania, until GPS finds you
   var SEAM_SEARCH_M = 500;
+  var ELEV_RETRY_MS = 1200;   // wait before trying a failed USGS elevation lookup once more
   var SEAM_GOOD_M = 150;        // a reading this close counts as a decent estimate
   var MIN_MOVE_M = 8;
   var MIN_ZOOM_POLY = 14;       // mine areas and shafts load from here
@@ -2092,7 +2093,7 @@
 
     var pMoa = getJSON(URL_MOA, Object.assign({}, pt, { spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE,OPERATION_STATUS", returnGeometry: "false" }));
     var pNear = getJSON(URL_MOA, Object.assign({}, pt, { distance: NEAR_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM", returnGeometry: "false" })).catch(function () { return { features: [] }; });
-    var pElev = getJSON(URL_EPQS, { x: lon, y: lat, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) { return parseFloat(j.value); });
+    var pElev = getElev(lat, lon);
     var pSeam = getJSON(URL_SEAMELV, Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,COAL_ELEVATION,MAP_SOURCE", returnGeometry: "true" })).catch(function () { return { features: [], failed: true }; });
     var pPort = getJSON(URL_PORTALS, Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,ELEVATION,MINE_FEATURE,MINE_NAME", returnGeometry: "true" })).catch(function () { return { features: [] }; });
     var pShaft = getJSON(URL_SHAFTS, Object.assign({}, pt, { distance: 150, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "OPERATION,ENTRYTYPE,COAL_SEAM", returnGeometry: "true" })).catch(function () { return { features: [] }; });
@@ -2136,20 +2137,33 @@
       (m.gap == null ? "" : ", typical " + (m.gap < 0 ? Math.round(-m.gap) + " ft below ground" : Math.round(m.gap) + " ft above ground")) + ", seams: " + m.seams.join(", ");
   }
   // Looks up the real ground height at each reading's own mapped spot (a few per map), to tell a map placed in the wrong spot from a map with a different zero point
+  // USGS ground height in feet. A failed or empty answer is tried once more after a short wait.
+  function getElev(la, lo) {
+    function once() {
+      return getJSON(URL_EPQS, { x: lo, y: la, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
+        var v = parseFloat(j.value); if (!isFinite(v)) throw new Error("no elevation"); return v;
+      });
+    }
+    return once().catch(function () { return new Promise(function (res) { setTimeout(res, ELEV_RETRY_MS); }).then(once); });
+  }
   function median(a) { var e = a.slice().sort(function (x, y) { return x - y; }), n = e.length; return n % 2 ? e[(n - 1) / 2] : (e[n / 2 - 1] + e[n / 2]) / 2; }
   function pickSample(reads) {
     var per = {}, out = [];
-    for (var i = 0; i < reads.length && out.length < 15; i++) { var r = reads[i]; per[r.map] = (per[r.map] || 0) + 1; if (per[r.map] <= 3) out.push(r); }
+    for (var i = 0; i < reads.length && out.length < 9; i++) { var r = reads[i]; per[r.map] = (per[r.map] || 0) + 1; if (per[r.map] <= 3) out.push(r); }
     return out;
   }
   function runOwnGround(reads) {
-    var sample = pickSample(reads);
-    return Promise.all(sample.map(function (r) {
+    var sample = pickSample(reads), at = 0;
+    function one(r) {
       var q = fwd(r.y, r.x);
-      return getJSON(URL_EPQS, { x: q[1], y: q[0], units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
-        var v = parseFloat(j.value); if (isFinite(v)) { r.gAt = v; r.dAt = v - r.elev; }
-      }).catch(function () {});
-    })).then(function () {
+      return getElev(q[0], q[1]).then(function (v) { r.gAt = v; r.dAt = v - r.elev; }).catch(function () {});
+    }
+    function next() {   // three lookups at a time, so the USGS service is not flooded
+      if (at >= sample.length) return Promise.resolve();
+      var batch = sample.slice(at, at + 3); at += 3;
+      return Promise.all(batch.map(one)).then(next);
+    }
+    return next().then(function () {
       var done = sample.filter(function (r) { return r.gAt != null; });
       if (!done.length) return { n: 0, below: 0, maps: [] };
       var by = {}, order = [];
@@ -2354,7 +2368,7 @@
         ownRes = res;
         var box = $("ownGround");
         if (box) box.innerHTML = "<b>Ground at each reading's own spot</b>" + res.maps.map(function (m) { return "<small>" + esc(ownLine(m)) + "</small>"; }).join("") + "<small>" + esc(ownVerdict(res)) + "</small>" +
-          "<small style=\"color:var(--mute)\">This assumes each reading is placed correctly on its own map. A few readings per map were tested.</small>";
+          "<small style=\"color:var(--mute)\">This assumes each reading is placed correctly on its own map. Only a few readings were tested.</small>";
         lastReport = makeReport();
       }).catch(function () {});
     }
