@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.7 (2026-12-19)
+- GPS now recovers if location was off or blocked when the app opened. The app asks again every few seconds while there is no fix (unless the site is blocked in the browser), asks again when you come back to the app, notices when you allow location in the browser, and restarts when you tap the GPS status, the Follow button, or + Pin with no fix
+- If the site is blocked in the browser, the app says so instead of retrying forever
+
 ## Build 5.8.6 (2026-12-18)
 - The map now opens on a neutral view of all of Pennsylvania instead of a fixed town, then flies to the person's location once GPS finds them. If GPS is off or denied, the bottom panel no longer runs a report for a fixed spot, and a note explains what to do
 - Receiving pins is safer. Add to my map now waits for pin storage to open instead of refusing, keeps the popup open and the incoming pins held if saving fails, and shows the real error name. An incoming share now survives a page reload (for example when the location permission changes)

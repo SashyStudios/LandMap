@@ -438,7 +438,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.6 (safer pin receiving, neutral start)";
+  var BUILD = "build 5.8.7 (GPS retries after location was off)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2172,6 +2172,7 @@
   function onPos(p) {
     var lat = p.coords.latitude, lon = p.coords.longitude, acc = p.coords.accuracy;
     myPos = { lat: lat, lon: lon, acc: acc };
+    gpsLastFix = Date.now(); gpsDenied = false; clearTimeout(gpsRetryT);
     if (!pickingOnMap && !aPicking) setStatus("GPS +/- " + Math.round(acc * 3.28) + " ft");
     if (!meMarker) {
       meMarker = L.circleMarker([lat, lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1e88e5", fillOpacity: 1, interactive: false }).addTo(map);
@@ -2196,9 +2197,35 @@
     // A timeout after you already had a fix should not wipe the panel
     if (e.code === 1 || !myPos) setVerdict("wait", "No GPS fix", "Allow location access, or tap Inspect and tap the map to check any spot.");
     gpsDenied = (e.code === 1); updateZoomHint();
+    // The phone's location switch can be off or come back later. Keep asking, gently, unless the site is blocked.
+    if (e.code === 2 || e.code === 3 || (e.code === 1 && gpsPerm === "granted")) scheduleGpsRetry();
   }
-  if (navigator.geolocation) navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
-  else onErr({ code: 0 });
+  var gpsWatch = null, gpsRetryT = null, gpsLastFix = 0, gpsPerm = "unknown";
+  function scheduleGpsRetry() {
+    clearTimeout(gpsRetryT);
+    gpsRetryT = setTimeout(function () { if (!myPos || Date.now() - gpsLastFix > 30000) startGps(); }, 6000);
+  }
+  function startGps() {
+    clearTimeout(gpsRetryT);
+    if (!navigator.geolocation) { onErr({ code: 0 }); return; }
+    try { if (gpsWatch !== null) navigator.geolocation.clearWatch(gpsWatch); } catch (e) {}
+    gpsWatch = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  }
+  function retryGpsNow() { if (gpsPerm === "denied") return false; startGps(); return true; }
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "geolocation" }).then(function (st) {
+        gpsPerm = st.state;
+        st.onchange = function () { gpsPerm = st.state; if (st.state === "granted") { gpsDenied = false; startGps(); } else updateZoomHint(); };
+      }).catch(function () {});
+    }
+  } catch (e) {}
+  // Coming back to the app (for example after turning location on in Settings) asks again
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && gpsPerm !== "denied" && (!myPos || Date.now() - gpsLastFix > 60000)) startGps();
+  });
+  $("status").onclick = function () { if (!myPos) { if (retryGpsNow()) toast("Looking for GPS again..."); else toast("Location is blocked for this site. Allow it in the browser's site settings."); } };
+  startGps();
 
   // ---------- Align panel ----------
   function drawAlignZones() {
@@ -2332,7 +2359,7 @@
   $("buildTag").textContent = BUILD;
   $("ok").onclick = function () { show("modal", false); if (pendingShare) showShareIn(); };
   function recenter() {
-    if (!myPos) { toast("No GPS fix yet"); return; }
+    if (!myPos) { if (retryGpsNow()) toast("No GPS fix yet. Looking again..."); else toast("No GPS fix. Location is blocked for this site."); return; }
     map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 16));
     if (!inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); }
   }
@@ -2353,7 +2380,7 @@
     } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap anywhere to check what is under that spot"); }
   };
   $("btnAdd").onclick = function () {
-    if (!myPos) { toast("No GPS fix yet. Long press the map to place a pin by hand."); return; }
+    if (!myPos) { retryGpsNow(); toast("No GPS fix yet. Looking again. Or long press the map to place a pin by hand."); return; }
     openForm(null, myPos.lat, myPos.lon, myPos.acc);
     startAvg();
   };
