@@ -443,7 +443,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.15 (hourglass while loading, old results fade)";
+  var BUILD = "build 5.8.16 (ground test time limit, copy rebuilds)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2096,7 +2096,7 @@
   function inspect(lat, lon, src) {
     src = src || (lastQ && lastQ.src) || "gps";
     if (busy) { queued = { lat: lat, lon: lon, src: src }; return; }
-    busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = ""; ownTok++;
+    busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = ""; buildReport = null; ownTok++;
     $("grabCoord").textContent = coordLine(src, lat, lon);
     applyHighlight(lat, lon);
     setVerdict("wait", "Checking mine records...", "", null, true);
@@ -2166,6 +2166,7 @@
     for (var i = 0; i < reads.length && out.length < 9; i++) { var r = reads[i]; per[r.map] = (per[r.map] || 0) + 1; if (per[r.map] <= 3) out.push(r); }
     return out;
   }
+  var OWN_LIMIT_MS = 25000, buildReport = null;
   function runOwnGround(reads) {
     var sample = pickSample(reads), at = 0;
     function one(r) {
@@ -2177,7 +2178,8 @@
       var batch = sample.slice(at, at + 3); at += 3;
       return Promise.all(batch.map(one)).then(next);
     }
-    return next().then(function () {
+    var cap = new Promise(function (res) { setTimeout(res, OWN_LIMIT_MS); });   // never wait longer than this
+    return Promise.race([next(), cap]).then(function () {
       var done = sample.filter(function (r) { return r.gAt != null; });
       if (!done.length) return { n: 0, below: 0, maps: [] };
       var by = {}, order = [];
@@ -2375,6 +2377,7 @@
       return T.join("\n");
     } catch (e) { return ""; }
     }
+    buildReport = makeReport;
     lastReport = makeReport();
     if (reads.length) {
       var myTok = ++ownTok;
@@ -2391,6 +2394,7 @@
   }
 
   $("repCopy").onclick = function () {
+    if (buildReport) { var fresh = buildReport(); if (fresh) lastReport = fresh; }
     if (!lastReport) { toast("The report is not ready yet"); return; }
     copyText(lastReport, "Report copied. Paste it into a message.");
   };

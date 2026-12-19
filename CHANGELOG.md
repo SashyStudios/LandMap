@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.16 (2026-12-19)
+- The ground test now stops waiting after 25 seconds and reports what it has, or says it could not look up ground heights, so it can no longer stay on "still checking" forever.
+- The Copy this report button now rebuilds the report at the moment you tap it, so it always includes the newest ground test result.
+
 ## Build 5.8.15 (2026-12-19)
 - A small hourglass that flips over now shows next to "Checking mine records...", the "Checking..." line in the ground test, and the "Preparing the photo..." and "Getting the photo..." messages. It stays still for phones set to reduce motion.
 - When you tap somewhere new, the previous spot's results (strip, seam list, elevation, shafts, Data check, Copy button) fade to gray until the new results arrive, so old information cannot be mistaken for the new spot.
