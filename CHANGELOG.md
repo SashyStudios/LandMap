@@ -2,12 +2,16 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.9 (2026-12-19)
+- The photo drop is turned on. Share this pin now uploads the photo and sends one link that carries both the pin and its photo.
+- If the photo drop cannot be reached, sharing falls back to the text link and a separate "Send photo" step, as in 5.8.8.
+
 ## Build 5.8.8 (2026-12-19)
 - Share this pin can now carry its photo. The photo is uploaded to a small free storage service (a Cloudflare Worker, code in the `worker` folder) and the pin link holds a random 16 character code for it. Opening the link and tapping "Add to my map" saves the pin and the photo together.
 - The storage keeps each photo for 30 days, accepts only small JPEG photos, and limits uploads per address per day.
 - If storage is unavailable, full, or not set up, sharing falls back to the text link and a separate "Send photo" step, and says so.
 - If a received photo has expired or cannot load, the pin is still added and a message says the photo did not come through.
-- The photo address in the app is empty until the Worker is set up, so this build behaves like 5.8.7 until then.
+- The photo address in the app was empty in this build, so it behaved like 5.8.7 until 5.8.9.
 
 ## Build 5.8.7 (2026-12-19)
 - GPS now recovers if location was off or blocked when the app opened. The app asks again every few seconds while there is no fix (unless the site is blocked in the browser), asks again when you come back to the app, notices when you allow location in the browser, and restarts when you tap the GPS status, the Follow button, or + Pin with no fix

@@ -438,7 +438,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.8 (photo goes with the pin link)";
+  var BUILD = "build 5.8.9 (photo drop turned on)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -453,7 +453,7 @@
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
-  var PHOTO_API = "";
+  var PHOTO_API = "https://ancient-credit-942c.j0sh84web3.workers.dev";
   var PHOTO_ID_RE = /^[A-Za-z0-9]{16}$/;
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
