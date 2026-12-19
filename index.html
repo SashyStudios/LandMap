@@ -438,7 +438,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.7 (GPS retries after location was off)";
+  var BUILD = "build 5.8.8 (photo goes with the pin link)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -452,6 +452,9 @@
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
+  // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
+  var PHOTO_API = "";
+  var PHOTO_ID_RE = /^[A-Za-z0-9]{16}$/;
   var URL_TOPO    = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 
   var PA_CENTER = [40.95, -77.75];   // neutral opening view: all of Pennsylvania, until GPS finds you
@@ -1226,7 +1229,7 @@
     var ph = $("dPhoto");
     if (p.photo && String(p.photo).indexOf("data:image/") === 0) { ph.src = p.photo; ph.style.display = "block"; } else { ph.removeAttribute("src"); ph.style.display = "none"; }
     $("dPhotoMeta").textContent = p.photo ? photoMetaText(p.photoMeta, false) : "";
-    var ps = $("dPhotoSend"); ps.style.display = p.photo ? "" : "none"; ps.textContent = "Send photo"; ps.classList.add("alt"); $("dShare").classList.remove("alt");
+    var ps = $("dPhotoSend"); ps.style.display = (p.photo && !PHOTO_API) ? "" : "none"; ps.textContent = "Send photo"; ps.classList.add("alt"); $("dShare").classList.remove("alt"); resetShareBtn();
     ensureElev(p);
     $("dLoc").textContent = p.lat.toFixed(6) + ", " + p.lon.toFixed(6) + (p.acc ? "  (saved with GPS +/- " + Math.round(p.acc * 3.28) + " ft)" : "") + (p.refNote ? "  (" + p.refNote + ")" : "");
     $("dGuide").textContent = guideId === id ? "Hide guide" : "Guide line";
@@ -1252,14 +1255,14 @@
   $("dCopyLink").onclick = function () { var p = byId(detailId); if (p) buildLink([p]).then(copyLink).catch(function () { toast("Could not make the link"); }); };
   $("dMaps").onclick = function () { var p = byId(detailId); if (p) window.open(mapsUrl(p.lat, p.lon), "_blank"); };
   // Share this pin. Step 1 sends text only (apps like Messages drop text when a photo comes with it), step 2 sends the photo.
-  function pinShareText(p, link) {
+  function pinShareText(p, link, withPhoto) {
     var c = CATS[p.cat] || CATS.other, t = [p.title + " (" + c.label + (p.species ? ", " + p.species : "") + ")"];
     if (p.note) t.push(p.note);
     t.push("Location: " + coordText(p.lat, p.lon) + (isPoint(p) ? "" : " (nearest point of the outline)"));
     t.push(mapsUrl(p.lat, p.lon));
     if (p.cat === "mine" || p.cat === "pit") t.push("Stay out and stay back.");
     if (p.cat === "utility") t.push("Approximate. Call 811 before you dig.");
-    t.push("Add this pin to your MineSeeker map: " + link);
+    t.push((withPhoto ? "Add this pin and its photo to your MineSeeker map: " : "Add this pin to your MineSeeker map: ") + link);
     t.push("Or just look at this spot in MineSeeker: " + goUrl(p.lat, p.lon));
     return t.join("\n");
   }
@@ -1296,17 +1299,57 @@
     for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     return new File([arr], name, { type: m[1] });
   }
+  // Upload the photo to the photo drop. Resolves to its id, or null when photos are not set up or it fails.
+  var photoIds = {};
+  function uploadPhoto(p) {
+    if (!PHOTO_API || !p.photo) return Promise.resolve(null);
+    var key = p.id + ":" + p.photo.length;
+    if (photoIds[key]) return Promise.resolve(photoIds[key]);
+    var f; try { f = dataUrlToFile(p.photo, "pin-photo.jpg"); } catch (e) { f = null; }
+    if (!f) return Promise.resolve(null);
+    var ctl = window.AbortController ? new AbortController() : null, to = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+    return fetch(PHOTO_API + "/p", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: f, signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      clearTimeout(to);
+      if (!r.ok) throw new Error("upload " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || !PHOTO_ID_RE.test(j.id)) throw new Error("bad reply");
+      photoIds[key] = j.id; return j.id;
+    }).catch(function (e) { clearTimeout(to); return null; });
+  }
+  var shareReady = null;   // a share that is built and waiting for one more tap
+  function resetShareBtn() { shareReady = null; $("dShare").textContent = "Share this pin"; }
   $("dShare").onclick = function () {
     var p = byId(detailId); if (!p) return;
-    buildLink([p]).then(function (link) {
-      var text = pinShareText(p, link), title = "MineSeeker: " + p.title;
-      if (!navigator.share) return copyText(text, "Sharing is not available here. Copied the pin text and links.");
-      return navigator.share({ title: title, text: text }).then(function () {
-        if (p.photo && detailId === p.id) { $("dPhotoSend").textContent = "Now send the photo"; $("dPhotoSend").classList.remove("alt"); $("dShare").classList.add("alt"); }
-      }).catch(function (e) { if (e && e.name === "AbortError") return; throw e; });
+    var btn = $("dShare");
+    function send(r) {
+      return navigator.share({ title: r.title, text: r.text }).then(function () {
+        resetShareBtn();
+        if (p.photo && !r.withPhoto && detailId === p.id) {   // the photo did not go with the link, so offer it as its own message
+          var ps = $("dPhotoSend"); ps.style.display = ""; ps.textContent = "Now send the photo"; ps.classList.remove("alt"); btn.classList.add("alt");
+        }
+      }).catch(function (e) {
+        if (e && e.name === "AbortError") return;
+        if (e && e.name === "NotAllowedError") {   // the phone wants a fresh tap after a slow upload
+          shareReady = r; btn.textContent = "Ready. Tap to send"; toast("Ready. Tap Share this pin again to send."); return;
+        }
+        throw e;
+      });
+    }
+    if (shareReady && shareReady.id === p.id) { send(shareReady).catch(function (e) { toast("Could not share (" + errName(e) + "). Use Copy link instead."); }); return; }
+    btn.disabled = true;
+    if (p.photo && PHOTO_API) toast("Preparing the photo...");
+    uploadPhoto(p).then(function (phId) {
+      if (p.photo && PHOTO_API && !phId) toast("The photo could not be uploaded. Sharing the pin without it.");
+      var q = phId ? Object.assign({}, p, { phId: phId }) : p;
+      return buildLink([q]).then(function (link) {
+        var r = { id: p.id, title: "MineSeeker: " + p.title, text: pinShareText(p, link, !!phId), withPhoto: !!phId };
+        if (!navigator.share) return copyText(r.text, "Sharing is not available here. Copied the pin text and links.");
+        return send(r);
+      });
     }).catch(function (e) {
-      toast("Could not share (" + ((e && e.name) || "error") + "). Use Copy link instead.");
-    });
+      toast("Could not share (" + errName(e) + "). Use Copy link instead.");
+    }).then(function () { btn.disabled = false; });
   };
   $("dPhotoSend").onclick = function () {
     var p = byId(detailId); if (!p || !p.photo) return;
@@ -1437,7 +1480,7 @@
     }
     var photo = (typeof x.photo === "string" && x.photo.indexOf("data:image/") === 0) ? x.photo : null;
     var pm = x.photoMeta, now = Date.now();
-    return {
+    var out = {
       id: typeof x.id === "string" && x.id ? x.id.slice(0, 40) : "p" + now + Math.random().toString(36).slice(2, 6),
       kind: kind, pts: pts,
       cat: CATS[x.cat] ? x.cat : "other", title: String(x.title || "Pin").slice(0, 80), species: String(x.species || "").slice(0, 60),
@@ -1448,6 +1491,8 @@
       by: String(x.by || "").slice(0, 40),
       created: isNum(x.created) ? x.created : now, updated: isNum(x.updated) ? x.updated : now
     };
+    if (typeof x.phId === "string" && PHOTO_ID_RE.test(x.phId)) out.phId = x.phId;   // only used while receiving, never stored
+    return out;
   }
   function cleanList(raw) {
     var seen = {}, out = [];
@@ -1481,6 +1526,7 @@
     });
     var t = "Added " + r.add + ", updated " + r.upd;
     if (r.same) t += ", " + r.same + " already up to date";
+    if (r.photoFail) t += ". The photo could not be loaded, it may have expired. Ask for it to be sent again.";
     if (bad) t += ". Saved, but the screen did not refresh. Reload the page.";
     toast(t);
   }
@@ -1553,6 +1599,7 @@
     if (isNum(p.updated)) o.u = p.updated;
     if (isNum(p.created)) o.cr = p.created;
     if (p.by) o.by = p.by;
+    if (p.phId && PHOTO_ID_RE.test(p.phId)) o.ph = p.phId;
     if (p.pts) o.pts = p.pts.map(function (q) { return [round6(q[0]), round6(q[1])]; });
     return o;
   }
@@ -1560,7 +1607,7 @@
     if (!o || typeof o !== "object") return null;
     return { id: o.i, kind: o.k === "a" ? "area" : (o.k === "l" ? "line" : "point"), cat: o.c, title: o.t, lat: o.la, lon: o.lo,
       species: o.s, status: o.q ? "check" : "confirmed", from: o.f, to: o.e, note: o.n, acc: o.ac, refNote: o.r, elev: o.el,
-      updated: o.u, created: o.cr, by: o.by, pts: o.pts };
+      updated: o.u, created: o.cr, by: o.by, pts: o.pts, phId: o.ph };
   }
   function buildLink(list) {
     var j = { v: 1, n: myName, p: list.map(packPin) };
@@ -1638,6 +1685,8 @@
     list.forEach(function (p) { c[p.cat] = (c[p.cat] || 0) + 1; });
     var parts = Object.keys(c).map(function (k) { return c[k] + " " + (CATS[k] || CATS.other).label.toLowerCase() + (c[k] > 1 ? "s" : ""); });
     $("iSummary").textContent = (pendingShare.by ? pendingShare.by + " sent you " : "You received ") + list.length + " item" + (list.length > 1 ? "s" : "") + ": " + parts.join(", ") + ".";
+    var np = list.filter(function (p) { return p.phId; }).length;
+    if (np && PHOTO_API) $("iSummary").textContent += " " + (np === 1 ? "A photo comes with it." : np + " photos come with them.");
     $("iWarn").style.display = (c.mine || c.pit) ? "block" : "none";
     show("pShareIn", true);
   }
@@ -1671,10 +1720,41 @@
     }).catch(function () { toast("That link could not be read"); });
   }
   $("iCancel").onclick = function () { pendingShare = null; ssSave(); show("pShareIn", false); };
+  function getSharedPhoto(id) {
+    var waits = [0, 2000, 5000, 10000];   // a brand new photo can take a moment to appear on the other side of the world
+    function attempt(i) {
+      return new Promise(function (res) { setTimeout(res, waits[i]); }).then(function () {
+        var ctl = window.AbortController ? new AbortController() : null, to = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : null;
+        return fetch(PHOTO_API + "/p/" + id, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+          clearTimeout(to);
+          if (r.status === 404 && i < waits.length - 1) return attempt(i + 1);
+          if (!r.ok) throw new Error("photo " + r.status);
+          return r.blob();
+        }, function (e) { clearTimeout(to); if (i < waits.length - 1) return attempt(i + 1); throw e; });
+      });
+    }
+    return attempt(0).then(function (blob) {
+      if (!blob || !blob.size || blob.size > 900000 || !/^image\/jpeg/.test(blob.type)) throw new Error("bad photo");
+      return new Promise(function (res, rej) { var rd = new FileReader(); rd.onload = function () { res(rd.result); }; rd.onerror = function () { rej(rd.error); }; rd.readAsDataURL(blob); });
+    });
+  }
+  // Returns how many photos could not be loaded. A missing photo never blocks the pin itself.
+  function fetchSharedPhotos(list) {
+    var want = list.filter(function (p) { return p.phId; }), failed = 0;
+    if (!want.length) return Promise.resolve(0);
+    if (!PHOTO_API) { want.forEach(function (p) { delete p.phId; }); return Promise.resolve(want.length); }
+    toast("Getting the photo...");
+    return Promise.all(want.map(function (p) {
+      if (p.photo) { delete p.phId; return null; }
+      return getSharedPhoto(p.phId).then(function (d) { p.photo = d; p.photoMeta = null; }).catch(function () { failed++; }).then(function () { delete p.phId; });
+    })).then(function () { return failed; });
+  }
   $("iAdd").onclick = function () {
     if (!pendingShare) return;
     var ps = pendingShare, btn = $("iAdd"); btn.disabled = true;
-    whenDb(8000).then(function () { return mergeIn(ps.list, ps.by); }).then(function (r) {
+    whenDb(8000).then(function () { return fetchSharedPhotos(ps.list); }).then(function (failed) {
+      return mergeIn(ps.list, ps.by).then(function (r) { r.photoFail = failed; return r; });
+    }).then(function (r) {
       pendingShare = null; ssSave(); btn.disabled = false; show("pShareIn", false);
       afterMerge(r);
     }).catch(function (e) {
