@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.11 (2026-12-19)
+- When recorded seam elevations sit far above the ground, the app no longer suggests a hill may have been dug away. It now says the old maps may use a different starting level than the ground map, shows "levels do not match", and gives no depth. The About page and the Data check note say the same.
+
 ## Build 5.8.10 (2026-12-19)
 - New "Copy this report" button at the bottom of the Under your feet panel. It copies plain text with the spot, surface elevation, every seam with its depth or reason, nearby shafts and portals, and the Data check readings (even if that section is closed), plus the build number, ready to paste into a message.
 

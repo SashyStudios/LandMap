@@ -243,7 +243,7 @@
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
 
     <h4>Depth numbers</h4>
-    <p>A depth is the ground height at your spot minus an old seam reading from a nearby map. Those readings come from many different maps, so think shallow, medium, or deep and not exact feet. Sometimes the readings put a seam above today's ground. That can happen where a hill has been dug away, or where the readings come from higher ground nearby. The app then gives no depth.</p>
+    <p>A depth is the ground height at your spot minus an old seam reading from a nearby map. Those readings come from many different maps, so think shallow, medium, or deep and not exact feet. Sometimes the readings put a seam above today's ground. The old maps do not all start counting from sea level, so their zero point can differ from the ground map. The app then gives no depth and says the levels do not match.</p>
 
     <h4>Why there is an Align tool</h4>
     <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
@@ -439,7 +439,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.10 (copy the underground report)";
+  var BUILD = "build 5.8.11 (clearer wording when seam levels do not match the ground)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2163,7 +2163,7 @@
     if (rows.length) {
       var shallow = rows.filter(function (r) { return r.est && r.est.mid != null; })[0];
       var msg = rows.length + " mined seam" + (rows.length > 1 ? "s" : "") + " recorded under this spot";
-      var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : (rows.some(function (r) { return r.est && r.est.none && r.est.aboveN && r.est.aboveN === r.est.total; }) ? "No depth can be given. The nearest seam readings sit above today's ground level, which can happen where a hill has been dug away (see the list below)." : "Depth could not be estimated from the data nearby.");
+      var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : (rows.some(function (r) { return r.est && r.est.none && r.est.aboveN && r.est.aboveN === r.est.total; }) ? "No depth can be given. The nearest recorded seam elevations sit above today's ground level, which usually means the old maps started from a different zero point than the ground map (see the list below)." : "Depth could not be estimated from the data nearby.");
       setVerdict("mined", msg, sub, shallow ? "Mined below you, roughly " + rangeText(shallow.est).replace("~", "") + " down" : msg);
     } else if (near.length) {
       var seen2 = {}, names = [];
@@ -2190,8 +2190,8 @@
             depthTxt = "near ground level";
             note = "The recorded seam elevation is only " + gap + " above the ground surface here. The elevation sources can disagree by about that much, so no depth can be given. ";
           } else {
-            depthTxt = "above ground";
-            note = "The nearby readings put this seam " + gap + " above today's ground level. The hill above it may have been dug away by stripping or other work, or the readings may come from higher ground nearby. No depth can be given (see Data check). ";
+            depthTxt = "levels do not match";
+            note = "The nearby recorded elevations for this seam are " + gap + " above today's ground level. The old mine maps behind these numbers did not all start from sea level, so their zero point may not match the ground map. No depth is shown and these numbers should not be relied on (see Data check). ";
           }
         } else if (e.total) note = "The nearby readings gave no believable depth (they are above the ground or far too deep), so I ignored them (see Data check). ";
         else note = "No elevation reading for this seam within " + SEAM_SEARCH_M + " m. ";
@@ -2237,7 +2237,7 @@
       var dTxt = dp == null ? "n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft");
       dc += '<div class="row"><span class="d">' + esc(dTxt) + '</span><b>' + esc(r.name) + '</b><small>Recorded elevation ' + Math.round(r.elev) + ' ft, ' + Math.round(r.d) + ' m away to the ' + compassWord(r.brg) + ' (' + esc(r.src) + ')</small></div>';
     });
-    dc += '<small style="color:var(--mute)">Depth here is ground elevation minus the recorded seam elevation. The state notes that these elevations come from many old maps that use different reference levels.</small></details>';
+    dc += '<small style="color:var(--mute)">Depth here is ground elevation minus the recorded seam elevation. The state notes that these elevations come from many old maps that use different reference levels, so a seam elevation far above the ground usually points to a different starting level, not to missing ground.</small></details>';
     $("dcheck").innerHTML = dc;
 
     // Plain text copy of everything in the panel, so it can be pasted into a message
