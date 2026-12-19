@@ -36,6 +36,10 @@
   .verdict.near { background:#3a2c14; border:1px solid var(--accent); }
   .verdict.wait { background:#262019; border:1px solid var(--line); color:var(--mute); }
   .verdict small { display:block; font-weight:400; color:var(--mute); margin-top:4px; }
+  .hg { display:inline-block; vertical-align:-3px; margin-right:6px; animation:hgflip 1.4s ease-in-out infinite; }
+  @keyframes hgflip { 0%, 55% { transform:rotate(0deg); } 85%, 100% { transform:rotate(180deg); } }
+  @media (prefers-reduced-motion: reduce) { .hg { animation:none; } }
+  #body.stale #cols, #body.stale #elev, #body.stale #holes, #body.stale #dcheck, #body.stale h4, #body.stale #repCopy { opacity:.22; filter:grayscale(1); pointer-events:none; transition:opacity .2s; }
   #cols { display:flex; gap:12px; }
   #strip { position:relative; width:84px; min-width:84px; height:240px; background:linear-gradient(#5b4632 0, #3b2c1e 100%); border-radius:8px; border:1px solid var(--line); overflow:hidden; }
   #strip .grd { position:absolute; top:0; left:0; right:0; height:6px; background:#6fbf5a; }
@@ -439,7 +443,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.14 (gentler elevation lookups, with a retry)";
+  var BUILD = "build 5.8.15 (hourglass while loading, old results fade)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -586,7 +590,15 @@
     var raw = a.getAttribute("data-copy"), m = /^(-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)$/.exec(raw);
     if (m) copyCoords(parseFloat(m[1]), parseFloat(m[2])); else copyText(raw);
   }, true);
-  function toast(t) { var e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = "none"; }, 3200); }
+  // Small hourglass that flips over while something is loading
+  var HG = '<svg class="hg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 3 6.5 5 9-2 2.5-5 4-5 9M17 3c0 5-3 6.5-5 9 2 2.5 5 4 5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 6.5h5.6C14 8.5 13 9.500 12 10.500 11 9.500 10 8.500 9.200 6.500z" fill="currentColor"/><path d="M9.200 19.500c.8-2 1.800-3 2.800-4 1 1 2 2 2.800 4z" fill="currentColor"/></svg>';
+  function toast(t, busy) {
+    var e = $("toast");
+    if (busy) e.innerHTML = HG + esc(t); else e.textContent = t;
+    e.style.display = "block"; clearTimeout(toastT);
+    toastT = setTimeout(function () { e.style.display = "none"; }, busy ? 15000 : 3200);
+  }
+  function hideToast() { clearTimeout(toastT); $("toast").style.display = "none"; }
   function show(id, on) { $(id).style.display = on ? "flex" : "none"; }
   function isPoint(p) { return !p.kind || p.kind === "point"; }
 
@@ -1340,8 +1352,9 @@
     }
     if (shareReady && shareReady.id === p.id) { send(shareReady).catch(function (e) { toast("Could not share (" + errName(e) + "). Use Copy link instead."); }); return; }
     btn.disabled = true;
-    if (p.photo && PHOTO_API) toast("Preparing the photo...");
+    if (p.photo && PHOTO_API) toast("Preparing the photo...", true);
     uploadPhoto(p).then(function (phId) {
+      hideToast();
       if (p.photo && PHOTO_API && !phId) toast("The photo could not be uploaded. Sharing the pin without it.");
       var q = phId ? Object.assign({}, p, { phId: phId }) : p;
       return buildLink([q]).then(function (link) {
@@ -1745,11 +1758,11 @@
     var want = list.filter(function (p) { return p.phId; }), failed = 0;
     if (!want.length) return Promise.resolve(0);
     if (!PHOTO_API) { want.forEach(function (p) { delete p.phId; }); return Promise.resolve(want.length); }
-    toast("Getting the photo...");
+    toast("Getting the photo...", true);
     return Promise.all(want.map(function (p) {
       if (p.photo) { delete p.phId; return null; }
       return getSharedPhoto(p.phId).then(function (d) { p.photo = d; p.photoMeta = null; }).catch(function () { failed++; }).then(function () { delete p.phId; });
-    })).then(function () { return failed; });
+    })).then(function () { hideToast(); return failed; });
   }
   $("iAdd").onclick = function () {
     if (!pendingShare) return;
@@ -2086,7 +2099,8 @@
     busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = ""; ownTok++;
     $("grabCoord").textContent = coordLine(src, lat, lon);
     applyHighlight(lat, lon);
-    setVerdict("wait", "Checking mine records...", "");
+    setVerdict("wait", "Checking mine records...", "", null, true);
+    $("body").classList.add("stale");
     // Mine data is queried at the matching position in the official data, after undoing your alignment
     var q = inv(lat, lon), qlat = q[0], qlon = q[1];
     var pt = { geometry: qlon + "," + qlat, geometryType: "esriGeometryPoint", inSR: 4326, outSR: 4326, f: "json" };
@@ -2203,6 +2217,7 @@
 
   var lastReport = "", ownTok = 0;
   function render(lat, lon, qlat, qlon, moa, groundFt, seamRes, portRes, shaftRes, near) {
+    $("body").classList.remove("stale");
     var haveGround = isFinite(groundFt);
     var reads = readingsFrom(seamRes.features, qlat, qlon, "COAL_ELEVATION", "seam point")
       .concat(readingsFrom(portRes.features, qlat, qlon, "ELEVATION", "portal"));
@@ -2301,7 +2316,7 @@
       dc += '<div class="row"><b>By source map</b>';
       msum.slice(0, 12).forEach(function (m) { dc += '<small>' + esc(mapLine(m)) + '</small>'; });
       dc += '<small style="color:var(--mute)">If every reading from one map sits far from the ground while another map agrees with it, that map probably counts from a different zero point.</small></div>';
-      dc += '<div class="row" id="ownGround"><b>Ground at each reading\'s own spot</b><small>Checking...</small></div>';
+      dc += '<div class="row" id="ownGround"><b>Ground at each reading\'s own spot</b><small>' + HG + 'Checking...</small></div>';
     }
     reads.slice(0, 24).forEach(function (r) {
       var dp = haveGround ? groundFt - r.elev : null;
@@ -2379,12 +2394,13 @@
     if (!lastReport) { toast("The report is not ready yet"); return; }
     copyText(lastReport, "Report copied. Paste it into a message.");
   };
-  function setVerdict(kind, title, sub, head) {
+  function setVerdict(kind, title, sub, head, spin) {
     var gh = $("grabHead");
-    gh.className = kind; gh.textContent = head || title;
+    gh.className = kind;
+    if (spin) gh.innerHTML = HG + esc(head || title); else gh.textContent = head || title;
     var v = $("verdict");
     v.className = "verdict " + kind;
-    v.innerHTML = esc(title) + (sub ? "<small>" + sub + "</small>" : "");
+    v.innerHTML = (spin ? HG : "") + esc(title) + (sub ? "<small>" + sub + "</small>" : "");
   }
   function setStatus(t) { $("status").textContent = t; }
 

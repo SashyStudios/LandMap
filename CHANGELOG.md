@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.15 (2026-12-19)
+- A small hourglass that flips over now shows next to "Checking mine records...", the "Checking..." line in the ground test, and the "Preparing the photo..." and "Getting the photo..." messages. It stays still for phones set to reduce motion.
+- When you tap somewhere new, the previous spot's results (strip, seam list, elevation, shafts, Data check, Copy button) fade to gray until the new results arrive, so old information cannot be mistaken for the new spot.
+
 ## Build 5.8.14 (2026-12-19)
 - The ground test now checks up to 9 readings (was 15), three lookups at a time (was all at once), so the USGS elevation service is not flooded.
 - A failed or empty USGS elevation answer is tried once more after about a second, for both the surface elevation at your pin and the ground test. This is meant to stop "Surface elevation: unavailable" from appearing after a brief hiccup.
