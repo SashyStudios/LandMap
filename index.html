@@ -173,6 +173,7 @@
     <h4>Nearby official shafts and portals</h4>
     <div id="holes"></div>
     <div id="dcheck"></div>
+    <button id="repCopy" class="btn alt" style="width:100%;margin-top:12px">Copy this report</button>
   </div>
 </div>
 
@@ -438,7 +439,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.9 (photo drop turned on)";
+  var BUILD = "build 5.8.10 (copy the underground report)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2081,7 +2082,7 @@
   function inspect(lat, lon, src) {
     src = src || (lastQ && lastQ.src) || "gps";
     if (busy) { queued = { lat: lat, lon: lon, src: src }; return; }
-    busy = true; lastQ = { lat: lat, lon: lon, src: src };
+    busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = "";
     $("grabCoord").textContent = coordLine(src, lat, lon);
     applyHighlight(lat, lon);
     setVerdict("wait", "Checking mine records...", "");
@@ -2136,6 +2137,7 @@
     return e.spread >= 20 ? "~" + Math.round(e.lo) + " to " + Math.round(e.hi) + " ft" : "~" + Math.round(e.mid) + " ft";
   }
 
+  var lastReport = "";
   function render(lat, lon, qlat, qlon, moa, groundFt, seamRes, portRes, shaftRes, near) {
     var haveGround = isFinite(groundFt);
     var reads = readingsFrom(seamRes.features, qlat, qlon, "COAL_ELEVATION", "seam point")
@@ -2198,6 +2200,7 @@
         note = "From " + e.n + " reading" + (e.n > 1 ? "s" : "") + ", nearest " + Math.round(e.near) + " m away: " + e.conf + ". " + (e.bad ? e.bad + " other reading" + (e.bad > 1 ? "s" : "") + " ignored because they were above the ground or far too deep. " : "");
       }
       var rec = r.rec;
+      r.depthTxt = depthTxt; r.noteTxt = note;
       r.color = SEAM_COLORS[i % SEAM_COLORS.length];
       html += '<div class="row"><span class="d">' + esc(depthTxt) + '</span><b style="color:' + r.color + '">' + esc(r.name) + '</b>' +
         '<small>' + esc(note) + esc(rec.OPERATION || "") + (rec.OPERATOR ? " / " + esc(rec.OPERATOR) : "") +
@@ -2236,9 +2239,47 @@
     });
     dc += '<small style="color:var(--mute)">Depth here is ground elevation minus the recorded seam elevation. The state notes that these elevations come from many old maps that use different reference levels.</small></details>';
     $("dcheck").innerHTML = dc;
+
+    // Plain text copy of everything in the panel, so it can be pasted into a message
+    try {
+      var T = [];
+      T.push("MineSeeker underground report (" + BUILD + ")");
+      T.push(coordLine((lastQ && lastQ.src) || "gps", lat, lon));
+      if (adjusted()) T.push("Overlay adjusted by you: " + (alignShort() || "no change") + ". Mine data was read at " + qlat.toFixed(5) + ", " + qlon.toFixed(5) + ".");
+      T.push("");
+      T.push($("verdict").firstChild ? $("verdict").firstChild.textContent : "");
+      T.push(haveGround ? "Surface elevation: " + Math.round(groundFt) + " ft above sea level (USGS elevation service)" : "Surface elevation: unavailable");
+      T.push("");
+      T.push("MINED SEAMS (" + rows.length + ")");
+      if (!rows.length) T.push("None recorded at this exact spot.");
+      rows.forEach(function (r) {
+        var rec = r.rec;
+        T.push("- " + r.name + ": " + r.depthTxt);
+        if (r.noteTxt) T.push("    " + r.noteTxt.trim());
+        T.push("    " + [rec.OPERATION, rec.OPERATOR].filter(Boolean).join(" / ") + " | Last mined: " + (rec.LASTMINED || "not recorded") + " | Map: " + (rec.MAP_SOURCE || "n/a") + (r.count > 1 ? " | " + r.count + " records" : ""));
+      });
+      T.push("");
+      T.push("NEARBY OFFICIAL SHAFTS AND PORTALS (within 500 ft)");
+      if (!shafts.length) T.push("None.");
+      shafts.slice(0, 6).forEach(function (sh) {
+        T.push("- " + (sh.a.ENTRYTYPE || "Entry") + ", " + Math.round(sh.d * 3.28) + " ft away" + (([sh.a.OPERATION, sh.a.COAL_SEAM].filter(Boolean).join(" / ")) ? " (" + [sh.a.OPERATION, sh.a.COAL_SEAM].filter(Boolean).join(" / ") + ")" : ""));
+      });
+      T.push("");
+      T.push("DATA CHECK: raw seam readings within " + SEAM_SEARCH_M + " m (" + reads.length + ")");
+      if (!reads.length) T.push("None.");
+      reads.slice(0, 24).forEach(function (r) {
+        var dp = haveGround ? groundFt - r.elev : null;
+        T.push("- " + r.name + ": recorded elevation " + Math.round(r.elev) + " ft, " + Math.round(r.d) + " m " + compassWord(r.brg) + " (" + r.src + "), " + (dp == null ? "depth n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft deep")));
+      });
+      lastReport = T.join("\n");
+    } catch (e) { lastReport = ""; }
     syncSheet();
   }
 
+  $("repCopy").onclick = function () {
+    if (!lastReport) { toast("The report is not ready yet"); return; }
+    copyText(lastReport, "Report copied. Paste it into a message.");
+  };
   function setVerdict(kind, title, sub, head) {
     var gh = $("grabHead");
     gh.className = kind; gh.textContent = head || title;

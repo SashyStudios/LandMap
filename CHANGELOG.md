@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.10 (2026-12-19)
+- New "Copy this report" button at the bottom of the Under your feet panel. It copies plain text with the spot, surface elevation, every seam with its depth or reason, nearby shafts and portals, and the Data check readings (even if that section is closed), plus the build number, ready to paste into a message.
+
 ## Build 5.8.9 (2026-12-19)
 - The photo drop is turned on. Share this pin now uploads the photo and sends one link that carries both the pin and its photo.
 - If the photo drop cannot be reached, sharing falls back to the text link and a separate "Send photo" step, as in 5.8.8.
