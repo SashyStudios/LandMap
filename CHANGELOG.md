@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.12 (2026-12-19)
+- Data check and the copied report now show which source map each seam reading came from, plus a "By source map" summary (number of readings, lowest and highest elevation, typical gap from the ground, seams). A map that counts from a different zero point should stand out against maps that agree with the ground.
+
 ## Build 5.8.11 (2026-12-19)
 - When recorded seam elevations sit far above the ground, the app no longer suggests a hill may have been dug away. It now says the old maps may use a different starting level than the ground map, shows "levels do not match", and gives no depth. The About page and the Data check note say the same.
 

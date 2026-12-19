@@ -439,7 +439,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.11 (clearer wording when seam levels do not match the ground)";
+  var BUILD = "build 5.8.12 (shows which map each seam reading came from)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2114,9 +2114,26 @@
       var a = f.attributes || {}, g = f.geometry || {};
       var e = Number(a[elevField]), key = norm(a.COAL_SEAM);
       if (!key || a[elevField] == null || !isFinite(e) || g.x == null || g.y == null) return;
-      out.push({ key: key, name: a.COAL_SEAM, elev: e, d: dist(lat, lon, g.y, g.x), brg: bearing(lat, lon, g.y, g.x), src: src });
+      out.push({ key: key, name: a.COAL_SEAM, elev: e, d: dist(lat, lon, g.y, g.x), brg: bearing(lat, lon, g.y, g.x), src: src, map: String(a.MAP_SOURCE || a.MINE_NAME || "unknown") });
     });
     return out;
+  }
+  // Groups the readings by the map they came from, so a map that uses a different zero point stands out
+  function mapSummary(reads, groundFt) {
+    var by = {}, order = [];
+    reads.forEach(function (r) {
+      var m = by[r.map]; if (!m) { m = by[r.map] = { map: r.map, els: [], seams: {}, src: r.src }; order.push(m); }
+      m.els.push(r.elev); m.seams[r.name] = 1;
+    });
+    return order.map(function (m) {
+      var e = m.els.slice().sort(function (a, b) { return a - b; });
+      var med = e.length % 2 ? e[(e.length - 1) / 2] : (e[e.length / 2 - 1] + e[e.length / 2]) / 2;
+      return { map: m.map, n: e.length, lo: e[0], hi: e[e.length - 1], med: med, gap: isFinite(groundFt) ? med - groundFt : null, seams: Object.keys(m.seams), src: m.src };
+    }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function mapLine(m) {
+    return m.map + ": " + m.n + " reading" + (m.n > 1 ? "s" : "") + ", " + Math.round(m.lo) + (m.hi - m.lo >= 1 ? " to " + Math.round(m.hi) : "") + " ft" +
+      (m.gap == null ? "" : ", typical " + (m.gap < 0 ? Math.round(-m.gap) + " ft below ground" : Math.round(m.gap) + " ft above ground")) + ", seams: " + m.seams.join(", ");
   }
   // Depth range for one seam from its three nearest readings. Readings that put the seam above ground are ignored.
   function estimateSeam(reads, key, groundFt) {
@@ -2232,10 +2249,16 @@
     // Raw readings so odd numbers can be checked
     var dc = '<details class="dc"><summary>Data check: raw seam readings nearby (' + reads.length + ')</summary>';
     if (!reads.length) dc += '<div class="row"><small>No seam elevation readings within ' + SEAM_SEARCH_M + ' m.</small></div>';
+    var msum = mapSummary(reads, groundFt);
+    if (msum.length) {
+      dc += '<div class="row"><b>By source map</b>';
+      msum.slice(0, 12).forEach(function (m) { dc += '<small>' + esc(mapLine(m)) + '</small>'; });
+      dc += '<small style="color:var(--mute)">If every reading from one map sits far from the ground while another map agrees with it, that map probably counts from a different zero point.</small></div>';
+    }
     reads.slice(0, 24).forEach(function (r) {
       var dp = haveGround ? groundFt - r.elev : null;
       var dTxt = dp == null ? "n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft");
-      dc += '<div class="row"><span class="d">' + esc(dTxt) + '</span><b>' + esc(r.name) + '</b><small>Recorded elevation ' + Math.round(r.elev) + ' ft, ' + Math.round(r.d) + ' m away to the ' + compassWord(r.brg) + ' (' + esc(r.src) + ')</small></div>';
+      dc += '<div class="row"><span class="d">' + esc(dTxt) + '</span><b>' + esc(r.name) + '</b><small>Recorded elevation ' + Math.round(r.elev) + ' ft, ' + Math.round(r.d) + ' m away to the ' + compassWord(r.brg) + ' (' + esc(r.src) + ', map ' + esc(r.map) + ')</small></div>';
     });
     dc += '<small style="color:var(--mute)">Depth here is ground elevation minus the recorded seam elevation. The state notes that these elevations come from many old maps that use different reference levels, so a seam elevation far above the ground usually points to a different starting level, not to missing ground.</small></details>';
     $("dcheck").innerHTML = dc;
@@ -2265,11 +2288,15 @@
         T.push("- " + (sh.a.ENTRYTYPE || "Entry") + ", " + Math.round(sh.d * 3.28) + " ft away" + (([sh.a.OPERATION, sh.a.COAL_SEAM].filter(Boolean).join(" / ")) ? " (" + [sh.a.OPERATION, sh.a.COAL_SEAM].filter(Boolean).join(" / ") + ")" : ""));
       });
       T.push("");
+      T.push("BY SOURCE MAP");
+      if (!reads.length) T.push("None.");
+      mapSummary(reads, groundFt).slice(0, 12).forEach(function (m) { T.push("- " + mapLine(m)); });
+      T.push("");
       T.push("DATA CHECK: raw seam readings within " + SEAM_SEARCH_M + " m (" + reads.length + ")");
       if (!reads.length) T.push("None.");
       reads.slice(0, 24).forEach(function (r) {
         var dp = haveGround ? groundFt - r.elev : null;
-        T.push("- " + r.name + ": recorded elevation " + Math.round(r.elev) + " ft, " + Math.round(r.d) + " m " + compassWord(r.brg) + " (" + r.src + "), " + (dp == null ? "depth n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft deep")));
+        T.push("- " + r.name + ": recorded elevation " + Math.round(r.elev) + " ft, " + Math.round(r.d) + " m " + compassWord(r.brg) + " (" + r.src + ", map " + r.map + "), " + (dp == null ? "depth n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft deep")));
       });
       lastReport = T.join("\n");
     } catch (e) { lastReport = ""; }
