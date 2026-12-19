@@ -439,7 +439,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.8.12 (shows which map each seam reading came from)";
+  var BUILD = "build 5.8.13 (tests the ground at each reading's own spot)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2082,7 +2082,7 @@
   function inspect(lat, lon, src) {
     src = src || (lastQ && lastQ.src) || "gps";
     if (busy) { queued = { lat: lat, lon: lon, src: src }; return; }
-    busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = "";
+    busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = ""; ownTok++;
     $("grabCoord").textContent = coordLine(src, lat, lon);
     applyHighlight(lat, lon);
     setVerdict("wait", "Checking mine records...", "");
@@ -2114,7 +2114,7 @@
       var a = f.attributes || {}, g = f.geometry || {};
       var e = Number(a[elevField]), key = norm(a.COAL_SEAM);
       if (!key || a[elevField] == null || !isFinite(e) || g.x == null || g.y == null) return;
-      out.push({ key: key, name: a.COAL_SEAM, elev: e, d: dist(lat, lon, g.y, g.x), brg: bearing(lat, lon, g.y, g.x), src: src, map: String(a.MAP_SOURCE || a.MINE_NAME || "unknown") });
+      out.push({ key: key, name: a.COAL_SEAM, elev: e, d: dist(lat, lon, g.y, g.x), brg: bearing(lat, lon, g.y, g.x), src: src, map: String(a.MAP_SOURCE || a.MINE_NAME || "unknown"), y: g.y, x: g.x });
     });
     return out;
   }
@@ -2135,6 +2135,39 @@
     return m.map + ": " + m.n + " reading" + (m.n > 1 ? "s" : "") + ", " + Math.round(m.lo) + (m.hi - m.lo >= 1 ? " to " + Math.round(m.hi) : "") + " ft" +
       (m.gap == null ? "" : ", typical " + (m.gap < 0 ? Math.round(-m.gap) + " ft below ground" : Math.round(m.gap) + " ft above ground")) + ", seams: " + m.seams.join(", ");
   }
+  // Looks up the real ground height at each reading's own mapped spot (a few per map), to tell a map placed in the wrong spot from a map with a different zero point
+  function median(a) { var e = a.slice().sort(function (x, y) { return x - y; }), n = e.length; return n % 2 ? e[(n - 1) / 2] : (e[n / 2 - 1] + e[n / 2]) / 2; }
+  function pickSample(reads) {
+    var per = {}, out = [];
+    for (var i = 0; i < reads.length && out.length < 15; i++) { var r = reads[i]; per[r.map] = (per[r.map] || 0) + 1; if (per[r.map] <= 3) out.push(r); }
+    return out;
+  }
+  function runOwnGround(reads) {
+    var sample = pickSample(reads);
+    return Promise.all(sample.map(function (r) {
+      var q = fwd(r.y, r.x);
+      return getJSON(URL_EPQS, { x: q[1], y: q[0], units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
+        var v = parseFloat(j.value); if (isFinite(v)) { r.gAt = v; r.dAt = v - r.elev; }
+      }).catch(function () {});
+    })).then(function () {
+      var done = sample.filter(function (r) { return r.gAt != null; });
+      if (!done.length) return { n: 0, below: 0, maps: [] };
+      var by = {}, order = [];
+      done.forEach(function (r) { var m = by[r.map]; if (!m) { m = by[r.map] = { map: r.map, g: [], d: [] }; order.push(m); } m.g.push(r.gAt); m.d.push(r.dAt); });
+      return { n: done.length, below: done.filter(function (r) { return r.dAt >= 0; }).length,
+        maps: order.map(function (m) { return { map: m.map, n: m.g.length, g: median(m.g), d: median(m.d) }; }) };
+    });
+  }
+  function ownLine(m) {
+    return m.map + ": " + m.n + " tested, ground there about " + Math.round(m.g) + " ft, seam about " + Math.round(Math.abs(m.d)) + " ft " + (m.d >= 0 ? "below" : "above") + " the ground at its own spot";
+  }
+  function ownVerdict(res) {
+    if (!res || !res.n) return "Could not look up ground heights right now.";
+    var f = res.below / res.n;
+    if (f >= 0.8) return "Most readings fall below the ground at their own spot. That suggests they sit on higher ground than your pin, so the old maps may be placed off from here, and their zero point may be fine. Treat depths here as unreliable.";
+    if (f <= 0.2) return "Most readings are still above the ground even at their own spot. That suggests those maps use a different zero point than sea level.";
+    return "Mixed results: some readings fall below the ground at their own spot and some do not. This does not settle it.";
+  }
   // Depth range for one seam from its three nearest readings. Readings that put the seam above ground are ignored.
   function estimateSeam(reads, key, groundFt) {
     var rs = reads.filter(function (r) { return r.key === key; }).slice(0, 3);
@@ -2154,7 +2187,7 @@
     return e.spread >= 20 ? "~" + Math.round(e.lo) + " to " + Math.round(e.hi) + " ft" : "~" + Math.round(e.mid) + " ft";
   }
 
-  var lastReport = "";
+  var lastReport = "", ownTok = 0;
   function render(lat, lon, qlat, qlon, moa, groundFt, seamRes, portRes, shaftRes, near) {
     var haveGround = isFinite(groundFt);
     var reads = readingsFrom(seamRes.features, qlat, qlon, "COAL_ELEVATION", "seam point")
@@ -2254,6 +2287,7 @@
       dc += '<div class="row"><b>By source map</b>';
       msum.slice(0, 12).forEach(function (m) { dc += '<small>' + esc(mapLine(m)) + '</small>'; });
       dc += '<small style="color:var(--mute)">If every reading from one map sits far from the ground while another map agrees with it, that map probably counts from a different zero point.</small></div>';
+      dc += '<div class="row" id="ownGround"><b>Ground at each reading\'s own spot</b><small>Checking...</small></div>';
     }
     reads.slice(0, 24).forEach(function (r) {
       var dp = haveGround ? groundFt - r.elev : null;
@@ -2264,6 +2298,8 @@
     $("dcheck").innerHTML = dc;
 
     // Plain text copy of everything in the panel, so it can be pasted into a message
+    var ownRes = null;
+    function makeReport() {
     try {
       var T = [];
       T.push("MineSeeker underground report (" + BUILD + ")");
@@ -2291,15 +2327,37 @@
       T.push("BY SOURCE MAP");
       if (!reads.length) T.push("None.");
       mapSummary(reads, groundFt).slice(0, 12).forEach(function (m) { T.push("- " + mapLine(m)); });
+      if (ownRes) {
+        T.push("");
+        T.push("GROUND AT EACH READING'S OWN SPOT (" + ownRes.n + " readings tested)");
+        ownRes.maps.forEach(function (m) { T.push("- " + ownLine(m)); });
+        T.push(ownVerdict(ownRes));
+      } else if (reads.length) {
+        T.push("");
+        T.push("GROUND AT EACH READING'S OWN SPOT: still checking when this was copied. Copy again in a few seconds.");
+      }
       T.push("");
       T.push("DATA CHECK: raw seam readings within " + SEAM_SEARCH_M + " m (" + reads.length + ")");
       if (!reads.length) T.push("None.");
       reads.slice(0, 24).forEach(function (r) {
         var dp = haveGround ? groundFt - r.elev : null;
-        T.push("- " + r.name + ": recorded elevation " + Math.round(r.elev) + " ft, " + Math.round(r.d) + " m " + compassWord(r.brg) + " (" + r.src + ", map " + r.map + "), " + (dp == null ? "depth n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft deep")));
+        T.push("- " + r.name + ": recorded elevation " + Math.round(r.elev) + " ft, " + Math.round(r.d) + " m " + compassWord(r.brg) + " (" + r.src + ", map " + r.map + "), " + (dp == null ? "depth n/a" : (dp < 0 ? "~" + Math.round(-dp) + " ft above ground" : "~" + Math.round(dp) + " ft deep")) + (r.gAt != null ? "; ground at its own spot " + Math.round(r.gAt) + " ft, seam " + Math.abs(Math.round(r.dAt)) + " ft " + (r.dAt >= 0 ? "below" : "above") : ""));
       });
-      lastReport = T.join("\n");
-    } catch (e) { lastReport = ""; }
+      return T.join("\n");
+    } catch (e) { return ""; }
+    }
+    lastReport = makeReport();
+    if (reads.length) {
+      var myTok = ++ownTok;
+      runOwnGround(reads).then(function (res) {
+        if (myTok !== ownTok) return;
+        ownRes = res;
+        var box = $("ownGround");
+        if (box) box.innerHTML = "<b>Ground at each reading's own spot</b>" + res.maps.map(function (m) { return "<small>" + esc(ownLine(m)) + "</small>"; }).join("") + "<small>" + esc(ownVerdict(res)) + "</small>" +
+          "<small style=\"color:var(--mute)\">This assumes each reading is placed correctly on its own map. A few readings per map were tested.</small>";
+        lastReport = makeReport();
+      }).catch(function () {});
+    }
     syncSheet();
   }
 

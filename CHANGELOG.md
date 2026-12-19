@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.8.13 (2026-12-19)
+- New test in Data check and the copied report: for a few readings from each source map (up to 15), the app looks up the real ground height at the reading's own mapped spot. If the seam is below the ground there, the zero point is probably fine and the old map is placed off from your spot. If it is still above the ground there, that map probably counts from a different zero point. The result assumes each reading is placed correctly on its own map, and says "mixed" when it cannot tell.
+
 ## Build 5.8.12 (2026-12-19)
 - Data check and the copied report now show which source map each seam reading came from, plus a "By source map" summary (number of readings, lowest and highest elevation, typical gap from the ground, seams). A map that counts from a different zero point should stand out against maps that agree with the ground.
 
