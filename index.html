@@ -141,10 +141,17 @@
   .rbar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin:6px 0; }
   .leaflet-container a.leaflet-popup-close-button { width:38px !important; height:38px !important; font-size:28px !important; line-height:36px !important; }
   .leaflet-popup-content { margin:14px 38px 14px 18px !important; }
+  #xhair { display:none; position:fixed; inset:0; z-index:450; pointer-events:none; }
+  #xhPlus { position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; }
+  #xhPlus::before, #xhPlus::after { content:""; position:absolute; background:#fff; box-shadow:0 0 0 1px #14110f; }
+  #xhPlus::before { left:10px; top:0; width:2px; height:22px; }
+  #xhPlus::after { left:0; top:10px; width:22px; height:2px; }
+  #xhChip { display:none; position:absolute; left:50%; top:calc(50% + 20px); transform:translateX(-50%); max-width:86%; text-align:center; pointer-events:none; font-size:12px; }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="xhair"><div id="xhPlus"></div><div class="chip" id="xhChip"></div></div>
 <div id="loadBar"><i></i></div>
 
 <div id="topbar">
@@ -180,6 +187,7 @@
   <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
   <div><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
+  <div><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
   <div><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
   <div><i style="background:#ffd600;border:1px solid #1a1200;width:16px;height:4px;vertical-align:middle"></i>Gas transmission pipeline (approximate)</div>
@@ -267,8 +275,10 @@
     </select>
     <div id="lyGroundNote" style="font-size:12px;color:var(--mute);margin:2px 0 8px;display:none"></div>
     <div class="btns" id="lyGeoKeyRow" style="display:none"><button class="btn alt" id="lyGeoKey">Rock color key</button></div>
+    <label class="chk"><input type="checkbox" id="lyCross"> Show the rock name under the center of the screen (uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
+    <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mine permits (state outlines)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
@@ -310,6 +320,12 @@
     <h4>Purple, blue and green dots</h4>
     <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
 
+    <h4>Quarries</h4>
+    <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip.</p>
+
+    <h4>Rock key and the center label</h4>
+    <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
+
     <h4>Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
 
@@ -329,10 +345,10 @@
     <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
 
     <h4>When nothing shows up</h4>
-    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
+    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells and bedrock geology), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells and bedrock geology), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -519,7 +535,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.12 (long press card and parcel report)";
+  var BUILD = "build 5.13 (quarries, on-screen rock key, center label)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -532,6 +548,7 @@
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_WATER    = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWellsLocated/MapServer/0/query";
+  var URL_QUARRY   = DEP + "DMO_MiningPermitsIndustrialMineralsSurfaceHistoric/MapServer/0/query";   // state non-coal surface mine permit outlines (quarries)
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
   var URL_BEDQ     = "https://imagery.pasda.psu.edu/ArcGIS/rest/services/pasda/DCNR2/MapServer/11/query";   // state bedrock geologic units (tap lookup)
@@ -724,6 +741,7 @@
   var wellsOn = lsGet("ms_wells", "1") !== "0";
   var springsOn = lsGet("ms_springs", "1") !== "0";
   var waterOn = lsGet("ms_water", "1") !== "0";
+  var quarryOn = lsGet("ms_quarry", "1") !== "0";
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
   var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
@@ -808,12 +826,15 @@
   var wellsLayer = L.layerGroup();
   var springsLayer = L.layerGroup();
   var waterLayer = L.layerGroup();
+  var quarryLayer = L.layerGroup();
+  var quarryData = [];
   var parcelLayer = L.layerGroup();
   var pipesLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
   if (wellsOn) wellsLayer.addTo(map);
   if (springsOn) springsLayer.addTo(map);
   if (waterOn) waterLayer.addTo(map);
+  if (quarryOn) quarryLayer.addTo(map);
   if (parcelsOn) parcelLayer.addTo(map);
   if (pipesOn) pipesLayer.addTo(map);
 
@@ -1052,24 +1073,106 @@
     modelLookup(ll).then(function (h) { depH = h; paint(); }, function () { depH = "Could not estimate the depth right now."; paint(); });
     soilLookup(ll).then(function (h) { soilH = h; paint(); }, function () { soilH = "Could not look up the soil right now."; paint(); });
   }
-  function showGeoKey() {
-    $("geoKeyTitle").textContent = "Rock color key";
-    $("geoKeyIntro").textContent = "One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so press and hold the map to see exactly which age and rock unit a spot is.";
-    $("geoKeyBody").innerHTML = HG + " Loading the color key...";
-    show("pLayers", false); show("pGeoKey", true);
-    loadGeoLegend().then(function (layers) {
-      var h = "";
-      layers.forEach(function (ly) {
-        legendGroups(ly).forEach(function (gr, i, arr) {
-          var labs = gr.labels.slice(0, 10).map(esc).join("; ") + (gr.labels.length > 10 ? "; and " + (gr.labels.length - 10) + " more" : "");
-          h += '<div style="display:flex;gap:10px;margin:8px 0;align-items:flex-start">' + swatchImg(gr) + "<div><b>" + esc(ly.layerName) + (arr.length > 1 ? " (shade " + (i + 1) + ")" : "") + "</b>" + (labs ? '<br><span style="color:var(--mute);font-size:12px">' + labs + "</span>" : "") + "</div></div>";
-        });
+  // Rock ages that are actually on screen, most common first, from one lookup over the whole view
+  function viewUnits(res) {
+    var by = {}, order = [];
+    (res || []).forEach(function (r) {
+      var ln = String(r.layerName || "");
+      if (/^(faults|dikes)$/i.test(ln)) return;
+      var k = String(r.layerId);
+      if (!by[k]) { by[k] = { layerId: r.layerId, layerName: ln, n: 0, units: {} }; order.push(by[k]); }
+      by[k].n++;
+      var u = r.value && r.value !== "Null" ? String(r.value) : "";
+      if (u) by[k].units[u] = (by[k].units[u] || 0) + 1;
+    });
+    order.forEach(function (g) { g.unitList = Object.keys(g.units).sort(function (a, b) { return g.units[b] - g.units[a]; }); });
+    return order.sort(function (a, b) { return b.n - a.n; });
+  }
+  function viewKeyHtml(res, legend) {
+    var groups = viewUnits(res);
+    return groups.map(function (g) {
+      var chips = "";
+      (legend || []).forEach(function (ly) { if (ly.layerId === g.layerId) chips = legendGroups(ly).map(swatchImg).join(" "); });
+      var us = g.unitList.slice(0, 8).map(esc).join("; ") + (g.unitList.length > 8 ? "; and " + (g.unitList.length - 8) + " more" : "");
+      return '<div style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><div style="min-width:24px">' + chips + "</div><div><b>" + esc(g.layerName) + "</b>" + (us ? '<br><span style="color:var(--mute);font-size:12px">' + us + "</span>" : "") + "</div></div>";
+    }).join("");
+  }
+  function fullKeyHtml(layers) {
+    var h = "";
+    (layers || []).forEach(function (ly) {
+      legendGroups(ly).forEach(function (gr, i, arr) {
+        var labs = gr.labels.slice(0, 10).map(esc).join("; ") + (gr.labels.length > 10 ? "; and " + (gr.labels.length - 10) + " more" : "");
+        h += '<div style="display:flex;gap:10px;margin:8px 0;align-items:flex-start">' + swatchImg(gr) + "<div><b>" + esc(ly.layerName) + (arr.length > 1 ? " (shade " + (i + 1) + ")" : "") + "</b>" + (labs ? '<br><span style="color:var(--mute);font-size:12px">' + labs + "</span>" : "") + "</div></div>";
       });
-      $("geoKeyBody").innerHTML = h || "The color key is not available right now.";
-    }, function () { $("geoKeyBody").textContent = "Could not load the color key right now."; });
+    });
+    return h;
+  }
+  function viewIdParams() {
+    var b = map.getBounds(), e = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(",");
+    return { f: "json", geometry: e, geometryType: "esriGeometryEnvelope", sr: "4326", layers: "all", tolerance: "0", mapExtent: e, imageDisplay: "400,400,96", returnGeometry: "false" };
+  }
+  var geoKeyAll = false, geoKeyTok = 0;
+  function showGeoKey() {
+    var tok = ++geoKeyTok, z = map.getZoom(), local = !geoKeyAll && z >= 9;
+    $("geoKeyTitle").textContent = "Rock color key";
+    $("geoKeyIntro").textContent = local
+      ? "Only the rock ages on your screen right now, most common first, with the rock units of each listed under its name. Similar colors are neighboring ages, so press and hold the map to see exactly which one a spot is."
+      : "One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so press and hold the map to see exactly which age and rock unit a spot is.";
+    $("geoKeyBody").innerHTML = HG + (local ? " Checking which rocks are on your screen..." : " Loading the color key...");
+    show("pLayers", false); show("pGeoKey", true);
+    function modeBtn(label) { return '<div class="btns"><button class="btn alt" id="geoKeyMode">' + label + "</button></div>"; }
+    function wire() { var b = $("geoKeyMode"); if (b) b.onclick = function () { geoKeyAll = !geoKeyAll; showGeoKey(); }; }
+    function showFull(note) {
+      loadGeoLegend().then(function (layers) {
+        if (tok !== geoKeyTok) return;
+        $("geoKeyBody").innerHTML = (note ? '<p style="color:var(--mute);font-size:12px">' + esc(note) + "</p>" : "") + (fullKeyHtml(layers) || "The color key is not available right now.") + (z >= 9 && geoKeyAll ? modeBtn("Show only what is on screen") : "");
+        wire();
+      }, function () { if (tok === geoKeyTok) $("geoKeyBody").textContent = "Could not load the color key right now."; });
+    }
+    if (!local) { showFull(z < 9 && !geoKeyAll ? "Zoom in closer to see just the rocks on your screen. Showing every color for now." : ""); return; }
+    Promise.all([getJSON(URL_GEO + "/identify", viewIdParams()), loadGeoLegend().catch(function () { return []; })]).then(function (a) {
+      if (tok !== geoKeyTok) return;
+      var res = (a[0] && a[0].results) || [], h = viewKeyHtml(res, a[1]);
+      if (!h) { showFull("No rock ages came back for this view, so here is every color."); return; }
+      $("geoKeyBody").innerHTML = h + (res.length >= 1000 ? '<p style="color:var(--mute);font-size:12px">This view is large, so the list may be incomplete. Zoom in for a complete list.</p>' : "") + modeBtn("Show every color");
+      wire();
+    }, function () { if (tok === geoKeyTok) showFull("Could not check the screen just now, so here is every color."); });
   }
   map.on("moveend", function () { clearTimeout(soilTimer); soilTimer = setTimeout(loadSoilView, 450); });
   applyGround();
+
+  // ---------- Optional label: the rock under the center of the screen ----------
+  var crossOn = lsGet("ms_cross", "0") === "1", crossTok = 0, crossTimer = null, crossKey = "";
+  function xhairHtml(res, legend) {
+    var hit = (res || []).filter(function (r) { return !/^(faults|dikes)$/i.test(String(r.layerName || "")); })[0];
+    if (!hit) return "No rock unit here";
+    var chip = "";
+    (legend || []).forEach(function (ly) { if (ly.layerId === hit.layerId) { var gs = legendGroups(ly); if (gs.length === 1) chip = swatchImg(gs[0]) + " "; } });
+    return chip + esc(hit.layerName) + (hit.value && hit.value !== "Null" ? ": " + esc(hit.value) : "");
+  }
+  function runCross() {
+    if (!crossOn) return;
+    var chipEl = $("xhChip"), z = map.getZoom();
+    if (z < 10) { chipEl.innerHTML = "Zoom in a little to see the rock under the center"; chipEl.style.opacity = "0.8"; crossKey = ""; return; }
+    var c = map.getCenter(), k = c.lat.toFixed(4) + "," + c.lng.toFixed(4);
+    if (k === crossKey) return;
+    var tok = ++crossTok;
+    chipEl.style.opacity = "0.55";
+    Promise.all([getJSON(URL_GEO + "/identify", idParams(c, 2)), loadGeoLegend().catch(function () { return []; })]).then(function (a) {
+      if (tok !== crossTok || !crossOn) return;
+      crossKey = k; chipEl.innerHTML = xhairHtml((a[0] && a[0].results) || [], a[1]); chipEl.style.opacity = "1";
+    }, function () { if (tok === crossTok) { crossKey = ""; chipEl.innerHTML = ""; chipEl.style.display = "none"; } });
+    chipEl.style.display = "block";
+  }
+  function updateCross() {
+    clearTimeout(crossTimer); crossTok++;
+    $("xhair").style.display = crossOn ? "block" : "none";
+    if (!crossOn) return;
+    var chipEl = $("xhChip"); chipEl.style.display = "block";
+    crossTimer = setTimeout(runCross, 600);
+  }
+  map.on("moveend", updateCross);
+  updateCross();
 
   // ---------- Long press: select a parcel or a spot, a short card, and the full report ----------
   var selLayer = L.layerGroup().addTo(map);
@@ -1133,12 +1236,12 @@
       $("cardTitle").textContent = titleCase(t.pr.MUNICIPA_1 || "Property");
       $("cardSub").textContent = "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
       var m = parcelMines(t.hit); t.mines = m;
-      $("cardChips").innerHTML = chipHtml(m);
+      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t);
       if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
     } else {
       $("cardTitle").textContent = "Selected spot";
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
-      $("cardChips").innerHTML = '<span class="cchip wait">' + (parcelsOn ? "No property outline here (Luzerne County only)" : "Property lines are off. Turn them on in Layers to select a whole parcel.") + "</span>";
+      $("cardChips").innerHTML = '<span class="cchip wait">' + (parcelsOn ? "No property outline here (Luzerne County only)" : "Property lines are off. Turn them on in Layers to select a whole parcel.") + "</span>" + quarryChips(t);
     }
     $("cardMore").textContent = t.hit ? "Learn everything about this parcel" : "Learn about this spot";
   }
@@ -1291,6 +1394,7 @@
         rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
       }
       rep.secs.push({ id: "spot", title: t.hit ? "At the spot you pressed" : "At this spot", open: !t.hit, html: spotBody(parts) });
+      rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0, html: quarryBody(t) });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
       rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: REP_NOTES });
       $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub;
@@ -2445,6 +2549,7 @@
       if (wellsOn) need.push("wells");
       if (springsOn) need.push("springs");
       if (waterOn) need.push("water wells");
+      if (quarryOn) need.push("quarries");
     }
     return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
   }
@@ -2460,7 +2565,7 @@
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
-    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
@@ -2511,6 +2616,10 @@
     if (waterOn && ptsOk) {
       track("water wells", getJSON(URL_WATER, Object.assign({}, plain, { outFields: WATER_FIELDS })))
         .then(function (g) { if (tok !== viewTok) return; fresh(waterLayer); addWater(g); }).catch(function (e) { layerFail("Water wells", e); });
+    }
+    if (quarryOn && ptsOk) {
+      track("quarries", getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarries(g); }).catch(function (e) { layerFail("Quarries", e); });
     }
     if (springsOn && ptsOk) {
       track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
@@ -2594,6 +2703,66 @@
       }
     }).addTo(amlLayer);
     layer.bringToBack();   // keeps dots above the area so they stay tappable
+  }
+  // ---------- Quarries: state permit outlines for non-coal (industrial mineral) surface mines ----------
+  var QUARRY_TEXT = "A violet outline like this is a state permit area for mining stone, sand, clay or other non-coal minerals. Older outlines were traced from scanned paper permit maps, so the edge can sit off from the real pit, and the list includes closed operations. The material comes from the state record and may be blank or general.";
+  function quarryYear(v) { if (isNum(v) && v > 1e11) return String(new Date(v).getUTCFullYear()); return v ? String(v).slice(0, 10) : ""; }
+  function quarryText(v) { var s = String(v == null ? "" : v).trim(); return /^(null|none|n\/a|unknown)$/i.test(s) ? "" : s; }
+  function quarryInfo(p) {
+    p = p || {};
+    return { name: quarryText(pickCI(p, "mine_name")), company: quarryText(pickCI(p, "company")), mineral: quarryText(pickCI(p, "mineral")), permit: quarryText(pickCI(p, "permit_number")),
+      issued: quarryYear(pickCI(p, "permit_issue")), type: quarryText(pickCI(p, "permit_type")), seam: quarryText(pickCI(p, "coal_seam")), misc: quarryText(pickCI(p, "misc")) };
+  }
+  function quarryRows(q) {
+    var rows = ["Material: " + (q.mineral ? esc(q.mineral) : "not recorded in the state record")];
+    if (q.company) rows.push("Company: " + esc(q.company));
+    if (q.permit) rows.push("Permit: " + esc(q.permit) + (q.issued ? ", issued " + esc(q.issued) : ""));
+    else if (q.issued) rows.push("Permit issued: " + esc(q.issued));
+    if (q.type) rows.push("Permit type: " + esc(q.type));
+    if (q.seam) rows.push("Coal seam: " + esc(q.seam));
+    if (q.misc) rows.push("Notes: " + esc(q.misc.slice(0, 200)));
+    return rows;
+  }
+  function quarryHtml(p, ll) {
+    var q = quarryInfo(p);
+    return "<b>" + esc(q.name || "Quarry or industrial mineral mine") + "</b><br>" + quarryRows(q).join("<br>") + "<br><i>" + esc(QUARRY_TEXT) + "</i>" + coordLinks(ll.lat, ll.lng);
+  }
+  function addQuarries(g) {
+    tooMany(g, "Quarries");
+    quarryData = ((g && g.features) || []).filter(function (f) { return f && f.geometry; }).map(function (f) { return { geometry: f.geometry, properties: f.properties || {} }; });
+    var layer = L.geoJSON(g, {
+      style: function () { return { color: "#b388ff", weight: 2, fillColor: "#b388ff", fillOpacity: 0.1 }; },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(quarryHtml(f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(quarryLayer);
+    layer.bringToBack();
+  }
+  function quarryAtPoint(ll) { return quarryData.filter(function (q) { return geomHas(q.geometry, ll.lng, ll.lat); }); }
+  // Approximate overlap test: some corner of one outline lies inside the other
+  function quarryTouches(qg, pg) {
+    function anyIn(g1, g2) { return polysOf(g1).some(function (poly) { return poly[0].some(function (v) { return geomHas(g2, v[0], v[1]); }); }); }
+    return anyIn(qg, pg) || anyIn(pg, qg);
+  }
+  function quarryHits(t) {
+    if (!quarryOn) return [];
+    return t.hit ? quarryData.filter(function (q) { return quarryTouches(q.geometry, t.hit.geometry); }) : quarryAtPoint(t.ll);
+  }
+  function quarryChips(t) {
+    var hits = quarryHits(t), h = "";
+    hits.slice(0, 2).forEach(function (q) { var i = quarryInfo(q.properties); h += '<span class="cchip">Quarry permit: ' + esc(i.name || "unnamed") + (i.mineral ? ", " + esc(i.mineral) : "") + "</span>"; });
+    if (hits.length > 2) h += '<span class="cchip">and ' + (hits.length - 2) + " more quarry permits</span>";
+    return h;
+  }
+  function quarryBody(t) {
+    if (!quarryOn) return "The Quarries layer is switched off. Turn it on in Layers.";
+    var hits = quarryHits(t);
+    var h = hits.length ? hits.map(function (q) { var i = quarryInfo(q.properties); return "<b>" + esc(i.name || "Quarry or industrial mineral mine") + "</b><br>" + quarryRows(i).join("<br>"); }).join("<br><br>")
+      : (t.hit ? "No quarry permit outline touches this parcel in the data that has loaded." : "This spot is not inside a quarry permit outline in the data that has loaded.");
+    return h + '<br><span class="mute">Outlines come from old scanned permit maps and can sit off from the real pit. They load from about the 1 mile map scale.</span>';
   }
   // Well popups list whatever the state record holds, so they work even if field names differ by layer
   var SKIP_ATTR = { OBJECTID: 1, FID: 1, GLOBALID: 1, SHAPE: 1 };
@@ -2840,7 +3009,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
@@ -3316,7 +3485,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
@@ -3337,6 +3506,11 @@
     waterOn = this.checked; lsSet("ms_water", waterOn ? "1" : "0");
     if (waterOn) { waterLayer.addTo(map); reloadData(); } else { map.removeLayer(waterLayer); waterLayer.clearLayers(); }
   };
+  $("lyQuarry").onchange = function () {
+    quarryOn = this.checked; lsSet("ms_quarry", quarryOn ? "1" : "0");
+    if (quarryOn) { quarryLayer.addTo(map); reloadData(); } else { map.removeLayer(quarryLayer); quarryLayer.clearLayers(); quarryData = []; }
+  };
+  $("lyCross").onchange = function () { crossOn = this.checked; lsSet("ms_cross", crossOn ? "1" : "0"); crossKey = ""; updateCross(); };
   $("lyParcels").onchange = function () {
     parcelsOn = this.checked; lsSet("ms_parcels", parcelsOn ? "1" : "0");
     if (parcelsOn) { parcelLayer.addTo(map); reloadData(); } else { map.removeLayer(parcelLayer); parcelLayer.clearLayers(); }

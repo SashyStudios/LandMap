@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.13 (2026-12-20)
+- New Quarries layer: violet outlines from the state's non-coal (industrial mineral) surface mine permits. Tap one for the mine name, company, permit number and year, and the material on the state record (such as sandstone or limestone). If the state record has no material, the popup says so instead of guessing. Older outlines were traced from scanned paper maps, so the edge can be off, and closed quarries are included. It is on by default, loads from about the 1 mile scale, and has a Key entry.
+- Press and hold inside a quarry outline (or on a parcel it touches) adds a quarry chip to the card, and the report has a new Quarries section with the details.
+- The rock color key now lists only the rock ages on your screen, most common first, with the rock units found for each. A button switches to every color. Zoomed far out, or if the lookup fails, it shows every color with a note.
+- New optional switch in Layers: show the rock name under the center of the screen, with a crosshair. It checks the state map about half a second after you stop moving, and is off by default.
+- Not confirmed on a phone yet: whether the Mineral field is filled in for the quarry near Bunker Hill, and how the on-screen key lookup performs. Tested with stand-in answers only. Quarry permit data has no listed license, so it joins the data-terms list.
+
 ## Build 5.12 (2026-12-20)
 - Press and hold now selects. A plain tap on bare map does nothing, so scrolling no longer opens popups. Press and hold a spot, or inside a pink property outline, and the property is highlighted with a ring at your finger and a card slides up from the bottom.
 - The card shows the town, parcel ID and approximate acres, short chips for mined seams and shafts (refreshing in place while mine records load), and three buttons: Learn everything about this parcel (or this spot), Underground report here, and Drop a pin here. Dropping a pin by hand moved from long press to that button.
