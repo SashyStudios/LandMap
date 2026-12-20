@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.14.2 (2026-12-20)
+- Share several now sends photos. A new Include photos checkbox (on by default) shows how many photos are going. Tapping Share link or Copy link uploads each selected pin's photo to the photo drop first, with progress like "Uploading photos: 3 of 8", then asks for one more tap on a "Ready. Tap to share" button, because the phone only opens its share sheet right after a tap. The other phone downloads all the photos when they tap Add to my map. Unchecking the box sends locations only.
+- If some uploads fail (weak signal, or the photo drop's limit of 60 photos per address per day), the rest are still sent and the app says how many photos did not go. A photo already uploaded this session is not uploaded again, unless it is more than 6 days old.
+- Photos in the photo drop are now kept for 7 days instead of 30. This needs the updated worker/photo-worker.js pasted into the Cloudflare Worker and deployed. Until that is done the drop still keeps photos for 30 days, although the app's wording says 7.
+- Not confirmed on a phone yet: uploading a batch of real photos and receiving them on a second phone.
+
 ## Build 5.14.1 (2026-12-20)
 - The rock and soil color key button moved out of Layers. It now sits at the top of the Key panel on the map, shows only while bedrock or soil colors are switched on, and says Soil color key or Rock color key to match. Closing the key returns to the map.
 

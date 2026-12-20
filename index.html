@@ -558,9 +558,10 @@
     <input id="sName" type="text" maxlength="40" placeholder="Example: Josh">
     <label>What to send</label>
     <div id="sCats"></div>
+    <label class="chk" id="sPhotoRow" style="display:none"><input type="checkbox" id="sPhotos" checked> <span id="sPhotoLabel">Include photos</span></label>
     <div id="sCount"></div>
     <div id="sInfo"></div>
-    <p style="font-size:12px;color:var(--mute)">A link carries pins and drawings but not photos. To send a photo, open the pin and tap Share this pin. If you send mine openings or pits, remind the person to stay out and stay back.</p>
+    <p style="font-size:12px;color:var(--mute)">Photos upload to a private photo drop and are kept for 7 days. Anyone who has the link can see them until then, and the other phone saves its own copy when they tap Add to my map. If you send mine openings or pits, remind the person to stay out and stay back.</p>
     <div class="btns wrap">
       <button class="btn" id="sLink">Share link</button>
       <button class="btn alt" id="sCopy">Copy link</button>
@@ -592,7 +593,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.14.1 (trails, key button moved)";
+  var BUILD = "build 5.14.2 (photos in Share several)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2509,11 +2510,11 @@
     return new File([arr], name, { type: m[1] });
   }
   // Upload the photo to the photo drop. Resolves to its id, or null when photos are not set up or it fails.
-  var photoIds = {};
+  var photoIds = {}, photoIdsT = {}, PHOTO_CACHE_MS = 6 * 24 * 60 * 60 * 1000;   // the photo drop keeps photos 7 days, so a code older than 6 days is not reused
   function uploadPhoto(p) {
     if (!PHOTO_API || !p.photo) return Promise.resolve(null);
     var key = p.id + ":" + p.photo.length;
-    if (photoIds[key]) return Promise.resolve(photoIds[key]);
+    if (photoIds[key] && Date.now() - (photoIdsT[key] || 0) < PHOTO_CACHE_MS) return Promise.resolve(photoIds[key]);
     var f; try { f = dataUrlToFile(p.photo, "pin-photo.jpg"); } catch (e) { f = null; }
     if (!f) return Promise.resolve(null);
     var ctl = window.AbortController ? new AbortController() : null, to = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
@@ -2523,7 +2524,7 @@
       return r.json();
     }).then(function (j) {
       if (!j || !PHOTO_ID_RE.test(j.id)) throw new Error("bad reply");
-      photoIds[key] = j.id; return j.id;
+      photoIds[key] = j.id; photoIdsT[key] = Date.now(); return j.id;
     }).catch(function (e) { clearTimeout(to); return null; });
   }
   var shareReady = null;   // a share that is built and waiting for one more tap
@@ -2854,13 +2855,18 @@
   var shareTok = 0;
   function updateShareInfo() {
     var sel = shareSelected(), tl = shareTrailList(), tok = ++shareTok;
+    resetShareBtns();
     var withPhotos = sel.filter(function (p) { return p.photo; }).length;
+    var inc = !!(withPhotos && PHOTO_API && $("sPhotos").checked);
+    $("sPhotoRow").style.display = withPhotos && PHOTO_API ? "block" : "none";
+    $("sPhotoLabel").textContent = "Include photos (" + withPhotos + (withPhotos === 1 ? " photo" : " photos") + ", kept 7 days)";
     $("sCount").textContent = (sel.length + tl.length) + " item" + (sel.length + tl.length === 1 ? "" : "s") + " selected" +
-      (withPhotos ? ". " + withPhotos + (withPhotos === 1 ? " has a photo, which the link leaves out. Use Share this pin on the pin to send its photo." : " have photos, which the link leaves out. Use Share this pin on each pin to send its photo.") : "");
+      (withPhotos ? ". " + (inc ? withPhotos + (withPhotos === 1 ? " photo will upload when you share." : " photos will upload when you share.") : withPhotos + (withPhotos === 1 ? " has a photo, which will be left out." : " have photos, which will be left out.")) : "");
     if (!sel.length && !tl.length) { $("sInfo").textContent = ""; return; }
     buildLink(sel, tl).then(function (u) {
       if (tok !== shareTok) return;
-      $("sInfo").textContent = "Link length: " + u.length.toLocaleString() + " characters." + (u.length > 4000 ? " That is long for some messaging apps. If the link will not open, send fewer pins at a time." : "");
+      var ulen = u.length + (inc ? withPhotos * 24 : 0);
+      $("sInfo").textContent = "Link length: about " + ulen.toLocaleString() + " characters." + (ulen > 4000 ? " That is long for some messaging apps. If the link will not open, send fewer pins at a time." : "");
     }).catch(function () {});
   }
   function hazardText(sel) { return sel.some(function (p) { return p.cat === "mine" || p.cat === "pit"; }) ? " Some of these are mine openings or pits. Stay out and stay back." : ""; }
@@ -2871,22 +2877,58 @@
     renderShareCats(); updateShareInfo();
     show("pShare", true);
   };
-  $("sClose").onclick = function () { show("pShare", false); };
+  $("sClose").onclick = function () { resetShareBtns(); show("pShare", false); };
   $("sName").oninput = function () { myName = this.value.trim().slice(0, 40); lsSet("ms_name", myName); updateShareInfo(); };
-  $("sLink").onclick = function () {
+  $("sPhotos").onchange = function () { updateShareInfo(); };
+  // Photos for the selected pins go to the photo drop first, and the link carries their codes
+  var shareBusy = false, sharePrep = null;
+  function resetShareBtns() { sharePrep = null; $("sLink").textContent = "Share link"; $("sCopy").textContent = "Copy link"; }
+  function withPhotoIds(sel) {
+    var want = PHOTO_API && $("sPhotos").checked ? sel.filter(function (p) { return p.photo; }) : [];
+    if (!want.length) return Promise.resolve({ list: sel, failed: 0, total: 0 });
+    var ids = {}, done = 0, failed = 0, i = 0, total = want.length;
+    function next() {
+      if (i >= total) return Promise.resolve();
+      var p = want[i++];
+      return uploadPhoto(p).then(function (id) {
+        done++; if (id) ids[p.id] = id; else failed++;
+        toast("Uploading photos: " + done + " of " + total + "...", true);
+        return next();
+      });
+    }
+    toast("Uploading photos: 0 of " + total + "...", true);
+    return Promise.all([next(), next()]).then(function () {
+      hideToast();
+      return { list: sel.map(function (p) { return ids[p.id] ? Object.assign({}, p, { phId: ids[p.id] }) : p; }), failed: failed, total: total };
+    });
+  }
+  function doShare(sp) {
+    if (navigator.share) return navigator.share({ title: "MineSeeker pins", text: sp.text, url: sp.url }).catch(abortOk);
+    return copyLink(sp.url);
+  }
+  function runShare(kind) {
+    var btn = kind === "link" ? $("sLink") : $("sCopy");
+    if (sharePrep && sharePrep.kind === kind) { var sp = sharePrep; resetShareBtns(); return kind === "link" ? doShare(sp) : copyLink(sp.url); }
+    if (shareBusy) return;
     var sel = shareSelected(), tl = shareTrailList();
     if (!sel.length && !tl.length) { toast("Pick at least one type"); return; }
-    buildLink(sel, tl).then(function (url) {
-      var text = shareText(sel, tl);
-      if (navigator.share) return navigator.share({ title: "MineSeeker pins", text: text, url: url }).catch(abortOk);
-      return copyLink(url);
-    }).catch(function () { toast("Could not share the link"); });
-  };
-  $("sCopy").onclick = function () {
-    var sel = shareSelected(), tl = shareTrailList();
-    if (!sel.length && !tl.length) { toast("Pick at least one type"); return; }
-    buildLink(sel, tl).then(copyLink).catch(function () { toast("Could not make the link"); });
-  };
+    shareBusy = true; $("sLink").disabled = true; $("sCopy").disabled = true;
+    withPhotoIds(sel).then(function (r) {
+      return buildLink(r.list, tl).then(function (url) {
+        var text = shareText(sel, tl);
+        if (r.total) {
+          // Uploading takes a while and the phone only lets a share open right after a tap, so it waits for one more tap
+          sharePrep = { kind: kind, url: url, text: text };
+          btn.textContent = kind === "link" ? "Ready. Tap to share" : "Ready. Tap to copy";
+          toast(r.failed ? r.failed + (r.failed === 1 ? " photo" : " photos") + " did not upload (weak signal, or the limit of 60 photos a day was reached). Tap the button again to send the rest." : "Photos uploaded. Tap the button again to send.");
+          return;
+        }
+        return kind === "link" ? doShare({ url: url, text: text }) : copyLink(url);
+      });
+    }).catch(function () { toast(kind === "link" ? "Could not share the link" : "Could not make the link"); }).then(function () { shareBusy = false; $("sLink").disabled = false; $("sCopy").disabled = false; });
+  }
+  $("sLink").onclick = function () { runShare("link"); };
+  $("sCopy").onclick = function () { runShare("copy"); };
 
   // Receiving pins from a link
   var pendingShare = null, SS_KEY = "ms_pending";

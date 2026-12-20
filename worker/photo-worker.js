@@ -1,18 +1,18 @@
 // MineSeeker photo drop
-// A tiny Cloudflare Worker that holds a shared pin's photo for 30 days so the person who opens
+// A tiny Cloudflare Worker that holds a shared pin's photo for 7 days so the person who opens
 // the link gets the pin and the photo together. It uses Workers KV on the free plan.
 //
-// POST /p          upload one JPEG (the request body), returns { "id": "...", "days": 30 }
+// POST /p          upload one JPEG (the request body), returns { "id": "...", "days": 7 }
 // GET  /p/<id>     returns that JPEG, or 404 if it has expired or never existed
 //
 // Safety limits: JPEG only, 600 KB at most, 60 uploads per address per day, only the MineSeeker
-// web address may upload from a browser, and every photo deletes itself after 30 days.
+// web address may upload from a browser, and every photo deletes itself after 7 days.
 // The id is 16 random letters and numbers, so it cannot be guessed. Anyone who has the link can
 // see the photo until it expires.
 
 const ALLOW_ORIGIN = "https://sashystudios.github.io";
 const MAX_BYTES = 600 * 1024;
-const TTL_SECONDS = 30 * 24 * 60 * 60;
+const TTL_SECONDS = 7 * 24 * 60 * 60;
 const IP_DAILY_LIMIT = 60;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -87,7 +87,7 @@ export default {
         const id = newId();
         await env.PHOTOS.put("ph:" + id, buf, { expirationTtl: TTL_SECONDS });
         await env.PHOTOS.put(ipKey, String(used + 1), { expirationTtl: 2 * 24 * 60 * 60 });
-        return json({ id: id, days: 30 }, 200);
+        return json({ id: id, days: 7 }, 200);
       }
 
       return json({ error: "not found" }, 404);

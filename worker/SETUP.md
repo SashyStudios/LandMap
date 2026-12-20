@@ -37,4 +37,4 @@ Cloudflare may move buttons around. If a label below does not match exactly, loo
 Delete the Worker in the Cloudflare dashboard. The app notices the photos cannot be stored and shares the pin as text, then the photo as a separate message, like before.
 
 ## What it keeps
-Only the shared photo (a small JPEG) for 30 days, under a random 16 character code. Nothing about the person, no account, no location. The pin's coordinates travel in the link, not in storage.
+Only the shared photo (a small JPEG) for 7 days, under a random 16 character code. Nothing about the person, no account, no location. The pin's coordinates travel in the link, not in storage.
