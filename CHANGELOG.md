@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.15.1 (2026-12-20)
+- The pin window now has a big X at the top that stays in place while you scroll, so you no longer have to scroll to the bottom to close it. The Close button at the bottom is still there.
+- A small "More below" tag with a soft fade shows along the bottom edge while part of the pin window is out of sight. Tapping it scrolls to the end. It disappears once you reach the bottom or when everything fits.
+- The pin window starts at the top each time it opens.
+- Not confirmed on a phone yet: how the pinned top bar and the fade look on a real screen, especially with a photo.
+
 ## Build 5.15 (2026-12-20)
 - New Search button in the top bar. One box finds a street address or a named place (golf course, park, business, town) through the free OpenStreetMap lookup, a pair of coordinates such as 41.25, -75.88, or one of your own pins by name.
 - Address and place searches look inside Pennsylvania first. A Search everywhere instead button retries without that limit. Searches run when you tap Search or press Enter, at most about one a second, as the free service requires.

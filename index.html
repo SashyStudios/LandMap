@@ -120,6 +120,11 @@
   #pCard .csub { margin:2px 0 0; font-size:13px; color:var(--mute); padding-right:54px; }
   #pCard .btn { width:100%; }
   #pCard .btns { margin-top:8px; }
+  #dHead { position:sticky; top:0; z-index:3; margin:-18px -18px 10px; padding:16px 68px 10px 18px; min-height:64px; background:var(--panel); border-bottom:1px solid var(--line); border-radius:14px 14px 0 0; }
+  #dHead h2 { margin:0; word-break:break-word; }
+  #dMore { position:sticky; bottom:0; z-index:3; margin:-46px -18px 0; height:46px; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--panel)); transition:opacity .2s; }
+  #dMore.off { opacity:0; visibility:hidden; }
+  #dMore span { pointer-events:auto; margin-bottom:8px; padding:6px 14px; border-radius:16px; background:var(--accent); color:#1a1200; font-size:12px; font-weight:700; }
   .bigx { position:absolute; top:10px; right:12px; width:44px; height:44px; border-radius:22px; border:1px solid var(--line); background:#2b251f; color:var(--text); font-size:22px; line-height:1; font-family:inherit; }
   #cardChips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; min-height:22px; }
   .cchip { background:#3a2a14; color:#ffb74d; font-size:12px; padding:4px 10px; border-radius:12px; }
@@ -500,8 +505,8 @@
 
 <!-- Pin detail -->
 <div class="overlay" id="pDetail" style="display:none; align-items:flex-end;">
-  <div class="card">
-    <h2 id="dTitle"></h2>
+  <div class="card" id="dCard">
+    <div id="dHead"><h2 id="dTitle"></h2><button class="bigx" id="dX" aria-label="Close">&times;</button></div>
     <div id="dMeta"></div>
     <div id="dMeasure" style="font-size:13px;color:var(--mute);margin-top:6px"></div>
     <div id="dElev" style="font-size:13px;color:var(--mute);margin-top:4px"></div>
@@ -523,6 +528,7 @@
       <button class="btn alt" id="dEdit">Edit</button>
       <button class="btn" id="dClose">Close</button>
     </div>
+    <div id="dMore" class="off"><span>More below &#9660;</span></div>
   </div>
 </div>
 
@@ -611,7 +617,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.15 (search)";
+  var BUILD = "build 5.15.1 (pin window close and scroll cue)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2462,7 +2468,10 @@
     $("dLoc").textContent = p.lat.toFixed(6) + ", " + p.lon.toFixed(6) + (p.acc ? "  (saved with GPS +/- " + Math.round(p.acc * 3.28) + " ft)" : "") + (p.refNote ? "  (" + p.refNote + ")" : "");
     $("dGuide").textContent = guideId === id ? "Hide guide" : "Guide line";
     updateWalk();
+    var wasShut = $("pDetail").style.display === "none";
     show("pDetail", true);
+    if (wasShut) $("dCard").scrollTop = 0;
+    detailMore();
   }
   function updateWalk() {
     if (!detailId) return;
@@ -2478,6 +2487,17 @@
     else { arrow.style.visibility = "visible"; arrow.style.transform = "rotate(" + Math.round(b - heading) + "deg)"; }
   }
   $("dClose").onclick = function () { detailId = null; show("pDetail", false); };
+  $("dX").onclick = function () { detailId = null; show("pDetail", false); };
+  // A "More below" tag shows while part of the pin window is out of sight, and tapping it scrolls down
+  function detailMore() {
+    var card = $("dCard"), m = $("dMore");
+    var open = $("pDetail").style.display !== "none";
+    m.classList.toggle("off", !(open && card.scrollHeight - card.scrollTop - card.clientHeight > 12));
+  }
+  $("dCard").addEventListener("scroll", detailMore);
+  $("dPhoto").addEventListener("load", detailMore);
+  $("dMore").onclick = function () { var c = $("dCard"); if (c.scrollTo) c.scrollTo({ top: c.scrollHeight, behavior: "smooth" }); else c.scrollTop = c.scrollHeight; };
+  setInterval(detailMore, 700);
   $("dEdit").onclick = function () { var p = byId(detailId); if (!p) return; show("pDetail", false); openForm(p); };
   $("dCopy").onclick = function () { var p = byId(detailId); if (p) copyCoords(p.lat, p.lon); };
   $("dCopyLink").onclick = function () { var p = byId(detailId); if (p) buildLink([p]).then(copyLink).catch(function () { toast("Could not make the link"); }); };
