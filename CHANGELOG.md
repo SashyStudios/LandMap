@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.10.1 (2026-12-20)
+- Fixed: the bedrock lookup on tap showed "Could not look up the rock right now." It now asks the same state map service that draws the colors, and shows the rock age (with its color chip), the rock unit and details. The old source stays as a backup.
+- New: "Depth to rock (state model)" in the tap popup. It subtracts the state's modeled rock surface, built from drillers' well records on a 100 meter grid, from today's ground height. Result is a rough estimate in feet. The model's units are not stated, so a guard gives no number when the two do not line up, which often happens on mined or reclaimed ground.
+- The Rock color key now shows one row per color: the age name in bold with the rock units that use it listed underneath, instead of a long list of near-identical pinks.
+- Known: the Soil map units picture is hard to read (small labels, little color). Rebuilding it with colors we control is proposed for the next build.
+
 ## Build 5.10 (2026-12-20)
 - New test layer: Ground colors. In Layers, pick Bedrock rock types or Soil map units, and a strength (Light, Medium, Strong). It is off by default and sits as a see-through color over the topo map, under the mine layers.
 - Bedrock colors the rock by geologic age, from the state geologic map (tiles work from about the 1:9 million scale in to street level, and are stretched when you zoom past the closest tile). A Rock color key button shows the colors.

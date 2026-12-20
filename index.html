@@ -241,7 +241,7 @@
 <div class="overlay" id="pGeoKey" style="display:none; align-items:flex-end;">
   <div class="card abt" style="max-height:88vh">
     <h2>Rock color key</h2>
-    <p style="color:var(--mute);font-size:12px">The colors show the geologic age of the bedrock, from the state geologic map. Tap a spot on the map to see the rock unit name and type.</p>
+    <p style="color:var(--mute);font-size:12px">One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so tap the map to see exactly which age and rock unit a spot is.</p>
     <div id="geoKeyBody"></div>
     <div class="btns"><button class="btn" id="geoKeyClose">Close</button></div>
   </div>
@@ -475,7 +475,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.10 (ground colors test)";
+  var BUILD = "build 5.10.1 (ground colors fixes)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -491,6 +491,7 @@
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
   var URL_BEDQ     = "https://imagery.pasda.psu.edu/ArcGIS/rest/services/pasda/DCNR2/MapServer/11/query";   // state bedrock geologic units (tap lookup)
+  var URL_BEDMODEL = "https://apps.pasda.psu.edu/arcgis/rest/services/DCNR_BedrockElevation/MapServer";   // state model of the bedrock surface (100 m grid)
   var URL_SOILWMS  = "https://sdmdataaccess.sc.egov.usda.gov/Spatial2/service.ows";   // federal soil survey map units (picture)
   var URL_SDA      = "https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest";   // federal soil survey tables (tap lookup)
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
@@ -801,8 +802,51 @@
   function cmFt(cm) { var f = cm / 30.48; return f < 10 ? f.toFixed(1) : String(Math.round(f)); }
   function numOrNull(v) { if (v == null || v === "" || v === "null") return null; var n = Number(v); return isFinite(n) ? n : null; }
   var DISTURBED_RE = /udorthent|urban land|dump|\bpits?\b|strip mine|quarr|\bfill\b|culm|made land|mine spoil|spoil/i;
-  // One tap on the state bedrock layer: what rock unit is mapped at this point
-  function bedLookup(ll) {
+  // The state geology service color key, loaded once and kept
+  var geoLegendP = null;
+  function loadGeoLegend() {
+    if (!geoLegendP) { geoLegendP = getJSON(URL_GEO + "/legend", { f: "json" }).then(function (j) { return j.layers || []; }); geoLegendP.catch(function () { geoLegendP = null; }); }
+    return geoLegendP;
+  }
+  // The distinct color swatches of one age layer, each with the rock unit names that use it
+  function legendGroups(ly) {
+    var g = [], by = {};
+    (ly.legend || []).forEach(function (x) {
+      if (!x || !x.imageData) return;
+      var k = String(x.imageData);
+      if (!by[k]) { by[k] = { img: k, w: parseInt(x.width, 10) || 20, h: parseInt(x.height, 10) || 20, labels: [] }; g.push(by[k]); }
+      if (x.label) by[k].labels.push(String(x.label));
+    });
+    return g;
+  }
+  function swatchImg(gr) { return '<img alt="" width="' + gr.w + '" height="' + gr.h + '" src="data:image/png;base64,' + esc(gr.img) + '" style="vertical-align:middle;border:1px solid #999">'; }
+  function idParams(ll, tol) {
+    var lon = ll.lng, lat = ll.lat;
+    return { f: "json", geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: "4326", layers: "all", tolerance: String(tol), mapExtent: (lon - 0.01) + "," + (lat - 0.01) + "," + (lon + 0.01) + "," + (lat + 0.01), imageDisplay: "400,400,96", returnGeometry: "false" };
+  }
+  // First choice: ask the same state map service that draws the colors what is under the tapped spot
+  function bedLookupIdentify(ll) {
+    return Promise.all([getJSON(URL_GEO + "/identify", idParams(ll, 2)), loadGeoLegend().catch(function () { return []; })]).then(function (a) {
+      var res = a[0].results || [], legend = a[1] || [];
+      var fault = res.some(function (r) { return /fault/i.test(String(r.layerName || "")); });
+      var hit = res.filter(function (r) { return !/^(faults|dikes)$/i.test(String(r.layerName || "")); })[0];
+      if (!hit) return fault ? "No rock unit found here. A mapped fault line is very close." : "No rock unit is recorded here on the state map.";
+      var at = hit.attributes || {}, rows = [], chip = "", seen = {};
+      legend.forEach(function (ly) { if (ly.layerId === hit.layerId) { var gs = legendGroups(ly); if (gs.length === 1) chip = swatchImg(gs[0]) + " "; } });
+      rows.push("Rock age: " + chip + esc(hit.layerName));
+      if (hit.value && hit.value !== "Null") { rows.push("Rock unit: " + esc(hit.value)); seen[String(hit.value)] = 1; }
+      Object.keys(at).forEach(function (k) {
+        if (rows.length >= 6 || /objectid|shape/i.test(k) || !/name|lith|desc|form|unit|member|type/i.test(k)) return;
+        var v = at[k]; if (v == null) return; v = String(v).trim();
+        if (!v || v === "Null" || seen[v]) return; seen[v] = 1;
+        rows.push(esc(k) + ": " + esc(v.slice(0, 200)));
+      });
+      if (fault) rows.push("A mapped fault line is very close to this spot.");
+      return rows.join("<br>");
+    });
+  }
+  // Backup: the PASDA copy of the state bedrock units
+  function bedLookupPasda(ll) {
     return getJSON(URL_BEDQ, { f: "json", geometry: ll.lng + "," + ll.lat, geometryType: "esriGeometryPoint", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "NAME,LITH2,LITH3,L_DESC", returnGeometry: "false" }).then(function (g) {
       var f = (g.features || [])[0];
       if (!f) return "No rock unit is recorded here on the state map.";
@@ -812,6 +856,23 @@
       if (l3) rows.push("Details: " + esc(l3));
       if (ds) rows.push('<span style="color:var(--mute)">' + esc(String(ds).slice(0, 220)) + "</span>");
       return rows.length ? rows.join("<br>") : "A rock unit is mapped here but it has no name on record.";
+    });
+  }
+  function bedLookup(ll) { return bedLookupIdentify(ll).catch(function () { return bedLookupPasda(ll); }); }
+  // Rough soil and loose material above rock: today's ground height (USGS) minus the state's modeled rock surface
+  function depthText(ground, rock) {
+    var gt = Math.round(ground).toLocaleString(), rt = Math.round(rock).toLocaleString();
+    var t = ground - rock;
+    if (!isFinite(t) || t < -40 || t > 500 || rock < ground * 0.4) return "The state model and today's ground height do not line up here (ground about " + gt + " ft, modeled rock surface about " + rt + "), so no depth is given. That often happens on mined or reclaimed ground.";
+    var shown = t < 0 ? 0 : t, est = shown < 20 ? Math.round(shown) : Math.round(shown / 5) * 5;
+    return "Soil and loose material above the rock: about " + est + " ft (a rough estimate)<br><span style=\"color:var(--mute);font-size:12px\">Ground here about " + gt + " ft above sea level. Modeled rock surface about " + rt + ". The model is built from drillers' well records on a 100 meter grid and its units are not stated, so compare it with a nearby green water well dot.</span>";
+  }
+  function modelLookup(ll) {
+    return Promise.all([getJSON(URL_BEDMODEL + "/identify", idParams(ll, 1)), fetchElev(ll.lat, ll.lng)]).then(function (a) {
+      var r = (a[0].results || [])[0], raw = r ? numOrNull(r.value) : null;
+      if (raw == null && r && r.attributes) for (var k in r.attributes) if (/pixel/i.test(k)) raw = numOrNull(r.attributes[k]);
+      if (raw == null) return "The state model has no value at this spot.";
+      return depthText(a[1], raw);
     });
   }
   // Soil Data Access answers SQL questions about the soil survey tables
@@ -850,29 +911,28 @@
     return sdaQuery(sql).then(soilHtml);
   }
   function showGroundAt(ll) {
-    var seq = ++groundSeq, bedH = HG + " Looking up the rock...", soilH = HG + " Looking up the soil...";
+    var seq = ++groundSeq, bedH = HG + " Looking up the rock...", depH = HG + " Estimating...", soilH = HG + " Looking up the soil...";
     var div = document.createElement("div"), pop;
     function paint() {
-      div.innerHTML = "<b>Ground at the spot you tapped</b><br><br><b>Bedrock (state geologic map)</b><br>" + bedH + "<br><br><b>Soil (federal soil survey)</b><br>" + soilH +
+      div.innerHTML = "<b>Ground at the spot you tapped</b><br><br><b>Bedrock (state geologic map)</b><br>" + bedH + "<br><br><b>Depth to rock (state model)</b><br>" + depH + "<br><br><b>Soil (federal soil survey)</b><br>" + soilH +
         "<br><br><i>These are broad maps, not tests of this spot. On mined, filled or reclaimed ground they can be well off, because the ground was moved after the maps were made.</i>";
       if (pop && seq === groundSeq) pop.update();
     }
     paint();
     pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
     bedLookup(ll).then(function (h) { bedH = h; paint(); }, function () { bedH = "Could not look up the rock right now."; paint(); });
+    modelLookup(ll).then(function (h) { depH = h; paint(); }, function () { depH = "Could not estimate the depth right now."; paint(); });
     soilLookup(ll).then(function (h) { soilH = h; paint(); }, function () { soilH = "Could not look up the soil right now."; paint(); });
   }
   function showGeoKey() {
     $("geoKeyBody").innerHTML = HG + " Loading the color key...";
     show("pLayers", false); show("pGeoKey", true);
-    getJSON(URL_GEO + "/legend", { f: "json" }).then(function (j) {
+    loadGeoLegend().then(function (layers) {
       var h = "";
-      (j.layers || []).forEach(function (ly) {
-        var items = (ly.legend || []).filter(function (x) { return x && x.imageData; });
-        if (!items.length) return;
-        h += "<h4>" + esc(ly.layerName) + "</h4>";
-        items.forEach(function (x) {
-          h += '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><img alt="" width="' + (parseInt(x.width, 10) || 20) + '" height="' + (parseInt(x.height, 10) || 20) + '" src="data:image/png;base64,' + esc(x.imageData) + '"><span>' + esc(x.label || ly.layerName) + "</span></div>";
+      layers.forEach(function (ly) {
+        legendGroups(ly).forEach(function (gr, i, arr) {
+          var labs = gr.labels.slice(0, 10).map(esc).join("; ") + (gr.labels.length > 10 ? "; and " + (gr.labels.length - 10) + " more" : "");
+          h += '<div style="display:flex;gap:10px;margin:8px 0;align-items:flex-start">' + swatchImg(gr) + "<div><b>" + esc(ly.layerName) + (arr.length > 1 ? " (shade " + (i + 1) + ")" : "") + "</b>" + (labs ? '<br><span style="color:var(--mute);font-size:12px">' + labs + "</span>" : "") + "</div></div>";
         });
       });
       $("geoKeyBody").innerHTML = h || "The color key is not available right now.";
