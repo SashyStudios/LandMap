@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.9.3 (2026-12-20)
+- Fixed: the property popup could say "No recorded mined areas touch it" before the mine records had finished loading. It now says the records are still loading, shows what it has found so far, and refreshes itself every few seconds until the records are complete. It only reports "none" once every mine request for that view has finished and the view covers the whole property.
+- If the mine records failed to load, the popup says so.
+- The property popup is now capped to about 40 percent of the screen height and scrolls inside itself, so part of the map stays free to drag.
+
 ## Build 5.9.2 (2026-12-20)
 - Tap inside a property outline (when not in pin-check mode) to see a popup: parcel ID, municipality, approximate acres, which mined seams touch the property, how many official shafts or portals are inside it, and how many are within 500 ft of its edge. A button runs the full underground report at the spot you tapped.
 - If the mine records did not load for the view, the popup says so instead of claiming nothing is there.

@@ -448,7 +448,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.9.2 (property tap summary, pink lines)";
+  var BUILD = "build 5.9.3 (property summary waits for mine records)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1878,6 +1878,7 @@
     function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
 
     if (mineOk) {
+      mineBusy += 3; mineFailed = false; mineCover = b;
       // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
       var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
       var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
@@ -1885,15 +1886,15 @@
       var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
       track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
-        .then(function (g) { if (tok !== viewTok) return; mineState = "ok"; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
-        .catch(function (e) { mineState = "fail"; setStatus("Mine areas failed: " + e.message); });
+        .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
+        .catch(function (e) { mineFailed = true; setStatus("Mine areas failed: " + e.message); }).then(mineDone);
 
       track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
-        .catch(function () {});
+        .catch(function () { mineFailed = true; }).then(mineDone);
       track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
-        .catch(function () {});
+        .catch(function () { mineFailed = true; }).then(mineDone);
     }
 
     // Other state layers use their own published positions, so the mine alignment is not applied to them
@@ -2067,7 +2068,8 @@
     });
   }
   // Luzerne County property outlines. Lines only: owner names and addresses are never requested or shown.
-  var parcelData = [], mineState = "none";
+  var parcelData = [], mineBusy = 0, mineFailed = false, mineCover = null;   // mine request bookkeeping for the property summary
+  function mineDone() { mineBusy = Math.max(0, mineBusy - 1); }
   function addParcels(g) {
     tooMany(g, "Property lines");
     var feats = (g.features || []).filter(function (f) { return f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon"); });
@@ -2135,12 +2137,13 @@
   function summaryHtml(m) {
     if (m.state === "fail") return "<b>Mines on this property</b><br>Mine records did not load for this view, so no summary could be made. Zoom out and back in to try again.";
     var h = "<b>Mines on this property</b><br>";
-    h += m.seams.length ? "Mined seams touching it: " + esc(m.seams.slice(0, 8).join(", ")) + (m.seams.length > 8 ? " and more" : "") : "No recorded mined areas touch it.";
+    if (m.state === "loading") h += "<i>Mine records are still loading for this view. What is listed so far may be incomplete, and this updates on its own.</i><br>";
+    h += m.seams.length ? "Mined seams touching it: " + esc(m.seams.slice(0, 8).join(", ")) + (m.seams.length > 8 ? " and more" : "") : (m.state === "loading" ? "No mined areas found yet." : "No recorded mined areas touch it.");
     h += "<br>Official shafts or portals inside it: " + m.inside.length + (m.inside.length ? " (" + esc(m.inside.slice(0, 3).join("; ")) + (m.inside.length > 3 ? "; more" : "") + ")" : "");
     h += "<br>Within 500 ft of its edge: " + m.near;
     return h;
   }
-  function showParcelAt(ll) {
+  function showParcelAt(ll, tries) {
     if (!parcelsOn || !map.hasLayer(parcelLayer) || !parcelLayer.getLayers().length) return false;
     var hit = null;
     for (var i = 0; i < parcelData.length; i++) if (geomHas(parcelData[i].geometry, ll.lng, ll.lat)) { hit = parcelData[i]; break; }
@@ -2150,7 +2153,13 @@
     var seamFeats = [], shaftPts = [];
     polyLayer.eachLayer(function (l) { if (l.feature) seamFeats.push(l.feature); });
     holeLayer.eachLayer(function (l) { var o = l.options || {}; if (o._raw) shaftPts.push({ lat: o._raw[0], lon: o._raw[1], label: o._label || "Entry" }); });
-    var sum = mineSummary(raw, seamFeats, shaftPts, mineState);
+    // Only call the records complete when every mine request for this view has finished and the view covers the whole property
+    var bb = ringBox(P[0][0]);
+    P.forEach(function (poly) { var q = ringBox(poly[0]); bb = [Math.min(bb[0], q[0]), Math.min(bb[1], q[1]), Math.max(bb[2], q[2]), Math.max(bb[3], q[3])]; });
+    var covered = !!mineCover && mineCover.contains(L.latLngBounds([[bb[1], bb[0]], [bb[3], bb[2]]]));
+    var state = mineFailed ? "fail" : (mineBusy > 0 || !covered) ? "loading" : "ok";
+    if (state === "loading" && mineBusy === 0 && !covered) reloadData();
+    var sum = mineSummary(raw, seamFeats, shaftPts, state);
     var ac = polysAcres(P), pid = pr.PIN != null ? String(pr.PIN) : "", mun = pr.MUNICIPA_1 != null ? String(pr.MUNICIPA_1) : "";
     var div = document.createElement("div");
     div.innerHTML = "<b>Property (county tax parcel)</b>" + (pid ? "<br>Parcel ID: " + esc(pid) : "") + (mun ? "<br>Municipality: " + esc(mun) : "") +
@@ -2159,7 +2168,9 @@
     var btn = document.createElement("button"); btn.className = "btn"; btn.style.cssText = "margin-top:8px;width:100%"; btn.textContent = "Full underground report at the spot you tapped";
     btn.onclick = function () { map.closePopup(); probeAt(ll); };
     div.appendChild(btn);
-    L.popup({ maxWidth: 300 }).setLatLng(ll).setContent(div).openOn(map);
+    // Capped height: the popup scrolls inside itself, so part of the map stays free to drag
+    var pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
+    if (state === "loading" && (tries || 0) < 8) setTimeout(function () { if (openPop === pop) showParcelAt(ll, (tries || 0) + 1); }, 2500);
     return true;
   }
   function addSprings(g) {
