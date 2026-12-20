@@ -83,7 +83,7 @@
   #walk { display:flex; align-items:center; gap:14px; padding:12px; border-radius:10px; background:#262019; border:1px solid var(--line); margin:10px 0; }
   #arrow { font-size:38px; line-height:1; color:var(--accent); transition: transform .2s; width:44px; text-align:center; }
   #dPhoto { width:100%; border-radius:8px; margin-top:8px; }
-  #toast { position:absolute; left:50%; bottom:80px; transform:translateX(-50%); z-index:4000; background:#000; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; display:none; max-width:90%; text-align:center; }
+  #toast { pointer-events:none; position:absolute; left:50%; bottom:80px; transform:translateX(-50%); z-index:4000; background:#000; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; display:none; max-width:90%; text-align:center; }
   .prow { padding:12px 0; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; cursor:pointer; }
   .prow .ic { font-size:22px; width:32px; text-align:center; }
   .prow .mid { flex:1; min-width:0; }
@@ -325,11 +325,11 @@
 <div class="overlay top" id="modal">
   <div class="card">
     <h2>Read this first</h2>
+    <p style="font-size:12px;color:var(--mute);margin:-4px 0 8px" id="buildTag"></p>
     <p>We are doing the best we can with the data we have been given. This map is only as accurate as what has been reported.</p>
     <p>Old mine maps are missing workings, have position errors, and depth numbers are estimates. Never use this app to decide whether it is safe to dig, build, enter an opening, or walk on unstable ground. Stay out of mine openings and off subsiding ground.</p>
     <p>Call 811 at least three business days before any digging. This app does not show most utility lines. The gas pipelines it draws are approximate, and any other utility marks are only what people entered.</p>
     <div class="btns"><button class="btn" id="ok">I understand</button></div>
-    <p style="font-size:11px;color:var(--mute);text-align:center" id="buildTag"></p>
   </div>
 </div>
 
@@ -638,7 +638,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.16 (rocks and gems)";
+  var BUILD = "build 5.16.1 (build line moved up)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";

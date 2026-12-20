@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16.1 (2026-12-20)
+- The build line on the Read this first card moved from the bottom of the card to just under the heading. At startup, messages such as Loading soil colors floated over the bottom of the card and hid it.
+- Those floating messages no longer catch taps, so they cannot block the I understand button or anything else under them.
+- Not confirmed on a phone yet: the build line staying readable while messages show at startup.
+
 ## Build 5.16 (2026-12-20)
 - New Rocks button in the top bar opens a Rocks and gems picker: garnet, quartz, pyrite and plant fossils. The pick is remembered.
 - Recorded spots: for garnet, quartz and pyrite the app asks the USGS mineral records database once for Pennsylvania records that name the mineral, and shows them as diamonds. Tapping one shows the record as the USGS has it, with a warning that the site may be closed, built over or private.
