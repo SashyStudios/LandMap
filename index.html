@@ -141,6 +141,20 @@
   .rbar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin:6px 0; }
   .leaflet-container a.leaflet-popup-close-button { width:38px !important; height:38px !important; font-size:28px !important; line-height:36px !important; }
   .leaflet-popup-content { margin:14px 38px 14px 18px !important; }
+  #recBar { display:none; position:absolute; left:0; right:0; bottom:0; z-index:1100; background:var(--panel); border-top:3px solid #76ff03; padding:12px 14px 16px; }
+  #recBar.paused { border-top-color:#ffb74d; }
+  #recBar .rtop { display:flex; justify-content:space-between; align-items:baseline; }
+  #recDist { font-size:32px; font-weight:700; color:#76ff03; }
+  #recTime { font-size:22px; color:var(--text); }
+  #recInfo { font-size:12px; color:var(--mute); margin:4px 0 2px; min-height:16px; }
+  #recBar .btn { padding:18px; font-size:18px; }
+  #btnTrails.rec { border-color:#ff5252; color:#ff8a80; }
+  .trlab { transform:translate(-50%,-50%); display:inline-block; background:rgba(20,17,15,.88); color:#c6ff00; border:1px solid #76ff03; border-radius:10px; padding:1px 7px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .trrow { border:1px solid var(--line); border-radius:10px; padding:10px; margin:8px 0; background:#26201a; }
+  .trrow .nm { font-weight:600; font-size:15px; }
+  .trrow .mt { color:var(--mute); font-size:12px; margin-top:2px; }
+  .trrow .bs { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .trrow .bs .btn { flex:1 1 28%; padding:9px; font-size:13px; }
   #xhair { display:none; position:fixed; inset:0; z-index:450; pointer-events:none; }
   #xhPlus { position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; }
   #xhPlus::before, #xhPlus::after { content:""; position:absolute; background:#fff; box-shadow:0 0 0 1px #14110f; }
@@ -160,6 +174,7 @@
   <button class="chip" id="btnAdd">+ Pin</button>
   <button class="chip" id="btnDraw">Draw</button>
   <button class="chip" id="btnList">Pins</button>
+  <button class="chip" id="btnTrails">Trails</button>
   <button class="chip" id="btnAlign">Align</button>
   <button class="chip" id="btnLayers">Layers</button>
   <div class="chip" id="status">Starting GPS...</div>
@@ -188,12 +203,47 @@
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
   <div><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
   <div><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
+  <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
   <div><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
   <div><i style="background:#ffd600;border:1px solid #1a1200;width:16px;height:4px;vertical-align:middle"></i>Gas transmission pipeline (approximate)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
   <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, 📍 other</div>
   <div>Dashed ring on a pin: needs checking</div>
+</div>
+
+<div id="recBar">
+  <div class="rtop"><span id="recDist">0 ft</span><span id="recTime">0:00</span></div>
+  <div id="recInfo"></div>
+  <div class="btns"><button class="btn alt" id="recPause">Pause</button><button class="btn" id="recStop">Stop and save</button></div>
+</div>
+
+<!-- Trails list -->
+<div class="overlay" id="pTrails" style="display:none">
+  <div class="card">
+    <h2>My trails</h2>
+    <p id="trSum" style="color:var(--mute);font-size:13px"></p>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="trRec">Record a new trail</button></div>
+    <div id="trRows"></div>
+    <p style="font-size:12px;color:var(--mute)">Trails are saved on this phone only. If the browser data is cleared they are gone, so export a GPX copy now and then.</p>
+    <div class="btns wrap">
+      <button class="btn alt" id="trShareAll">Share trails</button>
+      <button class="btn alt" id="trGpxAll">Export all (GPX)</button>
+      <button class="btn alt" id="trImport">Import GPX</button>
+      <button class="btn" id="trClose">Close</button>
+    </div>
+    <input id="trFile" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml,application/xml" style="display:none">
+  </div>
+</div>
+
+<!-- Name or confirm -->
+<div class="overlay top" id="pTrailAsk" style="display:none">
+  <div class="card">
+    <h2 id="taTitle"></h2>
+    <p id="taText" style="font-size:13px;color:var(--mute)"></p>
+    <input id="taInput" type="text" maxlength="60">
+    <div class="btns"><button class="btn alt" id="taCancel">Cancel</button><button class="btn" id="taOk">OK</button></div>
+  </div>
 </div>
 
 <div id="pCard">
@@ -278,6 +328,8 @@
     <label class="chk"><input type="checkbox" id="lyCross"> Show the rock name under the center of the screen (uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
+    <label class="chk"><input type="checkbox" id="lyTrails"> Show my recorded trails</label>
+    <label class="chk"><input type="checkbox" id="lyTrailLabels"> Show trail names on the map (zoomed in)</label>
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mine permits (state outlines)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
@@ -319,6 +371,11 @@
 
     <h4>Purple, blue and green dots</h4>
     <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
+
+    <h4>Recording trails</h4>
+    <p><span class="sw" style="background:#76ff03"></span>Tap Trails, then Record a new trail, mount the phone and drive or walk. A lime green dashed line draws as you go, with distance and time. Pause for stops, Stop and save when you are done, then give the trail a name. You can rename, hide, share or delete any trail later from the Trails list, or tap the trail on the map.</p>
+    <p>Keep the page open and the screen on while recording, because a web page cannot track you once the screen is off or another app is on top. The app asks the phone to keep the screen awake, but if your phone ignores that, turn off the screen timeout. GPS can wander 15 to 40 feet, so the app drops weak readings and smooths the line, and trails can still drift a little under trees. If the app closes mid-recording it offers to keep what it had.</p>
+    <p>Trails are saved on this phone only. Export GPX saves a file that other trail and hunting apps can open, and Import GPX brings one back. Share sends a link that carries the trails, so anyone with the link can see where they are. Long trails are thinned to fit in a link, and the GPX file keeps the full detail.</p>
 
     <h4>Quarries</h4>
     <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip.</p>
@@ -496,7 +553,7 @@
 <!-- Share panel -->
 <div class="overlay" id="pShare" style="display:none">
   <div class="card">
-    <h2>Share several pins</h2>
+    <h2>Share pins and trails</h2>
     <label>Your name (shown to the person who gets them)</label>
     <input id="sName" type="text" maxlength="40" placeholder="Example: Josh">
     <label>What to send</label>
@@ -515,7 +572,7 @@
 <!-- Incoming pins -->
 <div class="overlay top" id="pShareIn" style="display:none">
   <div class="card">
-    <h2>Pins received</h2>
+    <h2 id="iTitle">Pins received</h2>
     <p id="iSummary"></p>
     <p id="iWarn" style="font-size:13px;color:#ffb4ab;display:none">This includes mine openings or pits. Treat those locations as dangerous and stay out and stay back.</p>
     <p style="font-size:12px;color:var(--mute)">Items you already have stay as they are unless the incoming copy was edited more recently.</p>
@@ -535,7 +592,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.13 (quarries, on-screen rock key, center label)";
+  var BUILD = "build 5.14 (trails)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1173,6 +1230,430 @@
   }
   map.on("moveend", updateCross);
   updateCross();
+
+  // ---------- Trails: record a drive, name it, show it, export GPX, share by link ----------
+  var TRAIL_KEY = "ms_trails", TRAIL_LIVE = "ms_trail_live";
+  var TRAIL_COLOR = "#76ff03", MAX_ACC_M = 30, MIN_STEP_M = 5, MAX_SPEED_MS = 45;
+  var trails = [], trailsOn = lsGet("ms_trailson", "1") !== "0", trailLabelsOn = lsGet("ms_trlab", "1") !== "0";
+  var trailLayer = L.layerGroup(), trailLabelLayer = L.layerGroup(), liveLine = null, rec = null, recTimer = null, wakeLock = null;
+  map.createPane("trails").style.zIndex = 430;
+  if (trailsOn) trailLayer.addTo(map);
+
+  // ---- trail helpers (pure) ----
+  function trailId() { return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function cleanName(s) { return String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); }
+  function trailLenM(pts) { var d = 0, i; for (i = 1; i < pts.length; i++) d += dist(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); return d; }
+  function fmtLen(m) { var ft = m * 3.28084; return ft < 1000 ? (Math.round(ft / 10) * 10) + " ft" : (ft / 5280).toFixed(2) + " mi"; }
+  function fmtDur(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (h ? h + ":" + (m < 10 ? "0" : "") + m : m) + ":" + (x < 10 ? "0" : "") + x;
+  }
+  function fmtDate(ms) { return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
+  // Should this GPS reading become a point on the trail? last is [lat, lon, timeMs] of the last kept point, rej counts readings thrown out as jumps in a row
+  function trailAccept(last, fix, rej) {
+    if (!fix || !isFinite(fix.lat) || !isFinite(fix.lon)) return "bad";
+    if (isNum(fix.acc) && fix.acc > MAX_ACC_M) return "weak";
+    if (!last) return "ok";
+    var d = dist(last[0], last[1], fix.lat, fix.lon);
+    if (d < MIN_STEP_M) return "near";
+    var dt = (fix.t - last[2]) / 1000;
+    if (dt > 0 && dt <= 10 && d / dt > MAX_SPEED_MS && (rej || 0) < 4) return "spike";
+    return "ok";
+  }
+  function ptSeg(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var qx = ax + t * dx, qy = ay + t * dy;
+    return Math.sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy));
+  }
+  // Douglas-Peucker: drops points that sit within tolM meters of a straight line between kept points
+  function simplifyTrail(pts, tolM) {
+    var n = pts.length; if (n < 3) return pts.slice();
+    var k = Math.cos(pts[0][0] * Math.PI / 180), X = [], Y = [], keep = [], i;
+    for (i = 0; i < n; i++) { X[i] = (pts[i][1] - pts[0][1]) * 111320 * k; Y[i] = (pts[i][0] - pts[0][0]) * 110540; keep[i] = false; }
+    keep[0] = keep[n - 1] = true;
+    var stack = [[0, n - 1]];
+    while (stack.length) {
+      var s = stack.pop(), a = s[0], b = s[1], md = 0, mi = -1;
+      for (i = a + 1; i < b; i++) { var d = ptSeg(X[i], Y[i], X[a], Y[a], X[b], Y[b]); if (d > md) { md = d; mi = i; } }
+      if (mi >= 0 && md > tolM) { keep[mi] = true; stack.push([a, mi], [mi, b]); }
+    }
+    return pts.filter(function (p, j) { return keep[j]; });
+  }
+  function smoothTrail(pts) {
+    if (pts.length < 3) return pts.slice();
+    var out = [pts[0]], i;
+    for (i = 1; i < pts.length - 1; i++) out.push([0.25 * pts[i - 1][0] + 0.5 * pts[i][0] + 0.25 * pts[i + 1][0], 0.25 * pts[i - 1][1] + 0.5 * pts[i][1] + 0.25 * pts[i + 1][1]]);
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  // Raw recorded points to the points that get saved
+  function finishTrailPoints(raw) {
+    if (!raw || raw.length < 2) return null;
+    var pts = simplifyTrail(smoothTrail(raw.map(function (p) { return [p[0], p[1]]; })), 1.5).map(function (p) { return [round6(p[0]), round6(p[1])]; });
+    return pts.length >= 2 ? pts : null;
+  }
+  // Fewer points for a share link or an import. Returns the points unchanged when they already fit.
+  function thinForLink(pts, cap) {
+    if (pts.length <= cap) return pts;
+    var tols = [3, 6, 12, 25, 50, 100, 200], r = pts, i;
+    for (i = 0; i < tols.length; i++) { r = simplifyTrail(pts, tols[i]); if (r.length <= cap) return r; }
+    return r;
+  }
+  function pointAtHalf(pts) {
+    var total = trailLenM(pts), acc = 0, i;
+    for (i = 1; i < pts.length; i++) {
+      var d = dist(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+      if (acc + d >= total / 2 && d > 0) { var f = (total / 2 - acc) / d; return [pts[i - 1][0] + f * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + f * (pts[i][1] - pts[i - 1][1])]; }
+      acc += d;
+    }
+    return pts[0];
+  }
+  function cleanTrail(t) {
+    if (!t || typeof t !== "object" || !Array.isArray(t.pts) || t.pts.length < 2) return null;
+    var pts = [], i;
+    for (i = 0; i < t.pts.length && i < 20000; i++) {
+      var p = t.pts[i];
+      if (!Array.isArray(p) || !isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180) return null;
+      pts.push([p[0], p[1]]);
+    }
+    var id = /^[A-Za-z0-9_-]{4,40}$/.test(String(t.id || "")) ? String(t.id) : trailId();
+    var o = { id: id, name: cleanName(t.name) || "Trail", pts: pts, created: isNum(t.created) ? t.created : Date.now(), updated: isNum(t.updated) ? t.updated : Date.now(), len: trailLenM(pts) };
+    if (t.hidden) o.hidden = true;
+    if (t.by) o.by = cleanName(t.by).slice(0, 40);
+    return o;
+  }
+  // Link format: whole trail as integer steps of 0.00001 degrees (about 1 meter), first point absolute, the rest as differences
+  function packTrail(t) {
+    var pts = thinForLink(t.pts, 500), d = [], pl = 0, po = 0;
+    pts.forEach(function (p) { var a = Math.round(p[0] * 1e5), b = Math.round(p[1] * 1e5); d.push(a - pl, b - po); pl = a; po = b; });
+    var o = { i: t.id, nm: t.name, d: d };
+    if (isNum(t.created)) o.cr = t.created;
+    return o;
+  }
+  function unpackTrail(o) {
+    if (!o || typeof o !== "object" || !Array.isArray(o.d) || o.d.length < 4 || o.d.length % 2 || o.d.length > 10000) return null;
+    var pts = [], a = 0, b = 0, i;
+    for (i = 0; i < o.d.length; i += 2) {
+      if (!isFinite(o.d[i]) || !isFinite(o.d[i + 1])) return null;
+      a += o.d[i]; b += o.d[i + 1];
+      pts.push([a / 1e5, b / 1e5]);
+    }
+    return cleanTrail({ id: o.i, name: o.nm, pts: pts, created: o.cr, updated: Date.now() });
+  }
+  function xmlEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;"); }
+  function xmlUnesc(s) {
+    return String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); }).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  }
+  function trailsToGpx(list) {
+    var x = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MineSeeker by Sashy Studios" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>MineSeeker trails</name><time>' + new Date().toISOString() + "</time></metadata>\n";
+    list.forEach(function (t) {
+      x += "<trk><name>" + xmlEsc(t.name) + "</name><trkseg>\n";
+      t.pts.forEach(function (p) { x += '<trkpt lat="' + p[0].toFixed(6) + '" lon="' + p[1].toFixed(6) + '"></trkpt>\n'; });
+      x += "</trkseg></trk>\n";
+    });
+    return x + "</gpx>\n";
+  }
+  function gpxToTrails(text) {
+    var out = [], s = String(text || ""), re = /<(trk|rte)\b[^>]*>([\s\S]*?)<\/\1>/gi, m;
+    while ((m = re.exec(s)) && out.length < 200) {
+      var body = m[2], head = body.split(/<(?:trkseg|rtept|trkpt)\b/i)[0], nm = /<name>([\s\S]*?)<\/name>/i.exec(head);
+      var pts = [], pre = /<(?:trkpt|rtept)\b([^>]*)>/gi, pm;
+      while ((pm = pre.exec(body))) {
+        var la = /\blat\s*=\s*["']([^"']+)["']/i.exec(pm[1]), lo = /\blon\s*=\s*["']([^"']+)["']/i.exec(pm[1]);
+        if (!la || !lo) continue;
+        var a = parseFloat(la[1]), b = parseFloat(lo[1]);
+        if (isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) pts.push([a, b]);
+      }
+      if (pts.length < 2) continue;
+      pts = thinForLink(pts, 5000).map(function (p) { return [round6(p[0]), round6(p[1])]; });
+      out.push({ id: trailId(), name: cleanName(nm ? xmlUnesc(nm[1]) : ""), pts: pts, created: Date.now(), updated: Date.now(), len: trailLenM(pts) });
+    }
+    return out;
+  }
+  function safeFile(name) { var s = String(name).replace(/[^A-Za-z0-9 ._-]/g, "").replace(/\s+/g, " ").trim().slice(0, 50); return s || "trail"; }
+  function nextTrailName() {
+    var mx = 0;
+    trails.forEach(function (t) { var m = /^Trail (\d+)$/.exec(t.name); if (m) mx = Math.max(mx, parseInt(m[1], 10)); });
+    return "Trail " + (mx + 1);
+  }
+  function trailsText(n, m) { return n + (n === 1 ? " trail" : " trails") + ", " + fmtLen(m); }
+  // ---- end trail helpers ----
+
+  function loadTrails() { try { var a = JSON.parse(lsGet(TRAIL_KEY, "[]")); return Array.isArray(a) ? a.map(cleanTrail).filter(Boolean) : []; } catch (e) { return []; } }
+  function saveTrails() {
+    try { localStorage.setItem(TRAIL_KEY, JSON.stringify(trails)); return true; }
+    catch (e) { toast("Could not save trails on this phone. Export a GPX copy now."); return false; }
+  }
+  trails = loadTrails();
+
+  // Small question box used for naming, renaming and confirming
+  var askCb = null;
+  function ask(o) {
+    $("taTitle").textContent = o.title; $("taText").textContent = o.text || "";
+    var inp = $("taInput"); inp.style.display = o.input == null ? "none" : "block"; if (o.input != null) inp.value = o.input;
+    $("taOk").textContent = o.ok || "OK"; $("taCancel").textContent = o.cancel || "Cancel";
+    askCb = o; show("pTrailAsk", true);
+    if (o.input != null) setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+  }
+  $("taOk").onclick = function () {
+    var o = askCb; if (!o) return;
+    var v = cleanName($("taInput").value);
+    if (o.input != null && !v) { toast("Type a name"); return; }
+    askCb = null; show("pTrailAsk", false); if (o.onOk) o.onOk(v);
+  };
+  $("taCancel").onclick = function () { var o = askCb; askCb = null; show("pTrailAsk", false); if (o && o.onCancel) o.onCancel(); };
+
+  // Drawing
+  function trailById(id) { for (var i = 0; i < trails.length; i++) if (trails[i].id === id) return trails[i]; return null; }
+  function trailPopupNode(t) {
+    var d = document.createElement("div");
+    d.innerHTML = "<b>" + esc(t.name) + "</b><br>" + esc(fmtLen(t.len)) + (t.created ? ", recorded " + esc(fmtDate(t.created)) : "") + (t.by ? "<br>From " + esc(t.by) : "") +
+      '<div class="btns" style="margin-top:10px;gap:6px"><button class="btn alt" data-a="rename">Rename</button><button class="btn alt" data-a="share">Share</button><button class="btn alt" data-a="gpx">GPX</button></div>';
+    Array.prototype.forEach.call(d.querySelectorAll("button"), function (b) {
+      b.onclick = function () { var a = b.getAttribute("data-a"); map.closePopup(); if (a === "rename") renameTrail(t.id); else if (a === "share") shareTrailSheet([t.id]); else exportTrails([t], safeFile(t.name) + ".gpx"); };
+    });
+    return d;
+  }
+  function redrawTrails() {
+    trailLayer.clearLayers(); trailLabelLayer.clearLayers();
+    trails.forEach(function (t) {
+      if (t.hidden) return;
+      var ll = t.pts.map(function (p) { return [p[0], p[1]]; });
+      L.polyline(ll, { pane: "trails", color: "#14110f", weight: 8, opacity: 0.75, interactive: false, lineCap: "round", lineJoin: "round" }).addTo(trailLayer);
+      L.polyline(ll, { pane: "trails", color: TRAIL_COLOR, weight: 4, opacity: 1, dashArray: "10 7", interactive: false, lineJoin: "round" }).addTo(trailLayer);
+      var hit = L.polyline(ll, { pane: "trails", color: TRAIL_COLOR, weight: 24, opacity: 0, lineCap: "round" }).addTo(trailLayer);
+      hit.on("click", function (e) {
+        if (drawing || pickingOnMap || inspectMode || aPicking) return;
+        L.popup().setLatLng(e.latlng).setContent(trailPopupNode(t)).openOn(map);
+      });
+      var mid = pointAtHalf(ll);
+      L.marker(mid, { icon: L.divIcon({ className: "", html: '<div class="trlab">' + esc(t.name) + "</div>", iconSize: null }), interactive: false, keyboard: false }).addTo(trailLabelLayer);
+    });
+    updateTrailLabels();
+  }
+  function updateTrailLabels() {
+    var want = trailsOn && trailLabelsOn && map.getZoom() >= 15;
+    if (want && !map.hasLayer(trailLabelLayer)) trailLabelLayer.addTo(map);
+    if (!want && map.hasLayer(trailLabelLayer)) map.removeLayer(trailLabelLayer);
+  }
+  map.on("zoomend", updateTrailLabels);
+  function fitTrails(list) {
+    var b = null;
+    list.forEach(function (t) { t.pts.forEach(function (p) { if (!b) b = L.latLngBounds([p[0], p[1]], [p[0], p[1]]); else b.extend([p[0], p[1]]); }); });
+    if (b) { follow = false; $("btnFollow").classList.remove("on"); map.fitBounds(b, { padding: [40, 40], maxZoom: 18 }); }
+  }
+
+  // Naming, deleting
+  function renameTrail(id) {
+    var t = trailById(id); if (!t) return;
+    ask({ title: "Rename trail", input: t.name, ok: "Save", onOk: function (v) { t.name = v; t.updated = Date.now(); saveTrails(); redrawTrails(); renderTrailRows(); } });
+  }
+  function deleteTrail(id) {
+    var t = trailById(id); if (!t) return;
+    ask({ title: "Delete this trail?", text: "\"" + t.name + "\" will be removed from this phone. Export a GPX copy first if you want to keep it.", ok: "Delete", cancel: "Keep it",
+      onOk: function () { trails = trails.filter(function (x) { return x.id !== id; }); saveTrails(); redrawTrails(); renderTrailRows(); } });
+  }
+
+  // GPX out and in
+  function exportTrails(list, fname) {
+    if (!list.length) { toast("No trails to export yet"); return; }
+    var text = trailsToGpx(list), blob, file = null;
+    try { blob = new Blob([text], { type: "application/gpx+xml" }); } catch (e) { copyText(text, "GPX copied. Paste it into a file or message."); return; }
+    function download() {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(a.href); } catch (e) {} }, 4000);
+      toast("Saved " + fname + " to your downloads.");
+    }
+    try { file = new File([blob], fname, { type: "application/gpx+xml" }); } catch (e) {}
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: fname }).catch(function (e) { if (e && e.name === "AbortError") return; download(); });
+    } else download();
+  }
+  function importGpxText(text) {
+    var list = gpxToTrails(text), add = [], had = 0;
+    list.forEach(function (t, i) {
+      if (!t.name) t.name = "Imported trail " + (i + 1);
+      var dup = trails.some(function (x) { return x.name === t.name && Math.abs(x.len - t.len) < 2 && x.pts.length === t.pts.length; });
+      if (dup) { had++; return; }
+      trails.push(t); add.push(t);
+    });
+    if (add.length) { saveTrails(); redrawTrails(); renderTrailRows(); fitTrails(add); }
+    return !list.length ? "No trails found in that file." : (add.length ? add.length + (add.length === 1 ? " trail" : " trails") + " imported." : "") + (had ? " " + had + " already on this phone." : "");
+  }
+  $("trFile").onchange = function () {
+    var f = this.files && this.files[0]; this.value = "";
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { toast(importGpxText(String(rd.result || ""))); };
+    rd.onerror = function () { toast("Could not read that file"); };
+    rd.readAsText(f);
+  };
+
+  // Sharing by link, together with pins
+  var shareTrailIds = null;
+  function shareTrailList() {
+    var el = $("sCats").querySelector('input[data-cat="__trails"]');
+    if (!el || !el.checked) return [];
+    return shareTrailIds ? trails.filter(function (t) { return shareTrailIds.indexOf(t.id) >= 0; }) : trails.slice();
+  }
+  function shareText(sel, tl) {
+    var parts = [];
+    if (sel.length) parts.push(sel.length + (sel.length === 1 ? " pin" : " pins"));
+    if (tl.length) parts.push(tl.length + (tl.length === 1 ? " trail" : " trails"));
+    return "MineSeeker: " + parts.join(" and ") + ". Open the link on your phone to add them to your map." + hazardText(sel);
+  }
+  function shareTrailSheet(ids) {
+    shareTrailIds = ids || null;
+    show("pTrails", false);
+    $("sName").value = myName;
+    renderShareCats();
+    Array.prototype.forEach.call($("sCats").querySelectorAll("input"), function (i) { if (i.getAttribute("data-cat") !== "__trails") i.checked = false; });
+    updateShareInfo();
+    show("pShare", true);
+  }
+  function addTrailsIn(list, by) {
+    var add = [], had = 0;
+    list.forEach(function (t) {
+      if (trailById(t.id)) { had++; return; }
+      if (by) t.by = by;
+      trails.push(t); add.push(t);
+    });
+    if (add.length) { saveTrails(); redrawTrails(); renderTrailRows(); fitTrails(add); }
+    return (add.length ? add.length + (add.length === 1 ? " trail" : " trails") + " added." : "") + (had ? " " + had + (had === 1 ? " was" : " were") + " already on this phone." : "");
+  }
+
+  // The Trails list
+  function renderTrailRows() {
+    var rows = trails.slice().sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+    var total = rows.reduce(function (s, t) { return s + t.len; }, 0);
+    $("trSum").textContent = rows.length ? trailsText(rows.length, total) + " saved on this phone." : "No trails yet. Tap Record a new trail, then drive or walk it.";
+    $("trRows").innerHTML = rows.map(function (t) {
+      return '<div class="trrow"><label class="chk"><input type="checkbox" data-act="vis" data-id="' + esc(t.id) + '"' + (t.hidden ? "" : " checked") + '> <span class="nm">' + esc(t.name) + '</span></label>' +
+        '<div class="mt">' + esc(fmtLen(t.len)) + (t.created ? ", " + esc(fmtDate(t.created)) : "") + (t.by ? ", from " + esc(t.by) : "") + "</div>" +
+        '<div class="bs"><button class="btn alt" data-act="zoom" data-id="' + esc(t.id) + '">Show</button><button class="btn alt" data-act="rename" data-id="' + esc(t.id) + '">Rename</button><button class="btn alt" data-act="share" data-id="' + esc(t.id) + '">Share</button><button class="btn alt" data-act="gpx" data-id="' + esc(t.id) + '">GPX</button><button class="btn alt" data-act="del" data-id="' + esc(t.id) + '">Delete</button></div></div>';
+    }).join("");
+    $("trRec").textContent = rec ? "Recording now (see the bar at the bottom)" : "Record a new trail";
+    $("trRec").disabled = !!rec;
+    $("trShareAll").disabled = !trails.length; $("trGpxAll").disabled = !trails.length;
+  }
+  $("trRows").onclick = function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-act]") : null; if (!b) return;
+    var id = b.getAttribute("data-id"), act = b.getAttribute("data-act"), t = trailById(id); if (!t) return;
+    if (act === "vis") { t.hidden = !b.checked; saveTrails(); redrawTrails(); return; }
+    if (act === "zoom") { if (t.hidden) { t.hidden = false; saveTrails(); redrawTrails(); renderTrailRows(); } show("pTrails", false); fitTrails([t]); return; }
+    if (act === "rename") renameTrail(id);
+    else if (act === "share") shareTrailSheet([id]);
+    else if (act === "gpx") exportTrails([t], safeFile(t.name) + ".gpx");
+    else if (act === "del") deleteTrail(id);
+  };
+  $("btnTrails").onclick = function () { renderTrailRows(); show("pTrails", true); };
+  $("trClose").onclick = function () { show("pTrails", false); };
+  $("trRec").onclick = function () { if (!rec) recStart(); };
+  $("trShareAll").onclick = function () { shareTrailSheet(null); };
+  $("trGpxAll").onclick = function () { exportTrails(trails.slice(), "MineSeeker trails.gpx"); };
+  $("trImport").onclick = function () { $("trFile").click(); };
+
+  // Recording
+  function wakeOn() {
+    try {
+      if (!navigator.wakeLock) { if (rec) rec.noWake = true; return; }
+      navigator.wakeLock.request("screen").then(function (l) {
+        wakeLock = l; if (rec) rec.noWake = false;
+        l.addEventListener("release", function () { if (wakeLock === l) wakeLock = null; });
+      }, function () { if (rec) rec.noWake = true; updateRecUI(); });
+    } catch (e) { if (rec) rec.noWake = true; }
+  }
+  function wakeOff() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && rec && !rec.paused && !wakeLock) wakeOn(); });
+  function recElapsed() { return rec ? (rec.paused ? rec.tp : Date.now()) - rec.t0 - rec.ms : 0; }
+  function updateRecUI() {
+    if (!rec) return;
+    $("recDist").textContent = fmtLen(rec.dist); $("recTime").textContent = fmtDur(recElapsed());
+    $("recPause").textContent = rec.paused ? "Resume" : "Pause";
+    var t = rec.paused ? "Paused. Tap Resume to keep recording." : (rec.noWake ? "Could not keep the screen awake. Turn off your screen timeout while recording." : "Keep this page open and the screen on.");
+    if (!rec.paused && rec.gaps) t += " The GPS dropped out " + rec.gaps + (rec.gaps === 1 ? " time" : " times") + ", so the line may have straight gaps.";
+    if (!rec.paused && !rec.pts.length) t = "Waiting for a good GPS fix. " + t;
+    $("recInfo").textContent = t;
+    $("recBar").classList.toggle("paused", !!rec.paused);
+  }
+  function saveLive() { try { localStorage.setItem(TRAIL_LIVE, JSON.stringify({ pts: rec.pts, t0: rec.t0, ms: rec.ms, dist: rec.dist })); } catch (e) {} }
+  function clearLive() { try { localStorage.removeItem(TRAIL_LIVE); } catch (e) {} }
+  function recStart() {
+    if (rec) return;
+    rec = { pts: [], t0: Date.now(), ms: 0, paused: false, tp: 0, rej: 0, dist: 0, gaps: 0, noWake: false };
+    show("pTrails", false); $("recBar").style.display = "block"; $("btnTrails").classList.add("rec"); $("btnTrails").textContent = "Trails \u25CF";
+    follow = true; $("btnFollow").classList.add("on");
+    if (myPos) map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 17));
+    liveLine = L.polyline([], { pane: "trails", color: TRAIL_COLOR, weight: 6, opacity: 1, interactive: false, lineJoin: "round" }).addTo(map);
+    wakeOn(); clearInterval(recTimer); recTimer = setInterval(updateRecUI, 1000); updateRecUI();
+    if (!myPos) toast("Waiting for GPS. Recording starts at the first good fix.");
+  }
+  function recFix(lat, lon, acc) {
+    if (!rec || rec.paused) return;
+    var fix = { lat: lat, lon: lon, acc: acc, t: Date.now() }, last = rec.pts[rec.pts.length - 1];
+    var r = trailAccept(last, fix, rec.rej);
+    if (r === "spike") { rec.rej++; return; }
+    if (r !== "ok") return;
+    rec.rej = 0;
+    if (last) { rec.dist += dist(last[0], last[1], lat, lon); if (fix.t - last[2] > 60000) rec.gaps++; }
+    rec.pts.push([round6(lat), round6(lon), fix.t]);
+    if (liveLine) liveLine.addLatLng([lat, lon]);
+    if (rec.pts.length % 10 === 1) saveLive();
+    updateRecUI();
+  }
+  function recPause() {
+    if (!rec) return;
+    if (rec.paused) { rec.ms += Date.now() - rec.tp; rec.paused = false; rec.rej = 0; wakeOn(); }
+    else { rec.paused = true; rec.tp = Date.now(); wakeOff(); saveLive(); }
+    updateRecUI();
+  }
+  function recEnd() {
+    clearInterval(recTimer); recTimer = null; wakeOff();
+    if (liveLine) { map.removeLayer(liveLine); liveLine = null; }
+    $("recBar").style.display = "none"; $("btnTrails").classList.remove("rec"); $("btnTrails").textContent = "Trails";
+    rec = null;
+  }
+  function recStop() {
+    if (!rec) return;
+    var raw = rec.pts, t0 = rec.t0;
+    recEnd();
+    finishRecording(raw, t0);
+  }
+  function finishRecording(raw, t0) {
+    var pts = finishTrailPoints(raw);
+    if (!pts) { clearLive(); toast("Not enough movement was recorded to make a trail."); return; }
+    var def = nextTrailName(), len = trailLenM(pts);
+    function nameIt() {
+      ask({ title: "Name this trail", text: fmtLen(len) + " recorded. You can rename it any time from the Trails list.", input: def, ok: "Save trail", cancel: "Discard",
+        onOk: function (v) {
+          var t = { id: trailId(), name: v, pts: pts, created: t0, updated: Date.now(), len: len };
+          trails.push(t); clearLive();
+          if (saveTrails()) toast("Saved \"" + v + "\". Open Trails to rename, share or export it."); redrawTrails(); renderTrailRows(); fitTrails([t]);
+        },
+        onCancel: function () {
+          ask({ title: "Throw away this recording?", text: "The " + fmtLen(len) + " you just recorded will be lost.", ok: "Throw it away", cancel: "Go back", onOk: function () { clearLive(); toast("Recording discarded."); }, onCancel: nameIt });
+        } });
+    }
+    nameIt();
+  }
+  $("recPause").onclick = recPause;
+  $("recStop").onclick = function () {
+    if (!rec) return;
+    if (!rec.pts.length) { ask({ title: "Stop recording?", text: "Nothing has been recorded yet.", ok: "Stop", cancel: "Keep recording", onOk: function () { recEnd(); clearLive(); } }); return; }
+    recStop();
+  };
+  // A recording that was cut off by the app closing
+  setTimeout(function () {
+    try {
+      var lv = JSON.parse(localStorage.getItem(TRAIL_LIVE) || "null");
+      if (!lv || rec || !Array.isArray(lv.pts) || lv.pts.length < 2) { if (lv) clearLive(); return; }
+      ask({ title: "Unfinished trail found", text: "The app closed while a trail was recording (" + fmtLen(trailLenM(lv.pts)) + "). Do you want to keep it?", ok: "Keep it", cancel: "Throw it away",
+        onOk: function () { finishRecording(lv.pts, lv.t0 || Date.now()); }, onCancel: function () { clearLive(); } });
+    } catch (e) {}
+  }, 1500);
+  redrawTrails();
 
   // ---------- Long press: select a parcel or a spot, a short card, and the full report ----------
   var selLayer = L.layerGroup().addTo(map);
@@ -2338,8 +2819,9 @@
       species: o.s, status: o.q ? "check" : "confirmed", from: o.f, to: o.e, note: o.n, acc: o.ac, refNote: o.r, elev: o.el,
       updated: o.u, created: o.cr, by: o.by, pts: o.pts, phId: o.ph };
   }
-  function buildLink(list) {
+  function buildLink(list, tl) {
     var j = { v: 1, n: myName, p: list.map(packPin) };
+    if (tl && tl.length) j.t = tl.map(packTrail);
     return packText(JSON.stringify(j)).then(function (s) { return location.origin + location.pathname + "#share=" + s; });
   }
   function copyLink(t) {
@@ -2364,23 +2846,26 @@
       if (!counts[k]) return;
       h += '<label class="chk"><input type="checkbox" data-cat="' + k + '" checked> ' + CATS[k].icon + " " + esc(CATS[k].label) + " (" + counts[k] + ")</label>";
     });
-    $("sCats").innerHTML = h || '<p style="color:var(--mute)">No pins yet.</p>';
+    var tcount = shareTrailIds ? trails.filter(function (t) { return shareTrailIds.indexOf(t.id) >= 0; }).length : trails.length;
+    if (tcount) h += '<label class="chk"><input type="checkbox" data-cat="__trails" checked> \uD83D\uDEE4 ' + (shareTrailIds ? "This trail" : "Trails") + " (" + tcount + ")</label>";
+    $("sCats").innerHTML = h || '<p style="color:var(--mute)">No pins or trails yet.</p>';
     Array.prototype.forEach.call($("sCats").querySelectorAll("input"), function (i) { i.onchange = updateShareInfo; });
   }
   var shareTok = 0;
   function updateShareInfo() {
-    var sel = shareSelected(), tok = ++shareTok;
+    var sel = shareSelected(), tl = shareTrailList(), tok = ++shareTok;
     var withPhotos = sel.filter(function (p) { return p.photo; }).length;
-    $("sCount").textContent = sel.length + " item" + (sel.length === 1 ? "" : "s") + " selected" +
+    $("sCount").textContent = (sel.length + tl.length) + " item" + (sel.length + tl.length === 1 ? "" : "s") + " selected" +
       (withPhotos ? ". " + withPhotos + (withPhotos === 1 ? " has a photo, which the link leaves out. Use Share this pin on the pin to send its photo." : " have photos, which the link leaves out. Use Share this pin on each pin to send its photo.") : "");
-    if (!sel.length) { $("sInfo").textContent = ""; return; }
-    buildLink(sel).then(function (u) {
+    if (!sel.length && !tl.length) { $("sInfo").textContent = ""; return; }
+    buildLink(sel, tl).then(function (u) {
       if (tok !== shareTok) return;
       $("sInfo").textContent = "Link length: " + u.length.toLocaleString() + " characters." + (u.length > 4000 ? " That is long for some messaging apps. If the link will not open, send fewer pins at a time." : "");
     }).catch(function () {});
   }
   function hazardText(sel) { return sel.some(function (p) { return p.cat === "mine" || p.cat === "pit"; }) ? " Some of these are mine openings or pits. Stay out and stay back." : ""; }
   $("lShare").onclick = function () {
+    shareTrailIds = null;
     show("pList", false);
     $("sName").value = myName;
     renderShareCats(); updateShareInfo();
@@ -2389,18 +2874,18 @@
   $("sClose").onclick = function () { show("pShare", false); };
   $("sName").oninput = function () { myName = this.value.trim().slice(0, 40); lsSet("ms_name", myName); updateShareInfo(); };
   $("sLink").onclick = function () {
-    var sel = shareSelected();
-    if (!sel.length) { toast("Pick at least one type"); return; }
-    buildLink(sel).then(function (url) {
-      var text = "MineSeeker pins (" + sel.length + "). Open the link on your phone to add them to your map." + hazardText(sel);
+    var sel = shareSelected(), tl = shareTrailList();
+    if (!sel.length && !tl.length) { toast("Pick at least one type"); return; }
+    buildLink(sel, tl).then(function (url) {
+      var text = shareText(sel, tl);
       if (navigator.share) return navigator.share({ title: "MineSeeker pins", text: text, url: url }).catch(abortOk);
       return copyLink(url);
     }).catch(function () { toast("Could not share the link"); });
   };
   $("sCopy").onclick = function () {
-    var sel = shareSelected();
-    if (!sel.length) { toast("Pick at least one type"); return; }
-    buildLink(sel).then(copyLink).catch(function () { toast("Could not make the link"); });
+    var sel = shareSelected(), tl = shareTrailList();
+    if (!sel.length && !tl.length) { toast("Pick at least one type"); return; }
+    buildLink(sel, tl).then(copyLink).catch(function () { toast("Could not make the link"); });
   };
 
   // Receiving pins from a link
@@ -2410,10 +2895,15 @@
   }
   function showShareIn() {
     if (!pendingShare) return;
-    var list = pendingShare.list, c = {};
+    var list = pendingShare.list, c = {}, tl = pendingShare.trails || [];
     list.forEach(function (p) { c[p.cat] = (c[p.cat] || 0) + 1; });
     var parts = Object.keys(c).map(function (k) { return c[k] + " " + (CATS[k] || CATS.other).label.toLowerCase() + (c[k] > 1 ? "s" : ""); });
     $("iSummary").textContent = (pendingShare.by ? pendingShare.by + " sent you " : "You received ") + list.length + " item" + (list.length > 1 ? "s" : "") + ": " + parts.join(", ") + ".";
+    if (tl.length) {
+      var tparts = trailsText(tl.length, tl.reduce(function (sm, t) { return sm + t.len; }, 0));
+      $("iSummary").textContent = (pendingShare.by ? pendingShare.by + " sent you " : "You received ") + (list.length + tl.length) + " item" + (list.length + tl.length > 1 ? "s" : "") + ": " + (parts.length ? parts.join(", ") + ", " : "") + tparts + ".";
+    }
+    $("iTitle").textContent = !tl.length ? "Pins received" : (list.length ? "Pins and trails received" : "Trails received");
     var np = list.filter(function (p) { return p.phId; }).length;
     if (np && PHOTO_API) $("iSummary").textContent += " " + (np === 1 ? "A photo comes with it." : np + " photos come with them.");
     $("iWarn").style.display = (c.mine || c.pit) ? "block" : "none";
@@ -2440,10 +2930,11 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     unpackText(data).then(function (t) {
       var j = JSON.parse(t);
-      if (!j || !Array.isArray(j.p)) throw new Error("bad");
-      var list = cleanList(j.p.map(unpackPin));
-      if (!list.length) throw new Error("empty");
-      pendingShare = { list: list, by: String(j.n || "").slice(0, 40) };
+      if (!j || (!Array.isArray(j.p) && !Array.isArray(j.t))) throw new Error("bad");
+      var list = cleanList((j.p || []).map(unpackPin));
+      var tl = (Array.isArray(j.t) ? j.t : []).slice(0, 100).map(unpackTrail).filter(Boolean);
+      if (!list.length && !tl.length) throw new Error("empty");
+      pendingShare = { list: list, trails: tl, by: String(j.n || "").slice(0, 40) };
       ssSave();
       if ($("modal").style.display === "none") showShareIn();
     }).catch(function () { toast("That link could not be read"); });
@@ -2481,11 +2972,18 @@
   $("iAdd").onclick = function () {
     if (!pendingShare) return;
     var ps = pendingShare, btn = $("iAdd"); btn.disabled = true;
+    if (!ps.list.length) {
+      var onlyMsg = addTrailsIn(ps.trails || [], ps.by);
+      pendingShare = null; ssSave(); btn.disabled = false; show("pShareIn", false); toast(onlyMsg || "Nothing to add.");
+      return;
+    }
     whenDb(8000).then(function () { return fetchSharedPhotos(ps.list); }).then(function (failed) {
       return mergeIn(ps.list, ps.by).then(function (r) { r.photoFail = failed; return r; });
     }).then(function (r) {
       pendingShare = null; ssSave(); btn.disabled = false; show("pShareIn", false);
+      var tmsg = addTrailsIn(ps.trails || [], ps.by);
       afterMerge(r);
+      if (tmsg) setTimeout(function () { toast(tmsg); }, 3000);
     }).catch(function (e) {
       btn.disabled = false;   // keep the popup open so they can try again
       toast("Could not save the received pins (" + errName(e) + "). Tap Add to my map to try again.");
@@ -3349,6 +3847,7 @@
   function onPos(p) {
     var lat = p.coords.latitude, lon = p.coords.longitude, acc = p.coords.accuracy;
     myPos = { lat: lat, lon: lon, acc: acc };
+    if (rec) recFix(lat, lon, acc);
     gpsLastFix = Date.now(); gpsDenied = false; clearTimeout(gpsRetryT);
     if (!pickingOnMap && !aPicking) setStatus("GPS +/- " + Math.round(acc * 3.28) + " ft");
     if (!meMarker) {
@@ -3485,7 +3984,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyTrails").checked = trailsOn; $("lyTrailLabels").checked = trailLabelsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
@@ -3506,6 +4005,12 @@
     waterOn = this.checked; lsSet("ms_water", waterOn ? "1" : "0");
     if (waterOn) { waterLayer.addTo(map); reloadData(); } else { map.removeLayer(waterLayer); waterLayer.clearLayers(); }
   };
+  $("lyTrails").onchange = function () {
+    trailsOn = this.checked; lsSet("ms_trailson", trailsOn ? "1" : "0");
+    if (trailsOn) trailLayer.addTo(map); else map.removeLayer(trailLayer);
+    updateTrailLabels();
+  };
+  $("lyTrailLabels").onchange = function () { trailLabelsOn = this.checked; lsSet("ms_trlab", trailLabelsOn ? "1" : "0"); updateTrailLabels(); };
   $("lyQuarry").onchange = function () {
     quarryOn = this.checked; lsSet("ms_quarry", quarryOn ? "1" : "0");
     if (quarryOn) { quarryLayer.addTo(map); reloadData(); } else { map.removeLayer(quarryLayer); quarryLayer.clearLayers(); quarryData = []; }
@@ -3600,8 +4105,8 @@
     try {
       var rawPending = sessionStorage.getItem(SS_KEY);
       if (rawPending) {
-        var po = JSON.parse(rawPending), pl = cleanList(po.list);
-        if (pl.length) { pendingShare = { list: pl, by: String(po.by || "").slice(0, 40) }; if ($("modal").style.display === "none") showShareIn(); }
+        var po = JSON.parse(rawPending), pl = cleanList(po.list), ptl = (Array.isArray(po.trails) ? po.trails : []).map(cleanTrail).filter(Boolean);
+        if (pl.length || ptl.length) { pendingShare = { list: pl, trails: ptl, by: String(po.by || "").slice(0, 40) }; if ($("modal").style.display === "none") showShareIn(); }
       }
     } catch (e) {}
   }

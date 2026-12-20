@@ -2,6 +2,15 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.14 (2026-12-20)
+- Trail recording. A new Trails button opens My trails with Record a new trail. While recording, a bar at the bottom shows distance and time with big Pause and Stop and save buttons, and a lime green line draws as you go. The screen is kept awake while recording if the phone allows it, and the bar says so if it does not. Weak GPS readings and sudden jumps are dropped, points under about 16 feet apart are skipped, and the saved line is smoothed and thinned.
+- Naming. Stopping asks for a name (the default is Trail 1, Trail 2 and so on). Any trail can be renamed any time from the list, or from its popup on the map. Delete asks first. If the app closes mid-recording, it offers to keep what it had.
+- Trails draw as a lime green dashed line with a dark edge, above the mine overlay, with name labels when zoomed in. Layers has switches for showing trails and for the labels, and the Key has an entry. Tapping a trail shows its name, length, date, and Rename, Share and GPX buttons. The list can also hide or show each trail and zoom to it.
+- GPX. Export one trail or all trails (share sheet where the phone allows, otherwise a download), and Import GPX reads tracks and routes from other apps, skipping ones already on the phone.
+- Sharing. The Share panel now handles pins and trails together (renamed Share pins and trails), and each trail has its own Share button. Trails travel in the same kind of link as pins, thinned to at most 500 points each, with the sender's name. Opening a link shows a summary with trails and an Add button, trails already on the phone are skipped, and a link with only trails works.
+- Trails are saved on this phone only, so the list and About page push GPX backups.
+- Not confirmed in a vehicle yet: real GPS behavior, whether the phone keeps the screen awake, and how the share sheet handles the GPX file. The logic, GPX files and link packing are tested with stand-in data.
+
 ## Build 5.13 (2026-12-20)
 - New Quarries layer: violet outlines from the state's non-coal (industrial mineral) surface mine permits. Tap one for the mine name, company, permit number and year, and the material on the state record (such as sandstone or limestone). If the state record has no material, the popup says so instead of guessing. Older outlines were traced from scanned paper maps, so the edge can be off, and closed quarries are included. It is on by default, loads from about the 1 mile scale, and has a Key entry.
 - Press and hold inside a quarry outline (or on a parcel it touches) adds a quarry chip to the card, and the report has a new Quarries section with the details.
