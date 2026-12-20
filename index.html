@@ -195,6 +195,7 @@
 
 <button class="chip" id="keyBtn">Key</button>
 <div class="legend" id="legend">
+  <div id="legGround" style="display:none;margin-bottom:6px"><button class="btn alt" id="legGeoKey" style="width:100%;padding:8px;font-size:13px">Rock color key</button></div>
   <div><i style="background:#8d6e63"></i>Mined, last worked before 1930</div>
   <div><i style="background:#ff8f00"></i>1930 to 1949</div>
   <div><i style="background:#e53935"></i>1950 or later</div>
@@ -324,7 +325,6 @@
       <option value="0.75">Strong</option>
     </select>
     <div id="lyGroundNote" style="font-size:12px;color:var(--mute);margin:2px 0 8px;display:none"></div>
-    <div class="btns" id="lyGeoKeyRow" style="display:none"><button class="btn alt" id="lyGeoKey">Rock color key</button></div>
     <label class="chk"><input type="checkbox" id="lyCross"> Show the rock name under the center of the screen (uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
@@ -381,7 +381,7 @@
     <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip.</p>
 
     <h4>Rock key and the center label</h4>
-    <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
+    <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from the Key button on the map, where a Rock color key or Soil color key button appears at the top whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
 
     <h4>Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
@@ -592,7 +592,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.14 (trails)";
+  var BUILD = "build 5.14.1 (trails, key button moved)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -933,8 +933,8 @@
     note.textContent = groundMode === 1 ? "Colors show rock age on a broad statewide map. Press and hold the map for the rock unit."
       : groundMode === 2 ? "Colors show how well each soil area drains. They appear when you zoom in close. Press and hold the map for the soil name."
       : "";
-    $("lyGeoKeyRow").style.display = groundMode ? "flex" : "none";
-    $("lyGeoKey").textContent = groundMode === 2 ? "Soil color key" : "Rock color key";
+    $("legGround").style.display = groundMode ? "block" : "none";
+    $("legGeoKey").textContent = groundMode === 2 ? "Soil color key" : "Rock color key";
   }
   function drainColor(n) {
     var k = String(n == null ? "" : n).toLowerCase().trim();
@@ -4026,8 +4026,8 @@
   };
   $("lyGround").onchange = function () { groundMode = parseInt(this.value, 10) || 0; lsSet("ms_ground", String(groundMode)); applyGround(); };
   $("lyGroundOp").onchange = function () { groundOp = parseFloat(this.value) || 0.5; lsSet("ms_groundop", String(groundOp)); bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp); soilGroup.eachLayer(function (l) { l.setStyle({ fillOpacity: groundOp }); }); };
-  $("lyGeoKey").onclick = function () { if (groundMode === 2) showSoilKey(); else showGeoKey(); };
-  $("geoKeyClose").onclick = function () { show("pGeoKey", false); show("pLayers", true); };
+  $("legGeoKey").onclick = function () { if (groundMode === 2) showSoilKey(); else showGeoKey(); };
+  $("geoKeyClose").onclick = function () { show("pGeoKey", false); };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyAbout").onclick = function () { show("pLayers", false); show("pAbout", true); };
   $("abClose").onclick = function () { show("pAbout", false); };

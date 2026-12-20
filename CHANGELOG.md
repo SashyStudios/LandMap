@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.14.1 (2026-12-20)
+- The rock and soil color key button moved out of Layers. It now sits at the top of the Key panel on the map, shows only while bedrock or soil colors are switched on, and says Soil color key or Rock color key to match. Closing the key returns to the map.
+
 ## Build 5.14 (2026-12-20)
 - Trail recording. A new Trails button opens My trails with Record a new trail. While recording, a bar at the bottom shows distance and time with big Pause and Stop and save buttons, and a lime green line draws as you go. The screen is kept awake while recording if the phone allows it, and the bar says so if it does not. Weak GPS readings and sudden jumps are dropped, points under about 16 feet apart are skipped, and the saved line is smoothed and thinned.
 - Naming. Stopping asks for a name (the default is Trail 1, Trail 2 and so on). Any trail can be renamed any time from the list, or from its popup on the map. Delete asks first. If the app closes mid-recording, it offers to keep what it had.
