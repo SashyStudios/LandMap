@@ -181,6 +181,7 @@
   <button class="chip" id="btnDraw">Draw</button>
   <button class="chip" id="btnList">Pins</button>
   <button class="chip" id="btnSearch">Search</button>
+  <button class="chip" id="btnFind">Rocks</button>
   <button class="chip" id="btnTrails">Trails</button>
   <button class="chip" id="btnAlign">Align</button>
   <button class="chip" id="btnLayers">Layers</button>
@@ -211,6 +212,7 @@
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
   <div><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
   <div><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
+  <div id="legFind" style="display:none"><i id="legFindSw"></i><span id="legFindTx"></span></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
   <div><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
@@ -241,6 +243,21 @@
       <button class="btn" id="trClose">Close</button>
     </div>
     <input id="trFile" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml,application/xml" style="display:none">
+  </div>
+</div>
+
+<!-- Rocks and gems -->
+<div class="overlay" id="pFind" style="display:none">
+  <div class="card">
+    <h2>Rocks and gems</h2>
+    <p style="font-size:13px;color:var(--mute)">Pick something to look for. The map shows where it has been recorded and, for some, where the rock is the kind that can hold it. Both are clues, not promises.</p>
+    <div id="fiList"></div>
+    <div id="fiInfo" style="font-size:13px"></div>
+    <label class="chk"><input type="checkbox" id="fiSpots"> Show recorded spots (USGS records)</label>
+    <label class="chk"><input type="checkbox" id="fiRock"> Shade likely rock (state map, zoom in to about the 10 mile scale)</label>
+    <p id="fiStatus" style="font-size:12px;color:var(--mute)"></p>
+    <p id="fiRules" style="font-size:12px;color:var(--mute)"></p>
+    <div class="btns"><button class="btn" id="fiClose">Close</button></div>
   </div>
 </div>
 
@@ -406,6 +423,9 @@
 
     <h4>Search</h4>
     <p>Tap Search at the top to find a street address, a named place such as a golf course, park or business, a pair of coordinates like 41.25, -75.88, or one of your own pins by name. Address and place searches look in Pennsylvania first, and a button lets you search everywhere. The free OpenStreetMap lookup behind it is made by volunteers, so a small business or a country house number can be missing or a little off. Tapping a result moves the map there and opens the same card as pressing and holding the map. Your own pins open their own details. What you type for an address or place is sent to the lookup service, along with your phone's internet address, and nothing else from the app goes with it. Coordinates and pin names never leave your phone.</p>
+
+    <h4>Rocks and gems</h4>
+    <p>Tap Rocks to pick something to look for: garnet, quartz, pyrite or plant fossils. Recorded spots are old mineral records from a federal USGS database, shown as diamonds. They come from old reports, so a spot may be closed, built over or on private land. Likely rock shades the areas of the state geologic map whose rock type is one that can hold garnet (schist, gneiss and similar), or coal age shale where plant fossils turn up. That map is drawn at a very coarse scale and only some of a rock unit holds the mineral, so shading means the right kind of rock is somewhere nearby, not that the mineral is at your feet. When a pick is on, the press and hold report gets a section with the rock at that spot, how shallow solid rock may be, and the nearest recorded spot. The shaded areas are requested from the state when you zoom in, using the area on your screen, the same as the other layers. Always get permission on private land and stay out of open pits, highwalls and shafts.</p>
 
     <h4>Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
@@ -618,7 +638,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.15.3 (color key button under Key)";
+  var BUILD = "build 5.16 (rocks and gems)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -923,6 +943,7 @@
 
   // ---------- Ground colors (test): bedrock and soil overlays ----------
   // A pane between the base map and the mine layers, so the color sits under everything else and never blocks taps
+  map.createPane("findrock").style.zIndex = 255;
   map.createPane("ground"); map.getPane("ground").style.zIndex = 250; map.getPane("ground").style.pointerEvents = "none";
   var BLANK_TILE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
   // The state geology tiles start at map zoom 6 (their level 0) and stop at zoom 13 (their level 7); closer in, they are stretched
@@ -1137,11 +1158,12 @@
       return out.join("<br>");
     }).join("<br><br>");
   }
-  function soilLookup(ll) {
+  function soilRows(ll) {
     var lon = Number(ll.lng).toFixed(6), lat = Number(ll.lat).toFixed(6);
     var sql = "SELECT TOP 3 mu.mukey, mu.muname, ma.brockdepmin, ma.wtdepannmin, ma.drclassdcd, ma.slopegraddcp FROM mapunit mu INNER JOIN muaggatt ma ON ma.mukey = mu.mukey WHERE mu.mukey IN (SELECT mukey FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('POINT (" + lon + " " + lat + ")'))";
-    return sdaQuery(sql).then(soilHtml);
+    return sdaQuery(sql);
   }
+  function soilLookup(ll) { return soilRows(ll).then(soilHtml); }
   function showGroundAt(ll) {
     var seq = ++groundSeq, bedH = HG + " Looking up the rock...", depH = HG + " Estimating...", soilH = HG + " Looking up the soil...";
     var div = document.createElement("div"), pop;
@@ -1903,11 +1925,13 @@
       }
       rep.secs.push({ id: "spot", title: t.hit ? "At the spot you pressed" : "At this spot", open: !t.hit, html: spotBody(parts) });
       rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0, html: quarryBody(t) });
+      if (findKey && FINDS[findKey]) rep.secs.push({ id: "find", title: "Rocks and gems: " + FINDS[findKey].label, open: true, html: wait });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
       rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: REP_NOTES });
       $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub;
       renderReport();
       var live = function () { return rep && rep.tok === tok; };
+      if (findKey && FINDS[findKey]) findReport(t.ll).then(function (h) { if (live()) setSec("find", h); }, function () { if (live()) setSec("find", "Could not check this right now."); });
       if (t.hit) {
         var acc = { rock: wait, soil: wait };
         var put = function () { setSec("across", "<b>Bedrock units on the property</b><br>" + acc.rock + "<br><br><b>Soils on the property</b><br>" + acc.soil); };
@@ -2520,7 +2544,7 @@
     more.firstChild.onclick = function () { if (card.scrollTo) card.scrollTo({ top: card.scrollHeight, behavior: "smooth" }); else card.scrollTop = card.scrollHeight; };
     cardCues.push(upd);
   }
-  [["pTrails", "trClose"], ["pLayers", "lyClose"], ["pAbout", "abClose"], ["pList", "lClose"], ["pShare", "sClose"], ["pGeoKey", "geoKeyClose"]].forEach(function (a) {
+  [["pTrails", "trClose"], ["pLayers", "lyClose"], ["pAbout", "abClose"], ["pList", "lClose"], ["pShare", "sClose"], ["pGeoKey", "geoKeyClose"], ["pFind", "fiClose"]].forEach(function (a) {
     try { addCardCues(a[0], a[1]); } catch (e) { try { console.error(e); } catch (x) {} }
   });
   setInterval(function () { cardCues.forEach(function (f) { f(); }); }, 700);
@@ -3233,6 +3257,239 @@
     var el = e.target && e.target.closest ? e.target.closest(".prow") : null; if (!el) return;
     var r = searchRes[parseInt(el.getAttribute("data-i"), 10)]; if (r) searchGo(r);
   };
+
+  // ---------- Rocks and gems (garnet, quartz, pyrite, plant fossils) ----------
+  var URL_MRDS = "https://energy.usgs.gov/arcgis/rest/services/Hosted/Mineral_Resource_Data_System/FeatureServer/0/query";
+  var PA_ENV = "-80.53,39.70,-74.68,42.28";   // west, south, east, north
+  var FIND_SPOT_NOTE = "From a USGS database compiled from old reports. The site may be closed, built over or on private land. Get permission, and stay out of open pits, highwalls and shafts.";
+  var FIND_RULES = "Rules differ by land. Private land needs the owner's permission. State parks and other public lands often limit or ban collecting, and state game lands have their own rules, so ask the land manager first or contact the DCNR Bureau of Geological Survey. Old mine ground can be unstable, so stay out of open pits, highwalls and shafts.";
+  var FINDS = {
+    garnet: { label: "Garnet", color: "#ff5252", terms: ["GARNET", "ALMANDI", "GROSSULAR", "ANDRADIT"],
+      spotRe: /garnet|almandi|grossular|andradit|pyrope|spessartin|hessonite|demantoid/i,
+      rockRe: /schist|gneiss|amphibolite|hornfels|granulite|migmatite/i, rockAge: null,
+      about: "A red to brown mineral that grows in mica schist and gneiss and in baked zones next to old igneous rock, then washes into stream sands. Most known Pennsylvania garnet is in the southeast, in the Piedmont, with a few baked zones in the south central part. Little is recorded in the coal region.",
+      how: "Shows recorded USGS spots that name garnet, and shades areas of schist, gneiss and similar rock.",
+      rockNote: "This is a rock type that can hold garnet in places. It does not mean garnet is at any one spot." },
+    quartz: { label: "Quartz", color: "#80d8ff", terms: ["QUARTZ", "AMETHYST", "CHALCEDONY", "AGATE", "JASPER"],
+      spotRe: /quartz(?!ite)|rock crystal|amethyst|citrine|chalcedony|agate|jasper/i, rockRe: null, rockAge: null,
+      about: "Clear to white crystals, and varieties such as amethyst, found in veins and cavities in many kinds of rock across the state.",
+      how: "Shows recorded USGS spots only. Quartz turns up in too many rock types for a rock rule.", rockNote: "" },
+    pyrite: { label: "Pyrite", color: "#ffeb3b", terms: ["PYRIT", "MARCASITE"],
+      spotRe: /pyrit|marcasite|fool'?s gold/i, rockRe: null, rockAge: null,
+      about: "Brassy iron sulfide, often called fool's gold. Reported in old iron mines of the southeast and in and around the coal seams of the northeast.",
+      how: "Shows recorded USGS spots only.", rockNote: "" },
+    fossil: { label: "Plant fossils", color: "#69f0ae", terms: null, spotRe: null,
+      rockRe: /shale|siltstone|mudstone|coal/i, rockAge: /pennsylvanian/i,
+      about: "Ferns and other coal age plants pressed into dark gray shale. They turn up in shale layers of the Pennsylvanian (coal age) rock, in road cuts, stream banks and old mine dumps.",
+      how: "No recorded spots. Shades coal age rock that includes shale.",
+      rockNote: "Coal age rock with shale. Plant fossils turn up in shale layers, but not in every outcrop." }
+  };
+  var findKey = lsGet("ms_find") || "", findSpotsOn = lsGet("ms_fspots") !== "0", findRockOn = lsGet("ms_frock") !== "0";
+  if (!FINDS[findKey]) findKey = "";
+  var findSpotLayer = L.layerGroup().addTo(map), findRockLayer = L.layerGroup().addTo(map);
+  var spotCache = {}, spotTok = 0, rockTok = 0, rockKey = "", spotSt = { s: "off", n: 0 }, rockSt = { s: "off", n: 0 }, findTimer = null;
+  function findText(o) {
+    var out = []; for (var k in (o || {})) { var v = o[k]; if (typeof v === "string" && v) out.push(v); }
+    return out.join(" | ");
+  }
+  function findWhere(F) {
+    return F.terms.map(function (t) { return "UPPER(site_name) LIKE '%" + t + "%' OR UPPER(code_list) LIKE '%" + t + "%' OR UPPER(grade) LIKE '%" + t + "%'"; }).join(" OR ");
+  }
+  function findRockMatch(F, attrs, extra) {
+    if (!F || !F.rockRe) return false;
+    var txt = findText(attrs) + " | " + (extra || "");
+    if (F.rockAge && !F.rockAge.test(txt)) return false;
+    return F.rockRe.test(txt);
+  }
+  var SPOT_SKIP = /^(objectid|globalid|shape|dep_id|site_name)/i;
+  function spotRows(p) {
+    var rows = [];
+    for (var k in (p || {})) {
+      if (SPOT_SKIP.test(k)) continue;
+      var v = p[k]; if (v == null || v === "") continue;
+      v = String(v).trim(); if (!v) continue;
+      var label = /^dev_stat$/i.test(k) ? "Status" : k.replace(/_/g, " ").replace(/^./, function (c) { return c.toUpperCase(); });
+      rows.push(esc(label) + ": " + esc(v.slice(0, 160)));
+      if (rows.length >= 8) break;
+    }
+    return rows;
+  }
+  function spotHtml(F, p, ll) {
+    return "<b>" + esc(pickCI(p, "site_name") || (F.label + " record")) + "</b><br>" + spotRows(p).join("<br>") + "<br><i>" + esc(FIND_SPOT_NOTE) + "</i>" + coordLinks(ll.lat, ll.lng);
+  }
+  function setFindStatus() {
+    var F = FINDS[findKey], t = [];
+    if (!F) { $("fiStatus").textContent = ""; return; }
+    if (F.terms) {
+      if (!findSpotsOn) t.push("Recorded spots are hidden.");
+      else if (spotSt.s === "loading") t.push("Looking up recorded spots...");
+      else if (spotSt.s === "err") t.push("The USGS record service did not answer. Close this and reopen it to try again.");
+      else if (spotSt.s === "ok") t.push(spotSt.n ? spotSt.n + " recorded " + (spotSt.n === 1 ? "spot" : "spots") + " in Pennsylvania " + (spotSt.n === 1 ? "is" : "are") + " on the map as diamonds." : "No USGS record in Pennsylvania names " + F.label.toLowerCase() + ", or the app could not read it. These records are mostly old mines and prospects.");
+    }
+    if (F.rockRe) {
+      if (!findRockOn) t.push("Likely rock shading is off.");
+      else if (map.getZoom() < 9) t.push("Zoom in to about the 10 mile scale to see likely rock.");
+      else if (rockSt.s === "loading") t.push("Looking up the rock...");
+      else if (rockSt.s === "err") t.push("The state rock map did not answer. Move the map to try again.");
+      else if (rockSt.s === "ok") t.push(rockSt.n ? "Shading " + rockSt.n + " rock " + (rockSt.n === 1 ? "area" : "areas") + " in view." : "No rock of this kind in view.");
+    }
+    $("fiStatus").textContent = t.join(" ");
+  }
+  function drawSpots(feats) {
+    findSpotLayer.clearLayers();
+    var F = FINDS[findKey]; if (!F) return;
+    feats.forEach(function (f) {
+      var c = f.geometry.coordinates, ll = L.latLng(c[1], c[0]);
+      var m = L.marker(ll, { icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div style="width:15px;height:15px;margin:3px;background:' + F.color + ';border:2px solid #14110f;transform:rotate(45deg)"></div>' }) });
+      m.on("click", function () {
+        if (drawing || pickingOnMap || inspectMode || aPicking) return;
+        L.popup({ maxWidth: 290 }).setLatLng(ll).setContent(spotHtml(F, f.properties || {}, ll)).openOn(map);
+      });
+      m.addTo(findSpotLayer);
+    });
+  }
+  function loadSpots() {
+    var F = FINDS[findKey];
+    findSpotLayer.clearLayers();
+    if (!F || !F.terms || !findSpotsOn) { spotSt = { s: "off", n: 0 }; setFindStatus(); return; }
+    var key = findKey, tok = ++spotTok;
+    if (spotCache[key]) { spotSt = { s: "ok", n: spotCache[key].length }; drawSpots(spotCache[key]); setFindStatus(); return; }
+    spotSt = { s: "loading", n: 0 }; setFindStatus();
+    track("USGS mineral records", getJSON(URL_MRDS, { f: "geojson", where: findWhere(F), geometry: PA_ENV, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "*", returnGeometry: "true", resultRecordCount: 2000 }))
+      .then(function (g) {
+        var feats = ((g && g.features) || []).filter(function (f) { return f && f.geometry && f.geometry.type === "Point" && F.spotRe.test(findText(f.properties)); });
+        spotCache[key] = feats;
+        if (tok !== spotTok || key !== findKey) return;
+        spotSt = { s: "ok", n: feats.length }; drawSpots(feats); setFindStatus();
+      }).catch(function (e) {
+        if (tok !== spotTok) return;
+        spotSt = { s: "err", n: 0 }; setFindStatus(); layerFail("USGS mineral records", e);
+      });
+  }
+  function ringsToLatLngs(g) {
+    return ((g && g.rings) || []).map(function (r) { return r.map(function (v) { return [v[1], v[0]]; }); });
+  }
+  function rockPopupHtml(F, a, ll) {
+    var rows = [];
+    var nm = ci(a, "name"), age = ci(a, "age"), l1 = ci(a, "lith1"), l2 = ci(a, "lith2"), l3 = ci(a, "lith3"), ds = ci(a, "l_desc");
+    rows.push("<b>" + esc(nm || "Rock unit") + "</b>");
+    if (age) rows.push("Age: " + esc(age));
+    var types = [l1, l2, l3].filter(Boolean).map(function (x) { return esc(String(x).slice(0, 80)); });
+    if (types.length) rows.push("Rock type: " + types.join(", "));
+    if (ds) rows.push('<span style="color:var(--mute)">' + esc(String(ds).slice(0, 220)) + "</span>");
+    return rows.join("<br>") + "<br><i>" + esc(F.rockNote + " The state map is drawn at 1:250,000 scale, so edges are rough.") + "</i>";
+  }
+  function drawRock(g) {
+    findRockLayer.clearLayers();
+    var F = FINDS[findKey]; if (!F) return 0;
+    var n = 0;
+    ((g && g.features) || []).forEach(function (f) {
+      var a = f.attributes || {};
+      if (!findRockMatch(F, a)) return;
+      var ll = ringsToLatLngs(f.geometry); if (!ll.length) return;
+      n++;
+      var poly = L.polygon(ll, { pane: "findrock", color: F.color, weight: 2, dashArray: "6 6", fillColor: F.color, fillOpacity: 0.2 });
+      poly.on("click", function (e) {
+        if (drawing || pickingOnMap || inspectMode || aPicking) return;
+        L.popup({ maxWidth: 290 }).setLatLng(e.latlng).setContent(rockPopupHtml(F, a, e.latlng)).openOn(map);
+      });
+      poly.addTo(findRockLayer);
+    });
+    return n;
+  }
+  function loadFindRock() {
+    var F = FINDS[findKey], z = map.getZoom();
+    if (!F || !F.rockRe || !findRockOn || z < 9) { findRockLayer.clearLayers(); rockKey = ""; rockSt = { s: "off", n: 0 }; setFindStatus(); return; }
+    var b = map.getBounds().pad(0.1);
+    var key = findKey + "|" + [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(2); }).join(",");
+    if (key === rockKey) return;
+    rockKey = key;
+    var tok = ++rockTok, off = 360 / (256 * Math.pow(2, z)) * 1.5;
+    rockSt = { s: "loading", n: 0 }; setFindStatus();
+    track("likely rock", getJSON(URL_BEDQ, { f: "json", where: "1=1", geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "*", returnGeometry: "true", maxAllowableOffset: off, geometryPrecision: 5 }))
+      .then(function (g) { if (tok !== rockTok) return; var n = drawRock(g); rockSt = { s: "ok", n: n }; setFindStatus(); })
+      .catch(function (e) { if (tok !== rockTok) return; rockKey = ""; rockSt = { s: "err", n: 0 }; setFindStatus(); layerFail("Likely rock", e); });
+  }
+  function shadeText(F) { return F.label + (F.terms ? ": recorded spots (diamonds)" : "") + (F.rockRe ? (F.terms ? " and" : ":") + " likely rock (shaded)" : ""); }
+  function renderFindPanel() {
+    var h = '<div class="prow" data-k=""><div class="ic">' + (findKey === "" ? "\u25cf" : "\u25cb") + '</div><div class="mid"><b>Nothing</b><small style="color:var(--mute)">Turn this off</small></div></div>';
+    Object.keys(FINDS).forEach(function (k) {
+      h += '<div class="prow" data-k="' + k + '"><div class="ic" style="color:' + FINDS[k].color + '">' + (findKey === k ? "\u25cf" : "\u25cb") + '</div><div class="mid"><b>' + esc(FINDS[k].label) + "</b></div></div>";
+    });
+    $("fiList").innerHTML = h;
+    var F = FINDS[findKey];
+    $("fiInfo").innerHTML = F ? "<p>" + esc(F.about) + '</p><p style="color:var(--mute)">' + esc(F.how) + "</p>" : "";
+    $("fiSpots").checked = findSpotsOn; $("fiSpots").disabled = !(F && F.terms);
+    $("fiRock").checked = findRockOn; $("fiRock").disabled = !(F && F.rockRe);
+    $("fiSpots").parentNode.style.display = F ? "" : "none"; $("fiRock").parentNode.style.display = F ? "" : "none";
+    $("fiRules").textContent = F ? FIND_RULES : "";
+    setFindStatus();
+  }
+  function applyFind(fromStart) {
+    $("btnFind").classList.toggle("on", !!findKey);
+    var lg = $("legFind"), F = FINDS[findKey];
+    lg.style.display = F ? "" : "none";
+    if (F) { $("legFindSw").style.cssText = "background:" + F.color + ";border:1px solid #14110f"; $("legFindTx").textContent = shadeText(F); }
+    renderFindPanel();
+    rockKey = ""; spotTok++; rockTok++;
+    findSpotLayer.clearLayers(); findRockLayer.clearLayers();
+    loadSpots(); loadFindRock();
+  }
+  function setFind(k) {
+    findKey = FINDS[k] ? k : ""; lsSet("ms_find", findKey);
+    applyFind();
+  }
+  $("btnFind").onclick = function () { renderFindPanel(); show("pFind", true); if (spotSt.s === "err") loadSpots(); };
+  $("fiClose").onclick = function () { show("pFind", false); };
+  $("fiList").onclick = function (e) { var el = e.target && e.target.closest ? e.target.closest(".prow") : null; if (el) setFind(el.getAttribute("data-k")); };
+  $("fiSpots").onchange = function () { findSpotsOn = this.checked; lsSet("ms_fspots", findSpotsOn ? "1" : "0"); loadSpots(); };
+  $("fiRock").onchange = function () { findRockOn = this.checked; lsSet("ms_frock", findRockOn ? "1" : "0"); rockKey = ""; loadFindRock(); };
+  map.on("moveend", function () { clearTimeout(findTimer); findTimer = setTimeout(function () { if (findKey) loadFindRock(); }, 500); });
+  // The spot report section: the rock here, how shallow rock may be, and the nearest recorded spot
+  function shallowText(rows) {
+    var r = rows && rows[0], cm = r ? numOrNull(r.brockdepmin) : null;
+    if (!r) return "The soil survey has no entry for this spot, so no rock depth is given.";
+    if (cm == null) return "The soil survey does not record rock within the depth it describes here (usually about 5 to 6 ft).";
+    var ft = cm / 30.48;
+    if (ft <= 1.5) return "Solid rock can be very shallow here, about " + cmFt(cm) + " ft down by the soil survey, so loose pieces and outcrops are more likely near the surface.";
+    if (ft <= 3.5) return "Solid rock can be fairly shallow here, about " + cmFt(cm) + " ft down by the soil survey.";
+    return "Solid rock is deeper here, about " + cmFt(cm) + " ft down by the soil survey, so little rock is likely at the surface.";
+  }
+  function nearestSpotText(F, ll) {
+    if (!F.terms) return "";
+    var list = spotCache[findKey];
+    if (!list) return "Recorded spots have not loaded yet. Turn on Show recorded spots in Rocks.";
+    if (!list.length) return "No recorded " + F.label.toLowerCase() + " spots to compare with.";
+    var best = null, bd = 1e15;
+    list.forEach(function (f) { var c = f.geometry.coordinates, d = dist(ll.lat, ll.lng, c[1], c[0]); if (d < bd) { bd = d; best = f; } });
+    return "Nearest recorded spot: " + esc(pickCI(best.properties || {}, "site_name") || F.label + " record") + ", about " + fmtDist(bd) + " away.";
+  }
+  function findReportHtml(F, rock, soilRowsIn, ll) {
+    var out = [];
+    if (F.rockRe) {
+      if (rock && rock.err) out.push("Could not check the rock here right now.");
+      else if (!rock || !rock.hit) out.push("No rock unit is recorded here on the state map.");
+      else {
+        var nm = rock.hit.value && rock.hit.value !== "Null" ? String(rock.hit.value) : String(rock.hit.layerName || "Unnamed unit");
+        var ok = findRockMatch(F, rock.hit.attributes || {}, String(rock.hit.layerName || "") + " | " + nm);
+        out.push("The state map shows <b>" + esc(nm) + "</b> here (" + esc(rock.hit.layerName || "age not given") + "). " + (ok ? esc(F.rockNote) : "That is not one of the rock types this app links to " + esc(F.label.toLowerCase()) + "."));
+      }
+    } else out.push("The app has no rock rule for " + esc(F.label.toLowerCase()) + ". Only recorded spots are shown.");
+    out.push(shallowText(soilRowsIn));
+    var ns = nearestSpotText(F, ll); if (ns) out.push(ns);
+    out.push('<span class="mute">' + esc(FIND_RULES) + "</span>");
+    return out.join("<br><br>");
+  }
+  function findReport(ll) {
+    var F = FINDS[findKey];
+    var rockP = F.rockRe ? getJSON(URL_GEO + "/identify", idParams(ll, 2)).then(function (j) {
+      var hit = ((j && j.results) || []).filter(function (r) { return !/^(faults|dikes)$/i.test(String(r.layerName || "")); })[0];
+      return { hit: hit || null };
+    }).catch(function () { return { err: true }; }) : Promise.resolve(null);
+    var soilP = soilRows(ll).catch(function () { return null; });
+    return Promise.all([rockP, soilP]).then(function (a) { return findReportHtml(F, a[0], a[1], ll); });
+  }
+  setTimeout(function () { applyFind(true); }, 400);
 
   // ---------- Loading indicator ----------
   var loadJobs = {}, loadFailed = {}, loadSlow = false, loadSlowT = null, loadHideT = null, viewTok = 0;

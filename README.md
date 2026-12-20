@@ -15,6 +15,7 @@ Built by Josh at Sashy Studios, with help from Claude (an AI assistant). Copyrig
 - Springs and seeps from USGS topographic map records
 - Gas transmission pipelines from federal data (approximate)
 - Your own pins, lines, and areas, with photos, notes, and sharing
+- Rocks and gems finder: recorded USGS mineral spots and likely rock for garnet, quartz, pyrite and plant fossils
 
 ## Read this before relying on it
 
@@ -29,6 +30,8 @@ This map is only as accurate as the data behind it. Old mine maps are often miss
 - U.S. DOT and EIA (natural gas pipelines)
 - Esri World Imagery (satellite base map)
 - OpenStreetMap Nominatim (address and place search; data from OpenStreetMap contributors)
+- USGS Mineral Resources Data System (recorded mineral spots)
+- Pennsylvania DCNR bedrock geology of Pennsylvania, 1:250,000 (rock units and rock types)
 
 Each source has its own terms. Check them before any commercial use.
 

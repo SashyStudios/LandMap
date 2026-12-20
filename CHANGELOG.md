@@ -2,6 +2,16 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16 (2026-12-20)
+- New Rocks button in the top bar opens a Rocks and gems picker: garnet, quartz, pyrite and plant fossils. The pick is remembered.
+- Recorded spots: for garnet, quartz and pyrite the app asks the USGS mineral records database once for Pennsylvania records that name the mineral, and shows them as diamonds. Tapping one shows the record as the USGS has it, with a warning that the site may be closed, built over or private.
+- Likely rock: for garnet the app shades areas of the state geologic map whose rock is schist, gneiss, amphibolite, hornfels, granulite or migmatite. For plant fossils it shades coal age (Pennsylvanian) rock that includes shale, siltstone, mudstone or coal. It loads when zoomed in to about the 10 mile scale, using the area on screen. Quartz and pyrite have no rock rule on purpose.
+- Press and hold report: when a pick is on, the report gets a Rocks and gems section with the rock unit at that spot and whether it is a type linked to the pick, how shallow solid rock may be (from the soil survey), the nearest recorded spot, and a note about permission, collecting rules and mine hazards.
+- A key entry names what the diamonds and shading mean.
+- The soil lookup now also hands out its raw rows so the report can read the rock depth number. Its existing text is unchanged.
+- Limits, stated in the app: the state rock map is drawn at 1:250,000 scale, only part of a rock unit holds any mineral, and the USGS records come from old reports.
+- Not confirmed on a phone or against the live services: the USGS service's field names and commodity codes could not be checked from the build environment, so the app matches on words in each record (name, commodity text and grade) and may miss records that only carry codes. Each popup shows the raw record fields so results can be tuned from screenshots. The state rock layer's lithology fields were also not checked live. Whether the USGS service allows requests from the app was not checked.
+
 ## Build 5.15.3 (2026-12-20)
 - The Rock color key and Soil color key button now sits on the map itself, directly under the Key button, instead of inside the Key panel. It appears only while bedrock or soil colors are switched on. When the Key panel is open it moves down to make room.
 - Not confirmed on a phone yet: how the two buttons and the opened Key panel stack on a small screen.
