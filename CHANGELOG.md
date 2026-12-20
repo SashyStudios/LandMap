@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.14.4 (2026-12-20)
+- Fix: sending pins with photos to a phone that already had those same pins (for example, sent earlier without photos) added no photos. The receiving phone saw the pins as already up to date and dropped the photos it had just downloaded. Now a pin that has no photo picks up the photo from a later send, and the pin itself is left as it was. A pin that already has a photo keeps its own.
+- The phone that receives needs this build to benefit, so reload the page on both phones.
+- Not confirmed on a phone yet: resending photo pins to a phone that already has them.
+
 ## Build 5.14.3 (2026-12-20)
 - Audit fix: the Copy report button on the parcel report (opened by pressing and holding the map) was sharing an internal name with the old Copy this report button in the Underground sheet. Pressing it copied the underground report instead of the parcel report, or said the report was not ready, and the Underground sheet's own copy button did nothing. Each button now has its own name and does its own job.
 - Audit result otherwise: no undefined names, no startup errors in a full script run, no duplicate names left, all 16 test suites pass, no private names or coordinates in the public files.

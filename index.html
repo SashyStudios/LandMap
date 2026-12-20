@@ -593,7 +593,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.14.3 (audit fixes)";
+  var BUILD = "build 5.14.4 (photos reach pins already received)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2726,6 +2726,10 @@
         if (!p.by) p.by = cur.by || by || "";
         if (!isNum(p.elev) && isNum(cur.elev) && cur.lat === p.lat && cur.lon === p.lon) p.elev = cur.elev;
         jobs.push(dbPut(p).then(function () { var i = pins.findIndex(function (x) { return x.id === p.id; }); if (i >= 0) pins[i] = p; else pins.push(p); upd++; }));
+      } else if (p.photo && !cur.photo) {
+        // The pin was received earlier without its photo. Keep the pin as it is and attach the photo.
+        cur.photo = p.photo; cur.photoMeta = p.photoMeta || null;
+        jobs.push(dbPut(cur).then(function () { upd++; }));
       } else same++;
     });
     return Promise.all(jobs).then(function () { return { add: add, upd: upd, same: same }; });
