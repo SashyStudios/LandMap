@@ -120,11 +120,11 @@
   #pCard .csub { margin:2px 0 0; font-size:13px; color:var(--mute); padding-right:54px; }
   #pCard .btn { width:100%; }
   #pCard .btns { margin-top:8px; }
-  #dHead { position:sticky; top:0; z-index:3; margin:-18px -18px 10px; padding:16px 68px 10px 18px; min-height:64px; background:var(--panel); border-bottom:1px solid var(--line); border-radius:14px 14px 0 0; }
-  #dHead h2 { margin:0; word-break:break-word; }
-  #dMore { position:sticky; bottom:0; z-index:3; margin:-46px -18px 0; height:46px; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--panel)); transition:opacity .2s; }
-  #dMore.off { opacity:0; visibility:hidden; }
-  #dMore span { pointer-events:auto; margin-bottom:8px; padding:6px 14px; border-radius:16px; background:var(--accent); color:#1a1200; font-size:12px; font-weight:700; }
+  #dHead, .ovHead { position:sticky; top:0; z-index:3; margin:-18px -18px 10px; padding:16px 68px 10px 18px; min-height:64px; background:var(--panel); border-bottom:1px solid var(--line); border-radius:14px 14px 0 0; }
+  #dHead h2, .ovHead h2 { margin:0; word-break:break-word; }
+  #dMore, .ovMore { position:sticky; bottom:0; z-index:3; margin:-46px -18px 0; height:46px; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; background:linear-gradient(to bottom, transparent, var(--panel)); transition:opacity .2s; }
+  #dMore.off, .ovMore.off { opacity:0; visibility:hidden; }
+  #dMore span, .ovMore span { pointer-events:auto; margin-bottom:8px; padding:6px 14px; border-radius:16px; background:var(--accent); color:#1a1200; font-size:12px; font-weight:700; }
   .bigx { position:absolute; top:10px; right:12px; width:44px; height:44px; border-radius:22px; border:1px solid var(--line); background:#2b251f; color:var(--text); font-size:22px; line-height:1; font-family:inherit; }
   #cardChips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; min-height:22px; }
   .cchip { background:#3a2a14; color:#ffb74d; font-size:12px; padding:4px 10px; border-radius:12px; }
@@ -617,7 +617,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.15.1 (pin window close and scroll cue)";
+  var BUILD = "build 5.15.2 (close and scroll cue on every window)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2498,6 +2498,30 @@
   $("dPhoto").addEventListener("load", detailMore);
   $("dMore").onclick = function () { var c = $("dCard"); if (c.scrollTo) c.scrollTo({ top: c.scrollHeight, behavior: "smooth" }); else c.scrollTop = c.scrollHeight; };
   setInterval(detailMore, 700);
+  // The other scrolling windows get the same pinned X and "More below" tag as the pin window
+  var cardCues = [];
+  function addCardCues(overlayId, closeId) {
+    var ov = $(overlayId), card = ov.firstElementChild, h2 = card.querySelector("h2");
+    if (!h2) return;
+    var head = document.createElement("div"); head.className = "ovHead";
+    card.insertBefore(head, card.firstChild); head.appendChild(h2);
+    var x = document.createElement("button"); x.className = "bigx"; x.setAttribute("aria-label", "Close"); x.innerHTML = "&times;";
+    x.onclick = function () { $(closeId).click(); };
+    head.appendChild(x);
+    var more = document.createElement("div"); more.className = "ovMore off"; more.innerHTML = "<span>More below &#9660;</span>";
+    card.appendChild(more);
+    function upd() {
+      var open = ov.style.display !== "none";
+      more.classList.toggle("off", !(open && card.scrollHeight - card.scrollTop - card.clientHeight > 12));
+    }
+    card.addEventListener("scroll", upd);
+    more.firstChild.onclick = function () { if (card.scrollTo) card.scrollTo({ top: card.scrollHeight, behavior: "smooth" }); else card.scrollTop = card.scrollHeight; };
+    cardCues.push(upd);
+  }
+  [["pTrails", "trClose"], ["pLayers", "lyClose"], ["pAbout", "abClose"], ["pList", "lClose"], ["pShare", "sClose"], ["pGeoKey", "geoKeyClose"]].forEach(function (a) {
+    try { addCardCues(a[0], a[1]); } catch (e) { try { console.error(e); } catch (x) {} }
+  });
+  setInterval(function () { cardCues.forEach(function (f) { f(); }); }, 700);
   $("dEdit").onclick = function () { var p = byId(detailId); if (!p) return; show("pDetail", false); openForm(p); };
   $("dCopy").onclick = function () { var p = byId(detailId); if (p) copyCoords(p.lat, p.lon); };
   $("dCopyLink").onclick = function () { var p = byId(detailId); if (p) buildLink([p]).then(copyLink).catch(function () { toast("Could not make the link"); }); };

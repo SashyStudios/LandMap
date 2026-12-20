@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.15.2 (2026-12-20)
+- The My pins, Layers, About the map, Share, My trails and rock color key windows now have the same big X pinned at the top and the same "More below" tag as the pin window. The X does exactly what the Close button at the bottom does.
+- Left alone on purpose: the edit pin form, where an accidental X tap could throw away what you typed, and the small confirm and search windows.
+- Not confirmed on a phone yet: how the pinned title row looks in each window, especially Layers, which is a half-height sheet.
+
 ## Build 5.15.1 (2026-12-20)
 - The pin window now has a big X at the top that stays in place while you scroll, so you no longer have to scroll to the bottom to close it. The Close button at the bottom is still there.
 - A small "More below" tag with a soft fade shows along the bottom edge while part of the pin window is out of sight. Tapping it scrolls to the end. It disappears once you reach the bottom or when everything fits.
