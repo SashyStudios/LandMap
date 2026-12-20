@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16.3 (2026-12-20)
+- Fix: the Likely rock shading showed a server error. It used a PASDA copy of the state rock map, and that PASDA service was answering with a 500 error saying the service had not started. Likely rock now asks the state's own geology service (the same one that draws the rock colors), one request per rock age layer, and only for rock that matches: schist, gneiss, amphibolite, hornfels, granulite and migmatite for garnet, and coal age shale, siltstone, mudstone and coal for plant fossils. That service's fields (name, age, three rock types and a description) were checked directly.
+- If one age layer fails the others still draw, and the panel says the result may be incomplete.
+- Not changed or confirmed: the USGS recorded spots service could not be tested from the build environment, so a server error on recorded spots, if it still appears, needs the exact message from the phone. The old PASDA address is still used by the backup rock lookup in the spot popup.
+- Not confirmed on a phone yet: the new shading requests.
+
 ## Build 5.16.2 (2026-12-20)
 - While the Read this first card is open, floating messages such as Zoom in closer to see the soil colors no longer show on top of it. Busy messages are dropped, and the last real message is shown once you tap I understand.
 - Not confirmed on a phone yet: a startup message appearing right after I understand.

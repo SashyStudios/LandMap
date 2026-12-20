@@ -638,7 +638,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.16.2 (startup messages wait)";
+  var BUILD = "build 5.16.3 (likely rock from the state geology service)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3271,6 +3271,7 @@
     garnet: { label: "Garnet", color: "#ff5252", terms: ["GARNET", "ALMANDI", "GROSSULAR", "ANDRADIT"],
       spotRe: /garnet|almandi|grossular|andradit|pyrope|spessartin|hessonite|demantoid/i,
       rockRe: /schist|gneiss|amphibolite|hornfels|granulite|migmatite/i, rockAge: null,
+      rockTerms: ["SCHIST", "GNEISS", "AMPHIBOLITE", "HORNFELS", "GRANULITE", "MIGMATITE"], rockLayers: [19, 18, 17, 16, 15, 6],
       about: "A red to brown mineral that grows in mica schist and gneiss and in baked zones next to old igneous rock, then washes into stream sands. Most known Pennsylvania garnet is in the southeast, in the Piedmont, with a few baked zones in the south central part. Little is recorded in the coal region.",
       how: "Shows recorded USGS spots that name garnet, and shades areas of schist, gneiss and similar rock.",
       rockNote: "This is a rock type that can hold garnet in places. It does not mean garnet is at any one spot." },
@@ -3284,6 +3285,7 @@
       how: "Shows recorded USGS spots only.", rockNote: "" },
     fossil: { label: "Plant fossils", color: "#69f0ae", terms: null, spotRe: null,
       rockRe: /shale|siltstone|mudstone|coal/i, rockAge: /pennsylvanian/i,
+      rockTerms: ["SHALE", "SILTSTONE", "MUDSTONE", "COAL"], rockLayers: [9, 8],
       about: "Ferns and other coal age plants pressed into dark gray shale. They turn up in shale layers of the Pennsylvanian (coal age) rock, in road cuts, stream banks and old mine dumps.",
       how: "No recorded spots. Shades coal age rock that includes shale.",
       rockNote: "Coal age rock with shale. Plant fossils turn up in shale layers, but not in every outcrop." }
@@ -3298,6 +3300,9 @@
   }
   function findWhere(F) {
     return F.terms.map(function (t) { return "UPPER(site_name) LIKE '%" + t + "%' OR UPPER(code_list) LIKE '%" + t + "%' OR UPPER(grade) LIKE '%" + t + "%'"; }).join(" OR ");
+  }
+  function rockWhere(F) {
+    return F.rockTerms.map(function (t) { return ["LITH1", "LITH2", "LITH3", "L_DESC"].map(function (f) { return "UPPER(" + f + ") LIKE '%" + t + "%'"; }).join(" OR "); }).join(" OR ");
   }
   function findRockMatch(F, attrs, extra) {
     if (!F || !F.rockRe) return false;
@@ -3335,7 +3340,7 @@
       else if (map.getZoom() < 9) t.push("Zoom in to about the 10 mile scale to see likely rock.");
       else if (rockSt.s === "loading") t.push("Looking up the rock...");
       else if (rockSt.s === "err") t.push("The state rock map did not answer. Move the map to try again.");
-      else if (rockSt.s === "ok") t.push(rockSt.n ? "Shading " + rockSt.n + " rock " + (rockSt.n === 1 ? "area" : "areas") + " in view." : "No rock of this kind in view.");
+      else if (rockSt.s === "ok") t.push((rockSt.n ? "Shading " + rockSt.n + " rock " + (rockSt.n === 1 ? "area" : "areas") + " in view." : "No rock of this kind in view.") + (rockSt.partial ? " Some of the state rock layers did not answer, so this may be incomplete." : "") + (rockSt.more ? " There is more than the service sends at once, so zoom in for the full picture." : ""));
     }
     $("fiStatus").textContent = t.join(" ");
   }
@@ -3410,9 +3415,21 @@
     rockKey = key;
     var tok = ++rockTok, off = 360 / (256 * Math.pow(2, z)) * 1.5;
     rockSt = { s: "loading", n: 0 }; setFindStatus();
-    track("likely rock", getJSON(URL_BEDQ, { f: "json", where: "1=1", geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "*", returnGeometry: "true", maxAllowableOffset: off, geometryPrecision: 5 }))
-      .then(function (g) { if (tok !== rockTok) return; var n = drawRock(g); rockSt = { s: "ok", n: n }; setFindStatus(); })
-      .catch(function (e) { if (tok !== rockTok) return; rockKey = ""; rockSt = { s: "err", n: 0 }; setFindStatus(); layerFail("Likely rock", e); });
+    var env = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), where = rockWhere(F);
+    // The state geology service keeps one layer per rock age, so ask each age layer that can hold this kind of rock
+    var reqs = F.rockLayers.map(function (id) {
+      return getJSON(URL_GEO + "/" + id + "/query", { f: "json", where: where, geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "NAME,AGE,LITH1,LITH2,LITH3,L_DESC", returnGeometry: "true", maxAllowableOffset: off, geometryPrecision: 5 })
+        .catch(function (e) { return { _err: e }; });
+    });
+    track("likely rock", Promise.all(reqs)).then(function (arr) {
+      if (tok !== rockTok) return;
+      var good = arr.filter(function (a) { return a && !a._err; }), bad = arr.length - good.length;
+      if (!good.length) throw arr[0]._err || new Error("No answer");
+      var feats = [].concat.apply([], good.map(function (a) { return a.features || []; }));
+      var n = drawRock({ features: feats });
+      rockSt = { s: "ok", n: n, partial: bad > 0, more: good.some(function (a) { return a.exceededTransferLimit; }) };
+      setFindStatus();
+    }).catch(function (e) { if (tok !== rockTok) return; rockKey = ""; rockSt = { s: "err", n: 0 }; setFindStatus(); layerFail("Likely rock", e); });
   }
   function shadeText(F) { return F.label + (F.terms ? ": recorded spots (diamonds)" : "") + (F.rockRe ? (F.terms ? " and" : ":") + " likely rock (shaded)" : ""); }
   function renderFindPanel() {
