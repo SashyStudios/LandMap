@@ -2,6 +2,14 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.12 (2026-12-20)
+- Press and hold now selects. A plain tap on bare map does nothing, so scrolling no longer opens popups. Press and hold a spot, or inside a pink property outline, and the property is highlighted with a ring at your finger and a card slides up from the bottom.
+- The card shows the town, parcel ID and approximate acres, short chips for mined seams and shafts (refreshing in place while mine records load), and three buttons: Learn everything about this parcel (or this spot), Underground report here, and Drop a pin here. Dropping a pin by hand moved from long press to that button.
+- The full report opens over the map in sections you can open and close: Property, Mines, Rock and soil across the parcel (rock units under the whole outline, soil shares by drainage with a color bar, and how much is mapped as dug or filled ground), At the spot you pressed (rock, depth to rock estimate, soil), Water nearby (counts of loaded water wells, springs and gas or oil well records), and How rough is this. Copy and Share send it as plain text. Sections fill in as answers arrive without jumping.
+- Dots and mine outlines still open their own popups when tapped. All popup close buttons are bigger.
+- A one-time tip about press and hold shows on first start after the update. About page and Layers wording updated from tap to press and hold.
+- Not confirmed on a phone yet: the whole-parcel rock lookup (state map identify with an outline) and the whole-parcel soil shapes. Tested with stand-in answers only.
+
 ## Build 5.11 (2026-12-20)
 - Soils is rebuilt. Instead of the federal service's picture (tiny letters, almost no color), the app now asks the soil survey for the soil area shapes on screen and fills each one by how well it drains: orange for very dry through yellow and green to blue and dark blue for very wet, gray for not rated. The option in Layers is now called "Soil drainage colors". It loads when zoomed in close (map zoom 14 and closer) and the Strength setting controls the fill.
 - A Soil color key button explains each color in plain words. Tapping the map still gives the soil name, drainage, water table and rock depth from the survey.

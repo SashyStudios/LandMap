@@ -115,6 +115,32 @@
   .abt p { font-size:13px; margin:4px 0; }
   .abt .sw { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; vertical-align:middle; }
   .note811 { font-size:12px; color:var(--mute); margin-top:10px; line-height:1.4; }
+  #pCard { display:none; position:absolute; left:0; right:0; bottom:0; z-index:1150; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; padding:14px 16px 16px; max-height:72vh; overflow-y:auto; }
+  #pCard .ctitle { margin:0; font-size:17px; font-weight:600; padding-right:54px; }
+  #pCard .csub { margin:2px 0 0; font-size:13px; color:var(--mute); padding-right:54px; }
+  #pCard .btn { width:100%; }
+  #pCard .btns { margin-top:8px; }
+  .bigx { position:absolute; top:10px; right:12px; width:44px; height:44px; border-radius:22px; border:1px solid var(--line); background:#2b251f; color:var(--text); font-size:22px; line-height:1; font-family:inherit; }
+  #cardChips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; min-height:22px; }
+  .cchip { background:#3a2a14; color:#ffb74d; font-size:12px; padding:4px 10px; border-radius:12px; }
+  .cchip.wait { background:#262019; color:var(--mute); }
+  #pRep { display:none; position:absolute; inset:0; z-index:3300; background:var(--bg); flex-direction:column; }
+  #repHead { position:relative; padding:14px 70px 10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  #repHead h2 { margin:0; font-size:18px; color:var(--text); }
+  #repHead p { margin:2px 0 0; font-size:13px; color:var(--mute); }
+  #repBody { flex:1; overflow-y:auto; padding:12px 14px; }
+  #repFoot { padding:10px 14px 14px; border-top:1px solid var(--line); background:var(--panel); }
+  #repFoot .btns { margin-top:0; }
+  .rsec { background:#26201a; border:1px solid var(--line); border-radius:12px; margin-bottom:10px; }
+  .rsec > summary { list-style:none; padding:14px; font-size:14px; font-weight:600; color:var(--accent); cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+  .rsec > summary::-webkit-details-marker { display:none; }
+  .rsec > summary::after { content:"+"; color:var(--mute); font-weight:400; font-size:20px; }
+  .rsec[open] > summary::after { content:"-"; }
+  .rb { padding:0 14px 14px; font-size:14px; line-height:1.5; }
+  .rb .mute { color:var(--mute); font-size:12px; }
+  .rbar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin:6px 0; }
+  .leaflet-container a.leaflet-popup-close-button { width:38px !important; height:38px !important; font-size:28px !important; line-height:36px !important; }
+  .leaflet-popup-content { margin:14px 38px 14px 18px !important; }
 </style>
 </head>
 <body>
@@ -160,6 +186,21 @@
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
   <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, 📍 other</div>
   <div>Dashed ring on a pin: needs checking</div>
+</div>
+
+<div id="pCard">
+  <button class="bigx" id="cardX" aria-label="Close">&times;</button>
+  <p class="ctitle" id="cardTitle"></p>
+  <p class="csub" id="cardSub"></p>
+  <div id="cardChips"></div>
+  <button class="btn" id="cardMore">Learn everything about this parcel</button>
+  <div class="btns"><button class="btn alt" id="cardUg">Underground report here</button><button class="btn alt" id="cardPin">Drop a pin here</button></div>
+</div>
+
+<div id="pRep">
+  <div id="repHead"><h2 id="repTitle">Parcel report</h2><p id="repSub"></p><button class="bigx" id="repX" aria-label="Close report">&times;</button></div>
+  <div id="repBody"></div>
+  <div id="repFoot"><div class="btns"><button class="btn alt" id="repCopy">Copy report</button><button class="btn" id="repShare">Share</button></div></div>
 </div>
 
 <div id="sheet" class="min">
@@ -231,7 +272,7 @@
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
-    <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, tap for info)</label>
+    <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, press and hold for info)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -241,7 +282,7 @@
 <div class="overlay" id="pGeoKey" style="display:none; align-items:flex-end;">
   <div class="card abt" style="max-height:88vh">
     <h2 id="geoKeyTitle">Rock color key</h2>
-    <p id="geoKeyIntro" style="color:var(--mute);font-size:12px">One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so tap the map to see exactly which age and rock unit a spot is.</p>
+    <p id="geoKeyIntro" style="color:var(--mute);font-size:12px">One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so press and hold the map to see exactly which age and rock unit a spot is.</p>
     <div id="geoKeyBody"></div>
     <div class="btns"><button class="btn" id="geoKeyClose">Close</button></div>
   </div>
@@ -269,11 +310,14 @@
     <h4>Purple, blue and green dots</h4>
     <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
 
+    <h4>Press and hold the map</h4>
+    <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
+
     <h4>Pink dashed property lines</h4>
-    <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Tap inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it. Owner names are not shown.</p>
+    <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
 
     <h4>Ground colors (test)</h4>
-    <p>In Layers you can lay a see-through color over the topo map. Bedrock colors the rock under the soil by its geologic age, from the state geologic map. Soil drainage colors fill each soil area from the federal county soil surveys by how well it drains, from very dry to very wet, and only appear when you are zoomed in close. A color key button explains the colors. Tap the map while either one is on to see the rock unit and rock type, plus the soil name, how deep the soil survey says the rock is, the water table, and drainage. These maps are broad and were not made for single properties. On mined, filled or reclaimed ground they can be badly off, because the ground was moved after the maps were made. Nothing here replaces a test pit or a drill.</p>
+    <p>In Layers you can lay a see-through color over the topo map. Bedrock colors the rock under the soil by its geologic age, from the state geologic map. Soil drainage colors fill each soil area from the federal county soil surveys by how well it drains, from very dry to very wet, and only appear when you are zoomed in close. A color key button explains the colors. Press and hold the map to see the rock unit and rock type, plus the soil name, how deep the soil survey says the rock is, the water table, and drainage. These maps are broad and were not made for single properties. On mined, filled or reclaimed ground they can be badly off, because the ground was moved after the maps were made. Nothing here replaces a test pit or a drill.</p>
 
     <h4>Yellow pipelines</h4>
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
@@ -475,7 +519,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.11 (soil drainage colors)";
+  var BUILD = "build 5.12 (long press card and parcel report)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -808,8 +852,8 @@
     if (groundMode === 2) { soilGroup.addTo(map); loadSoilView(); }
     var note = $("lyGroundNote");
     note.style.display = groundMode ? "block" : "none";
-    note.textContent = groundMode === 1 ? "Colors show rock age on a broad statewide map. Tap the map for the rock unit."
-      : groundMode === 2 ? "Colors show how well each soil area drains. They appear when you zoom in close. Tap the map for the soil name."
+    note.textContent = groundMode === 1 ? "Colors show rock age on a broad statewide map. Press and hold the map for the rock unit."
+      : groundMode === 2 ? "Colors show how well each soil area drains. They appear when you zoom in close. Press and hold the map for the soil name."
       : "";
     $("lyGeoKeyRow").style.display = groundMode ? "flex" : "none";
     $("lyGeoKey").textContent = groundMode === 2 ? "Soil color key" : "Rock color key";
@@ -847,7 +891,7 @@
     soilFallback = true;
     if (map.hasLayer(soilGroup)) map.removeLayer(soilGroup);
     soilLayer.addTo(map);
-    toast("Soil colors could not load, so this is the plain soil map with its small letters. Tap the map for the soil name.");
+    toast("Soil colors could not load, so this is the plain soil map with its small letters. Press and hold the map for the soil name.");
   }
   function loadSoilView() {
     if (groundMode !== 2 || soilFallback) return;
@@ -873,7 +917,7 @@
   }
   function showSoilKey() {
     $("geoKeyTitle").textContent = "Soil color key";
-    $("geoKeyIntro").textContent = "Each color shows how well the soil drains, from the federal county soil surveys. Tap the map for the soil name. Soil maps are broad and can be well off on mined, filled or reclaimed ground.";
+    $("geoKeyIntro").textContent = "Each color shows how well the soil drains, from the federal county soil surveys. Press and hold the map for the soil name. Soil maps are broad and can be well off on mined, filled or reclaimed ground.";
     var h = "";
     DRAIN.concat([["not rated", DRAIN_NONE, "Built-up ground, water, or soil the survey did not rate."]]).forEach(function (d) {
       h += '<div style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><span style="flex:none;width:20px;height:20px;border:1px solid #999;background:' + d[1] + '"></span><div><b>' + esc(d[0].charAt(0).toUpperCase() + d[0].slice(1)) + '</b><br><span style="color:var(--mute);font-size:12px">' + esc(d[2]) + "</span></div></div>";
@@ -1010,7 +1054,7 @@
   }
   function showGeoKey() {
     $("geoKeyTitle").textContent = "Rock color key";
-    $("geoKeyIntro").textContent = "One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so tap the map to see exactly which age and rock unit a spot is.";
+    $("geoKeyIntro").textContent = "One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so press and hold the map to see exactly which age and rock unit a spot is.";
     $("geoKeyBody").innerHTML = HG + " Loading the color key...";
     show("pLayers", false); show("pGeoKey", true);
     loadGeoLegend().then(function (layers) {
@@ -1026,6 +1070,269 @@
   }
   map.on("moveend", function () { clearTimeout(soilTimer); soilTimer = setTimeout(loadSoilView, 450); });
   applyGround();
+
+  // ---------- Long press: select a parcel or a spot, a short card, and the full report ----------
+  var selLayer = L.layerGroup().addTo(map);
+  var sel = null, selTok = 0, rep = null;
+  function titleCase(s) { return String(s == null ? "" : s).toLowerCase().replace(/(^|[\s\-\/])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  function fmtAcres(a) { return a < 10 ? a.toFixed(2) : a.toFixed(1); }
+  function htmlToText(h) {
+    return String(h == null ? "" : h).replace(/<br\s*\/?>/gi, "\n").replace(/<\/(div|p)>/gi, "\n").replace(/<[^>]*>/g, "")
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function findParcelAt(ll) {
+    if (!parcelsOn || !map.hasLayer(parcelLayer) || !parcelLayer.getLayers().length) return null;
+    for (var i = 0; i < parcelData.length; i++) if (geomHas(parcelData[i].geometry, ll.lng, ll.lat)) return parcelData[i];
+    return null;
+  }
+  function polysBox(P) {
+    var bb = ringBox(P[0][0]);
+    P.forEach(function (poly) { var q = ringBox(poly[0]); bb = [Math.min(bb[0], q[0]), Math.min(bb[1], q[1]), Math.max(bb[2], q[2]), Math.max(bb[3], q[3])]; });
+    return bb;
+  }
+  // Mine records for one property, with the same completeness checks the old popup had
+  function parcelMines(hit) {
+    var P = polysOf(hit.geometry);
+    var raw = P.map(function (poly) { return poly.map(function (ring) { return ring.map(function (v) { var q = inv(v[1], v[0]); return [q[1], q[0]]; }); }); });
+    var seamFeats = [], shaftPts = [];
+    polyLayer.eachLayer(function (l) { if (l.feature) seamFeats.push(l.feature); });
+    holeLayer.eachLayer(function (l) { var o = l.options || {}; if (o._raw) shaftPts.push({ lat: o._raw[0], lon: o._raw[1], label: o._label || "Entry" }); });
+    var bb = polysBox(P);
+    var covered = !!mineCover && mineCover.contains(L.latLngBounds([[bb[1], bb[0]], [bb[3], bb[2]]]));
+    var state = mineFailed ? "fail" : (mineBusy > 0 || !covered) ? "loading" : "ok";
+    if (state === "loading" && mineBusy === 0 && !covered) reloadData();
+    return mineSummary(raw, seamFeats, shaftPts, state);
+  }
+  function minesBody(m) { return summaryHtml(m).replace("<b>Mines on this property</b><br>", ""); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function chipHtml(m) {
+    if (m.state === "fail") return '<span class="cchip">Mine records did not load. Zoom out and back in.</span>';
+    var h = "";
+    if (m.state === "loading") h += '<span class="cchip wait">' + HG + " Checking mine records...</span>";
+    if (m.seams.length) h += '<span class="cchip">' + plural(m.seams.length, "mined seam touches it", "mined seams touch it") + "</span>";
+    else if (m.state === "ok") h += '<span class="cchip wait">No recorded mined areas touch it</span>';
+    if (m.inside.length) h += '<span class="cchip">' + plural(m.inside.length, "shaft inside", "shafts inside") + "</span>";
+    else if (m.state === "ok") h += '<span class="cchip wait">No official shafts inside</span>';
+    if (m.near) h += '<span class="cchip">' + m.near + " within 500 ft of the edge</span>";
+    return h;
+  }
+  function drawSel() {
+    selLayer.clearLayers();
+    if (!sel) return;
+    if (sel.hit) {
+      var ll2 = sel.P.map(function (poly) { return poly.map(function (ring) { return ring.map(function (v) { return [v[1], v[0]]; }); }); });
+      L.polygon(ll2, { interactive: false, color: "#14110f", weight: 7, opacity: 0.8, fillColor: "#ffb74d", fillOpacity: 0.12 }).addTo(selLayer);
+      L.polygon(ll2, { interactive: false, color: "#ff9100", weight: 3, fill: false }).addTo(selLayer);
+    }
+    L.circleMarker(sel.ll, { radius: 16, color: "#ff9100", weight: 3, fill: false, interactive: false }).addTo(selLayer);
+    L.circleMarker(sel.ll, { radius: 4, color: "#14110f", weight: 1, fillColor: "#ff9100", fillOpacity: 1, interactive: false }).addTo(selLayer);
+  }
+  function refreshCard() {
+    var t = sel; if (!t) return;
+    if (t.hit) {
+      $("cardTitle").textContent = titleCase(t.pr.MUNICIPA_1 || "Property");
+      $("cardSub").textContent = "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
+      var m = parcelMines(t.hit); t.mines = m;
+      $("cardChips").innerHTML = chipHtml(m);
+      if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
+    } else {
+      $("cardTitle").textContent = "Selected spot";
+      $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
+      $("cardChips").innerHTML = '<span class="cchip wait">' + (parcelsOn ? "No property outline here (Luzerne County only)" : "Property lines are off. Turn them on in Layers to select a whole parcel.") + "</span>";
+    }
+    $("cardMore").textContent = t.hit ? "Learn everything about this parcel" : "Learn about this spot";
+  }
+  function panForCard() {
+    if (!sel) return;
+    var h = $("pCard").offsetHeight, H = map.getSize().y, y = map.latLngToContainerPoint(sel.ll).y;
+    if (y > H - h - 30) map.panBy([0, Math.round(y - (H - h) / 2)]);
+  }
+  function selectAt(ll) {
+    clearSel();
+    var hit = findParcelAt(ll);
+    sel = { ll: ll, hit: hit, tok: ++selTok, tries: 0 };
+    if (hit) { sel.P = polysOf(hit.geometry); sel.pr = hit.properties || {}; sel.acres = polysAcres(sel.P); }
+    drawSel();
+    $("pCard").style.display = "block";
+    refreshCard();
+    panForCard();
+  }
+  function clearSel() {
+    sel = null; rep = null; selTok++;
+    selLayer.clearLayers();
+    $("pCard").style.display = "none"; $("pRep").style.display = "none";
+  }
+
+  // The rock units under a whole property, from the state geologic map (identify with the outline)
+  function rockUnitsHtml(res, legend) {
+    var fault = false, seen = {}, rows = [];
+    (res || []).forEach(function (r) {
+      var ln = String(r.layerName || "");
+      if (/^faults$/i.test(ln)) { fault = true; return; }
+      if (/^dikes$/i.test(ln)) return;
+      var unit = r.value && r.value !== "Null" ? String(r.value) : "", key = ln + "|" + unit;
+      if (seen[key]) return; seen[key] = 1;
+      var chip = "";
+      (legend || []).forEach(function (ly) { if (ly.layerId === r.layerId) { var gs = legendGroups(ly); if (gs.length === 1) chip = swatchImg(gs[0]) + " "; } });
+      rows.push(chip + esc(ln) + (unit ? ": " + esc(unit) : ""));
+    });
+    var h = rows.length ? rows.join("<br>") : "No rock unit is recorded for this property on the state map.";
+    if (fault) h += "<br>A mapped fault line touches or crosses it.";
+    return h;
+  }
+  function parcelRock(hit) {
+    var ring = polysOf(hit.geometry)[0][0], n = ring.length, step = Math.max(1, Math.ceil(n / 50)), pts = [], i;
+    for (i = 0; i < n; i += step) pts.push([Math.round(ring[i][0] * 1e6) / 1e6, Math.round(ring[i][1] * 1e6) / 1e6]);
+    pts.push(pts[0]);
+    var bb = polysBox(polysOf(hit.geometry));
+    var p = { f: "json", geometry: JSON.stringify({ rings: [pts], spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryPolygon", sr: "4326", layers: "all", tolerance: "0", mapExtent: bb.join(","), imageDisplay: "400,400,96", returnGeometry: "false" };
+    return Promise.all([getJSON(URL_GEO + "/identify", p), loadGeoLegend().catch(function () { return []; })]).then(function (a) { return rockUnitsHtml(a[0].results, a[1]); });
+  }
+  // Soil shares across a whole property: sample points inside the outline and note which soil area each one falls in
+  function soilShares(geom, rows) {
+    var P = polysOf(geom), bb = polysBox(P), polys = [], N = 30, tot = 0, miss = 0, by = {}, i, j, k;
+    rows.forEach(function (r) {
+      wktPolys(r.wkt).forEach(function (pl) {
+        var rings = pl.map(function (ring) { return ring.map(function (v) { return [v[1], v[0]]; }); });
+        if (rings.length) polys.push({ box: ringBox(rings[0]), rings: rings, r: r });
+      });
+    });
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
+      var x = bb[0] + (i + 0.5) / N * (bb[2] - bb[0]), y = bb[1] + (j + 0.5) / N * (bb[3] - bb[1]);
+      if (!geomHas(geom, x, y)) continue;
+      tot++;
+      var found = null;
+      for (k = 0; k < polys.length; k++) { var q = polys[k]; if (x >= q.box[0] && x <= q.box[2] && y >= q.box[1] && y <= q.box[3] && polyHas(q.rings, x, y)) { found = q.r; break; } }
+      if (!found) { miss++; continue; }
+      var key = String(found.mukey); by[key] = by[key] || { n: 0, r: found }; by[key].n++;
+    }
+    return { total: tot, miss: miss, groups: Object.keys(by).map(function (k2) { return by[k2]; }).sort(function (a, b) { return b.n - a.n; }) };
+  }
+  function soilSharesHtml(sh) {
+    if (!sh.total) return "Could not work out the soils for this outline.";
+    if (!sh.groups.length) return "The soil survey has no mapped soil areas inside this property.";
+    var mapped = sh.total - sh.miss, dr = {}, dist = 0, bar = "", list = [];
+    sh.groups.forEach(function (g) {
+      var d = g.r.drclassdcd ? String(g.r.drclassdcd) : "Not rated"; dr[d] = (dr[d] || 0) + g.n;
+      if (DISTURBED_RE.test(String(g.r.muname || ""))) dist += g.n;
+    });
+    Object.keys(dr).sort(function (a, b) { return dr[b] - dr[a]; }).forEach(function (d) { bar += '<div title="' + esc(d) + '" style="width:' + (dr[d] / mapped * 100).toFixed(1) + "%;background:" + drainColor(d) + '"></div>'; });
+    var h = '<span class="mute">Soil by drainage, share of the property</span><div class="rbar">' + bar + "</div>";
+    h += Object.keys(dr).sort(function (a, b) { return dr[b] - dr[a]; }).map(function (d) { return Math.round(dr[d] / mapped * 100) + "% " + esc(d.toLowerCase()); }).join(", ") + "<br><br>";
+    sh.groups.slice(0, 6).forEach(function (g) { list.push(Math.round(g.n / mapped * 100) + "% " + esc(g.r.muname || "Unnamed soil")); });
+    h += list.join("<br>") + (sh.groups.length > 6 ? "<br>and " + (sh.groups.length - 6) + " smaller soil areas" : "");
+    if (dist) h += "<br><br>About " + Math.round(dist / mapped * 100) + "% is mapped as ground that was dug, filled or built up by people.";
+    if (sh.miss) h += "<br><span class=\"mute\">About " + Math.round(sh.miss / sh.total * 100) + "% of the outline has no soil area mapped.</span>";
+    return h + '<br><span class="mute">Shares are estimated from sample points across the outline.</span>';
+  }
+  function parcelSoil(hit) {
+    var bb = polysBox(polysOf(hit.geometry)), b = L.latLngBounds([[bb[1], bb[0]], [bb[3], bb[2]]]);
+    return sdaQuery(soilSql(b, true)).catch(function () { return sdaQuery(soilSql(b, false)); }).then(function (rows) { return soilSharesHtml(soilShares(hit.geometry, rows)); });
+  }
+  // Records from the layers that are switched on and loaded, inside the property or within 500 ft of the pressed spot
+  function layerPts(layer) {
+    var out = [];
+    layer.eachLayer(function (g) { var a = g.getLayers ? g.getLayers() : [g]; for (var i = 0; i < a.length; i++) if (a[i].getLatLng) { out.push(a[i].getLatLng()); break; } });
+    return out;
+  }
+  function distM(a, b) { var kx = 111320 * Math.cos(a.lat * Math.PI / 180), dx = (a.lng - b.lng) * kx, dy = (a.lat - b.lat) * 110540; return Math.sqrt(dx * dx + dy * dy); }
+  function waterLine(label, on, layer, t) {
+    if (!on) return label + ": layer is switched off";
+    var pts = layerPts(layer), inside = 0, near = 0;
+    pts.forEach(function (p) {
+      if (t.hit) {
+        if (geomHas(t.hit.geometry, p.lng, p.lat)) inside++;
+        else if (t.P.some(function (poly) { return distToRingM(p.lng, p.lat, poly[0]) <= 152.4; })) near++;
+      } else if (distM(p, t.ll) <= 152.4) inside++;
+    });
+    return label + ": " + (t.hit ? inside + " inside, " + near + " within 500 ft of the edge" : inside + " within 500 ft");
+  }
+  function waterBody(t) {
+    return [waterLine("Water well records", waterOn, waterLayer, t), waterLine("Springs and seeps", springsOn, springsLayer, t), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t)].join("<br>") +
+      '<br><span class="mute">Counts only the records that have loaded for this view. A record is a dot on a state list, not proof of a working well or a spring.</span>';
+  }
+  var REP_NOTES = "Mine outlines come from old scanned paper maps and can sit well away from the real mine. A spot with no outline is not proven safe.<br><br>" +
+    "The property line is a county tax map outline, not a survey.<br><br>" +
+    "The rock map is a broad statewide geologic map. The soil survey is a county survey drawn at about 1:12,000 to 1:63,360. The depth to rock figure comes from a state model built on well records on a 100 meter grid.<br><br>" +
+    "On mined, filled or reclaimed ground, the rock, soil and depth maps describe the ground as it was before it was moved. Treat them as clues.<br><br>" +
+    "Nothing here replaces a surveyor, a test pit or a drill. Call 811 before digging.";
+  function setSec(id, html) {
+    if (!rep) return;
+    rep.secs.forEach(function (s) { if (s.id === id) s.html = html; });
+    var el = $("rb_" + id); if (el) el.innerHTML = html;
+  }
+  function spotBody(parts) {
+    return "<b>Bedrock (state geologic map)</b><br>" + parts.bed + "<br><br><b>Depth to rock (state model)</b><br>" + parts.dep + "<br><br><b>Soil (federal soil survey)</b><br>" + parts.soil;
+  }
+  function renderReport() {
+    $("repBody").innerHTML = "";
+    rep.secs.forEach(function (s) {
+      var d = document.createElement("details"); d.className = "rsec"; if (s.open) d.open = true;
+      var sm = document.createElement("summary"); sm.textContent = s.title; d.appendChild(sm);
+      var b = document.createElement("div"); b.className = "rb"; b.id = "rb_" + s.id; b.innerHTML = s.html; d.appendChild(b);
+      d.addEventListener("toggle", function () { s.open = d.open; });
+      $("repBody").appendChild(d);
+    });
+  }
+  function openReport() {
+    if (!sel) return;
+    var t = sel, tok = t.tok;
+    if (!rep || rep.tok !== tok) {
+      var wait = HG + " Working on it...", parts = { bed: wait, dep: wait, soil: wait };
+      rep = { tok: tok, secs: [] };
+      if (t.hit) {
+        rep.title = "Parcel report";
+        rep.sub = titleCase(t.pr.MUNICIPA_1 || "") + ", parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
+        rep.secs.push({ id: "prop", title: "Property", open: true, html: "Parcel ID: " + esc(t.pr.PIN) + "<br>Municipality: " + esc(titleCase(t.pr.MUNICIPA_1 || "")) + "<br>About " + fmtAcres(t.acres) + " acres (estimated from the outline)<br><span class=\"mute\">A tax map outline, not a survey. Owner names and values are not shown.</span>" });
+        rep.secs.push({ id: "mines", title: "Mines", open: true, html: minesBody(t.mines || parcelMines(t.hit)) });
+        rep.secs.push({ id: "across", title: "Rock and soil across the parcel", open: true, html: "<b>Bedrock units on the property</b><br>" + wait + "<br><br><b>Soils on the property</b><br>" + wait });
+      } else {
+        rep.title = "Spot report";
+        rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
+      }
+      rep.secs.push({ id: "spot", title: t.hit ? "At the spot you pressed" : "At this spot", open: !t.hit, html: spotBody(parts) });
+      rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
+      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: REP_NOTES });
+      $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub;
+      renderReport();
+      var live = function () { return rep && rep.tok === tok; };
+      if (t.hit) {
+        var acc = { rock: wait, soil: wait };
+        var put = function () { setSec("across", "<b>Bedrock units on the property</b><br>" + acc.rock + "<br><br><b>Soils on the property</b><br>" + acc.soil); };
+        parcelRock(t.hit).then(function (h) { if (live()) { acc.rock = h; put(); } }, function () { if (live()) { acc.rock = "Could not look up the rock units right now."; put(); } });
+        parcelSoil(t.hit).then(function (h) { if (live()) { acc.soil = h; put(); } }, function () { if (live()) { acc.soil = "Could not look up the soils right now."; put(); } });
+        var again = 0, tick = function () {
+          if (!live()) return;
+          var m = parcelMines(t.hit); t.mines = m; setSec("mines", minesBody(m));
+          if (m.state === "loading" && again++ < 8) setTimeout(tick, 2500);
+        };
+        if ((t.mines || {}).state === "loading") setTimeout(tick, 2500);
+      }
+      var sp = function () { setSec("spot", spotBody(parts)); };
+      bedLookup(t.ll).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
+      modelLookup(t.ll).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = "Could not estimate the depth right now."; sp(); } });
+      soilLookup(t.ll).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
+    }
+    $("pCard").style.display = "none"; $("pRep").style.display = "flex";
+  }
+  function repText() {
+    var out = ["MineSeeker " + (rep.title || "report").toLowerCase() + " (" + BUILD + ")", rep.sub, ""];
+    rep.secs.forEach(function (s) { out.push(s.title, htmlToText(s.html), ""); });
+    out.push("Rough clues from old maps and broad data, not a survey or a test.");
+    return out.join("\n");
+  }
+  $("cardX").onclick = clearSel;
+  $("cardMore").onclick = openReport;
+  $("cardUg").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); probeAt(ll); };
+  $("cardPin").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); openForm(null, ll.lat, ll.lng, null); };
+  $("repX").onclick = function () { $("pRep").style.display = "none"; if (sel) { $("pCard").style.display = "block"; } };
+  $("repCopy").onclick = function () { if (rep) copyText(repText(), "Report copied. Paste it into a message."); };
+  $("repShare").onclick = function () {
+    if (!rep) return;
+    var tx = repText();
+    if (navigator.share) navigator.share({ title: "MineSeeker " + rep.title.toLowerCase(), text: tx }).catch(function (e) { if (!e || e.name !== "AbortError") copyText(tx, "Report copied. Paste it into a message."); });
+    else copyText(tx, "Sharing is not available here. Report copied.");
+  };
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -1765,7 +2072,7 @@
       return '<div class="prow" data-id="' + esc(p.id) + '"><div class="ic">' + c.icon + '</div><div class="mid"><b>' + esc(p.title) + '</b><small style="color:var(--mute)">' +
         esc(c.label) + (isPoint(p) ? "" : " / " + (p.kind === "area" ? "area" : "line")) + (p.from && p.to ? " / " + esc(seasonText(p)) : "") + (inSeason(p) ? " (in season)" : "") + (p.status === "check" ? " / needs checking" : "") +
         '</small></div><div class="dd">' + (p._d == null ? "" : fmtDist(p._d)) + '</div></div>';
-    }).join("") : '<p style="color:var(--mute)">Nothing matches. Tap + Pin to add one, Draw to outline something, or long press the map.</p>';
+    }).join("") : '<p style="color:var(--mute)">Nothing matches. Tap + Pin to add one, Draw to outline something, or press and hold the map and choose Drop a pin here.</p>';
     Array.prototype.forEach.call($("lRows").querySelectorAll(".prow"), function (el) {
       el.onclick = function () {
         var id = el.getAttribute("data-id"), p = byId(id); if (!p) return;
@@ -3094,7 +3401,7 @@
     } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap anywhere to check what is under that spot"); }
   };
   $("btnAdd").onclick = function () {
-    if (!myPos) { retryGpsNow(); toast("No GPS fix yet. Looking again. Or long press the map to place a pin by hand."); return; }
+    if (!myPos) { retryGpsNow(); toast("No GPS fix yet. Looking again. Or press and hold the map, then tap Drop a pin here, to place a pin by hand."); return; }
     openForm(null, myPos.lat, myPos.lon, myPos.acc);
     startAvg();
   };
@@ -3104,10 +3411,10 @@
       pickingOnMap = false; form.lat = e.latlng.lat; form.lon = e.latlng.lng; form.acc = null; form.refNote = ""; syncFormLoc();
       setStatus(myPos ? "GPS +/- " + Math.round(myPos.acc * 3.28) + " ft" : "Ready"); show("pForm", true); return;
     }
-    if (!inspectMode) { if (!showParcelAt(e.latlng) && groundMode) showGroundAt(e.latlng); return; }
+    if (!inspectMode) return;   // a plain tap on bare map does nothing, so scrolling never opens anything
     probeAt(e.latlng);
   });
-  map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) openForm(null, e.latlng.lat, e.latlng.lng, null); });
+  map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) selectAt(e.latlng); });
   map.on("dragstart", function () { if (follow) { follow = false; $("btnFollow").classList.remove("on"); } });
 
   // ---------- Start ----------
@@ -3131,6 +3438,7 @@
   }).catch(function () { toast("Pin storage is blocked in this browser, so pins will not be saved."); });
   setT();
   loadView();
+  if (lsGet("ms_lphint", "") !== "1") setTimeout(function () { toast("Tip: press and hold the map to learn about a spot or a property."); lsSet("ms_lphint", "1"); }, 6000);
 })();
 </script>
 </body>
