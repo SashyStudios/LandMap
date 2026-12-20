@@ -2,6 +2,14 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.10 (2026-12-20)
+- New test layer: Ground colors. In Layers, pick Bedrock rock types or Soil map units, and a strength (Light, Medium, Strong). It is off by default and sits as a see-through color over the topo map, under the mine layers.
+- Bedrock colors the rock by geologic age, from the state geologic map (tiles work from about the 1:9 million scale in to street level, and are stretched when you zoom past the closest tile). A Rock color key button shows the colors.
+- Soil map units draws the federal soil survey outlines and only appears when zoomed in close (map zoom 11 and closer). How it looks is not yet confirmed, because the service's default drawing style is not documented.
+- Tap the map while a ground layer is on to see the rock unit and rock type, plus the soil name, shallowest rock depth in the survey, highest water table, drainage and slope. Soil names that point to dug, filled or built-up ground carry a note that the depths are rough guesses there.
+- When property lines are also on, the property popup has a button for rock and soil at the spot you tapped.
+- Not done yet: coloring the soil map by a property (rock depth, drainage), and an estimated soil thickness from the state's modeled bedrock surface. Both need a first look at how the services draw.
+
 ## Build 5.9.3 (2026-12-20)
 - Fixed: the property popup could say "No recorded mined areas touch it" before the mine records had finished loading. It now says the records are still loading, shows what it has found so far, and refreshes itself every few seconds until the records are complete. It only reports "none" once every mine request for that view has finished and the view covers the whole property.
 - If the mine records failed to load, the popup says so.

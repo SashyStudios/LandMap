@@ -212,6 +212,20 @@
       <option value="1">Light</option>
       <option value="2">Medium</option>
     </select>
+    <label>Ground colors (test)</label>
+    <select id="lyGround">
+      <option value="0">Off</option>
+      <option value="1">Bedrock rock types (state map)</option>
+      <option value="2">Soil map units (federal soil survey)</option>
+    </select>
+    <label>Ground colors strength</label>
+    <select id="lyGroundOp">
+      <option value="0.3">Light</option>
+      <option value="0.5">Medium</option>
+      <option value="0.75">Strong</option>
+    </select>
+    <div id="lyGroundNote" style="font-size:12px;color:var(--mute);margin:2px 0 8px;display:none"></div>
+    <div class="btns" id="lyGeoKeyRow" style="display:none"><button class="btn alt" id="lyGeoKey">Rock color key</button></div>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
@@ -220,6 +234,16 @@
     <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, tap for info)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
+  </div>
+</div>
+
+<!-- Rock color key -->
+<div class="overlay" id="pGeoKey" style="display:none; align-items:flex-end;">
+  <div class="card abt" style="max-height:88vh">
+    <h2>Rock color key</h2>
+    <p style="color:var(--mute);font-size:12px">The colors show the geologic age of the bedrock, from the state geologic map. Tap a spot on the map to see the rock unit name and type.</p>
+    <div id="geoKeyBody"></div>
+    <div class="btns"><button class="btn" id="geoKeyClose">Close</button></div>
   </div>
 </div>
 
@@ -248,6 +272,9 @@
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Tap inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it. Owner names are not shown.</p>
 
+    <h4>Ground colors (test)</h4>
+    <p>In Layers you can lay a see-through color over the topo map. Bedrock colors the rock under the soil by its geologic age, from the state geologic map. Soil map units shows the outlines of soil types from the federal county soil surveys, and only appears when you are zoomed in fairly close. Tap the map while either one is on to see the rock unit and rock type, plus the soil name, how deep the soil survey says the rock is, the water table, and drainage. These maps are broad and were not made for single properties. On mined, filled or reclaimed ground they can be badly off, because the ground was moved after the maps were made. Nothing here replaces a test pit or a drill.</p>
+
     <h4>Yellow pipelines</h4>
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
 
@@ -261,7 +288,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells and bedrock geology), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -448,7 +475,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.9.3 (property summary waits for mine records)";
+  var BUILD = "build 5.10 (ground colors test)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -462,6 +489,10 @@
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_WATER    = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWellsLocated/MapServer/0/query";
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
+  var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
+  var URL_BEDQ     = "https://imagery.pasda.psu.edu/ArcGIS/rest/services/pasda/DCNR2/MapServer/11/query";   // state bedrock geologic units (tap lookup)
+  var URL_SOILWMS  = "https://sdmdataaccess.sc.egov.usda.gov/Spatial2/service.ows";   // federal soil survey map units (picture)
+  var URL_SDA      = "https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest";   // federal soil survey tables (tap lookup)
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
@@ -649,6 +680,8 @@
   var springsOn = lsGet("ms_springs", "1") !== "0";
   var waterOn = lsGet("ms_water", "1") !== "0";
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
+  var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
+  var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
   var pipesOn = lsGet("ms_pipes", "1") !== "0";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
@@ -738,6 +771,114 @@
   if (waterOn) waterLayer.addTo(map);
   if (parcelsOn) parcelLayer.addTo(map);
   if (pipesOn) pipesLayer.addTo(map);
+
+  // ---------- Ground colors (test): bedrock and soil overlays ----------
+  // A pane between the base map and the mine layers, so the color sits under everything else and never blocks taps
+  map.createPane("ground"); map.getPane("ground").style.zIndex = 250; map.getPane("ground").style.pointerEvents = "none";
+  var BLANK_TILE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+  // The state geology tiles start at map zoom 6 (their level 0) and stop at zoom 13 (their level 7); closer in, they are stretched
+  var bedLayer = L.tileLayer(URL_GEO + "/tile/{z}/{y}/{x}", { pane: "ground", zoomOffset: -6, minNativeZoom: 6, maxNativeZoom: 13, minZoom: 6, maxZoom: MAX_ZOOM, opacity: groundOp, bounds: L.latLngBounds([[39.67, -80.62], [42.29, -74.61]]), errorTileUrl: BLANK_TILE, attribution: "Bedrock geology: PA DCNR" });
+  // The soil service only draws map units at scales closer than about 1:250,000, which is map zoom 11 and closer
+  var soilLayer = L.tileLayer.wms(URL_SOILWMS, { pane: "ground", layers: "MapunitPoly", format: "image/png", transparent: true, version: "1.3.0", minZoom: 11, maxZoom: MAX_ZOOM, opacity: groundOp, errorTileUrl: BLANK_TILE, attribution: "Soils: USDA NRCS" });
+  var groundErrs = 0, groundSeq = 0;
+  function groundErr() { groundErrs++; if (groundErrs === 6) toast("The ground colors are not loading right now. Try again in a bit."); }
+  bedLayer.on("tileerror", groundErr); soilLayer.on("tileerror", groundErr);
+  function applyGround() {
+    groundErrs = 0;
+    if (map.hasLayer(bedLayer)) map.removeLayer(bedLayer);
+    if (map.hasLayer(soilLayer)) map.removeLayer(soilLayer);
+    bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp);
+    if (groundMode === 1) bedLayer.addTo(map);
+    if (groundMode === 2) soilLayer.addTo(map);
+    var note = $("lyGroundNote");
+    note.style.display = groundMode ? "block" : "none";
+    note.textContent = groundMode === 1 ? "Colors show rock age on a broad statewide map. Tap the map for the rock unit."
+      : groundMode === 2 ? "Soil outlines appear when you zoom in close, about township size or closer. Tap the map for the soil name."
+      : "";
+    $("lyGeoKeyRow").style.display = groundMode === 1 ? "flex" : "none";
+  }
+  function ci(o, name) { for (var k in o) if (k.toLowerCase() === name) return o[k]; return null; }
+  function cmFt(cm) { var f = cm / 30.48; return f < 10 ? f.toFixed(1) : String(Math.round(f)); }
+  function numOrNull(v) { if (v == null || v === "" || v === "null") return null; var n = Number(v); return isFinite(n) ? n : null; }
+  var DISTURBED_RE = /udorthent|urban land|dump|\bpits?\b|strip mine|quarr|\bfill\b|culm|made land|mine spoil|spoil/i;
+  // One tap on the state bedrock layer: what rock unit is mapped at this point
+  function bedLookup(ll) {
+    return getJSON(URL_BEDQ, { f: "json", geometry: ll.lng + "," + ll.lat, geometryType: "esriGeometryPoint", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "NAME,LITH2,LITH3,L_DESC", returnGeometry: "false" }).then(function (g) {
+      var f = (g.features || [])[0];
+      if (!f) return "No rock unit is recorded here on the state map.";
+      var a = f.attributes || {}, rows = [], nm = ci(a, "name"), l2 = ci(a, "lith2"), l3 = ci(a, "lith3"), ds = ci(a, "l_desc");
+      if (nm) rows.push("Rock unit: " + esc(nm));
+      if (l2) rows.push("Rock type: " + esc(l2));
+      if (l3) rows.push("Details: " + esc(l3));
+      if (ds) rows.push('<span style="color:var(--mute)">' + esc(String(ds).slice(0, 220)) + "</span>");
+      return rows.length ? rows.join("<br>") : "A rock unit is mapped here but it has no name on record.";
+    });
+  }
+  // Soil Data Access answers SQL questions about the soil survey tables
+  function sdaQuery(sql) {
+    var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : null;
+    var opts = { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: qs({ query: sql, format: "JSON+COLUMNNAME" }) };
+    if (ctl) opts.signal = ctl.signal;
+    return fetch(URL_SDA, opts).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    }, function (e) { clearTimeout(t); throw e; }).then(function (txt) {
+      if (!txt || !txt.trim()) return [];   // an empty answer means nothing matched
+      var j = JSON.parse(txt), rows = (j && j.Table) || [];
+      if (rows.length < 2) return [];
+      var head = rows[0];
+      return rows.slice(1).map(function (r) { var o = {}; head.forEach(function (h, i) { o[String(h).toLowerCase()] = r[i]; }); return o; });
+    });
+  }
+  function soilHtml(rows) {
+    if (!rows || !rows.length) return "No soil map unit is recorded here. Some areas, such as water and some built-up ground, are left blank by the soil survey.";
+    return rows.slice(0, 3).map(function (r) {
+      var nm = r.muname ? String(r.muname) : "Unnamed soil map unit", out = ["<b>" + esc(nm) + "</b>"];
+      var rock = numOrNull(r.brockdepmin), wt = numOrNull(r.wtdepannmin), sl = numOrNull(r.slopegraddcp), dr = r.drclassdcd ? String(r.drclassdcd) : "";
+      out.push(rock != null ? "Shallowest rock depth in the survey: about " + cmFt(rock) + " ft" : "Rock depth: not recorded within the depth the survey describes (usually about 5 to 6 ft)");
+      if (wt != null) out.push("Water table at its highest: about " + cmFt(wt) + " ft down");
+      if (dr) out.push("Drainage: " + esc(dr));
+      if (sl != null) out.push("Slope: about " + Math.round(sl) + " percent");
+      if (DISTURBED_RE.test(nm)) out.push('<span style="color:#ffb74d">This name usually means ground that was dug, filled or built up by people, which fits an old mine or reclaimed area. The rock depth listed for such ground is a rough guess.</span>');
+      return out.join("<br>");
+    }).join("<br><br>");
+  }
+  function soilLookup(ll) {
+    var lon = Number(ll.lng).toFixed(6), lat = Number(ll.lat).toFixed(6);
+    var sql = "SELECT TOP 3 mu.mukey, mu.muname, ma.brockdepmin, ma.wtdepannmin, ma.drclassdcd, ma.slopegraddcp FROM mapunit mu INNER JOIN muaggatt ma ON ma.mukey = mu.mukey WHERE mu.mukey IN (SELECT mukey FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('POINT (" + lon + " " + lat + ")'))";
+    return sdaQuery(sql).then(soilHtml);
+  }
+  function showGroundAt(ll) {
+    var seq = ++groundSeq, bedH = HG + " Looking up the rock...", soilH = HG + " Looking up the soil...";
+    var div = document.createElement("div"), pop;
+    function paint() {
+      div.innerHTML = "<b>Ground at the spot you tapped</b><br><br><b>Bedrock (state geologic map)</b><br>" + bedH + "<br><br><b>Soil (federal soil survey)</b><br>" + soilH +
+        "<br><br><i>These are broad maps, not tests of this spot. On mined, filled or reclaimed ground they can be well off, because the ground was moved after the maps were made.</i>";
+      if (pop && seq === groundSeq) pop.update();
+    }
+    paint();
+    pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
+    bedLookup(ll).then(function (h) { bedH = h; paint(); }, function () { bedH = "Could not look up the rock right now."; paint(); });
+    soilLookup(ll).then(function (h) { soilH = h; paint(); }, function () { soilH = "Could not look up the soil right now."; paint(); });
+  }
+  function showGeoKey() {
+    $("geoKeyBody").innerHTML = HG + " Loading the color key...";
+    show("pLayers", false); show("pGeoKey", true);
+    getJSON(URL_GEO + "/legend", { f: "json" }).then(function (j) {
+      var h = "";
+      (j.layers || []).forEach(function (ly) {
+        var items = (ly.legend || []).filter(function (x) { return x && x.imageData; });
+        if (!items.length) return;
+        h += "<h4>" + esc(ly.layerName) + "</h4>";
+        items.forEach(function (x) {
+          h += '<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><img alt="" width="' + (parseInt(x.width, 10) || 20) + '" height="' + (parseInt(x.height, 10) || 20) + '" src="data:image/png;base64,' + esc(x.imageData) + '"><span>' + esc(x.label || ly.layerName) + "</span></div>";
+        });
+      });
+      $("geoKeyBody").innerHTML = h || "The color key is not available right now.";
+    }, function () { $("geoKeyBody").textContent = "Could not load the color key right now."; });
+  }
+  applyGround();
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
   var meMarker = null, meCircle = null, probeMarker = null, guideLine = null;
@@ -2168,6 +2309,11 @@
     var btn = document.createElement("button"); btn.className = "btn"; btn.style.cssText = "margin-top:8px;width:100%"; btn.textContent = "Full underground report at the spot you tapped";
     btn.onclick = function () { map.closePopup(); probeAt(ll); };
     div.appendChild(btn);
+    if (groundMode) {
+      var gb = document.createElement("button"); gb.className = "btn alt"; gb.style.cssText = "margin-top:6px;width:100%"; gb.textContent = "Rock and soil at the spot you tapped";
+      gb.onclick = function () { map.closePopup(); showGroundAt(ll); };
+      div.appendChild(gb);
+    }
     // Capped height: the popup scrolls inside itself, so part of the map stays free to drag
     var pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
     if (state === "loading" && (tries || 0) < 8) setTimeout(function () { if (openPop === pop) showParcelAt(ll, (tries || 0) + 1); }, 2500);
@@ -2709,6 +2855,7 @@
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -2736,6 +2883,10 @@
     pipesOn = this.checked; lsSet("ms_pipes", pipesOn ? "1" : "0");
     if (pipesOn) { pipesLayer.addTo(map); reloadData(); } else { map.removeLayer(pipesLayer); pipesLayer.clearLayers(); }
   };
+  $("lyGround").onchange = function () { groundMode = parseInt(this.value, 10) || 0; lsSet("ms_ground", String(groundMode)); applyGround(); };
+  $("lyGroundOp").onchange = function () { groundOp = parseFloat(this.value) || 0.5; lsSet("ms_groundop", String(groundOp)); bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp); };
+  $("lyGeoKey").onclick = showGeoKey;
+  $("geoKeyClose").onclick = function () { show("pGeoKey", false); show("pLayers", true); };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyAbout").onclick = function () { show("pLayers", false); show("pAbout", true); };
   $("abClose").onclick = function () { show("pAbout", false); };
@@ -2798,7 +2949,7 @@
       pickingOnMap = false; form.lat = e.latlng.lat; form.lon = e.latlng.lng; form.acc = null; form.refNote = ""; syncFormLoc();
       setStatus(myPos ? "GPS +/- " + Math.round(myPos.acc * 3.28) + " ft" : "Ready"); show("pForm", true); return;
     }
-    if (!inspectMode) { showParcelAt(e.latlng); return; }
+    if (!inspectMode) { if (!showParcelAt(e.latlng) && groundMode) showGroundAt(e.latlng); return; }
     probeAt(e.latlng);
   });
   map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) openForm(null, e.latlng.lat, e.latlng.lng, null); });
