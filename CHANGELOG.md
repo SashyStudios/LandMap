@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.15.3 (2026-12-20)
+- The Rock color key and Soil color key button now sits on the map itself, directly under the Key button, instead of inside the Key panel. It appears only while bedrock or soil colors are switched on. When the Key panel is open it moves down to make room.
+- Not confirmed on a phone yet: how the two buttons and the opened Key panel stack on a small screen.
+
 ## Build 5.15.2 (2026-12-20)
 - The My pins, Layers, About the map, Share, My trails and rock color key windows now have the same big X pinned at the top and the same "More below" tag as the pin window. The X does exactly what the Close button at the bottom does.
 - Left alone on purpose: the edit pin form, where an accidental X tap could throw away what you typed, and the small confirm and search windows.

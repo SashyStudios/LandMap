@@ -72,6 +72,7 @@
   #fPhotoPrev { width:100%; border-radius:8px; margin-top:8px; display:none; }
   .legend { display:none; position:absolute; right:8px; top:150px; max-width:66vw; max-height:44vh; overflow-y:auto; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
   #keyBtn { position:absolute; right:8px; top:112px; z-index:1001; }
+  #geoKeyBtn { position:absolute; right:8px; top:148px; z-index:1001; }
   .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
   .leaflet-container { background:#222; }
   .pin { width:32px; height:32px; border-radius:50%; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 2px 6px rgba(0,0,0,.6); }
@@ -200,8 +201,8 @@
 </div>
 
 <button class="chip" id="keyBtn">Key</button>
+<button class="chip" id="geoKeyBtn" style="display:none">Rock color key</button>
 <div class="legend" id="legend">
-  <div id="legGround" style="display:none;margin-bottom:6px"><button class="btn alt" id="legGeoKey" style="width:100%;padding:8px;font-size:13px">Rock color key</button></div>
   <div><i style="background:#8d6e63"></i>Mined, last worked before 1930</div>
   <div><i style="background:#ff8f00"></i>1930 to 1949</div>
   <div><i style="background:#e53935"></i>1950 or later</div>
@@ -401,7 +402,7 @@
     <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip.</p>
 
     <h4>Rock key and the center label</h4>
-    <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from the Key button on the map, where a Rock color key or Soil color key button appears at the top whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
+    <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from its own button on the map, right under the Key button. A Rock color key or Soil color key button appears there whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
 
     <h4>Search</h4>
     <p>Tap Search at the top to find a street address, a named place such as a golf course, park or business, a pair of coordinates like 41.25, -75.88, or one of your own pins by name. Address and place searches look in Pennsylvania first, and a button lets you search everywhere. The free OpenStreetMap lookup behind it is made by volunteers, so a small business or a country house number can be missing or a little off. Tapping a result moves the map there and opens the same card as pressing and holding the map. Your own pins open their own details. What you type for an address or place is sent to the lookup service, along with your phone's internet address, and nothing else from the app goes with it. Coordinates and pin names never leave your phone.</p>
@@ -617,7 +618,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.15.2 (close and scroll cue on every window)";
+  var BUILD = "build 5.15.3 (color key button under Key)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -958,8 +959,9 @@
     note.textContent = groundMode === 1 ? "Colors show rock age on a broad statewide map. Press and hold the map for the rock unit."
       : groundMode === 2 ? "Colors show how well each soil area drains. They appear when you zoom in close. Press and hold the map for the soil name."
       : "";
-    $("legGround").style.display = groundMode ? "block" : "none";
-    $("legGeoKey").textContent = groundMode === 2 ? "Soil color key" : "Rock color key";
+    $("geoKeyBtn").style.display = groundMode ? "" : "none";
+    $("geoKeyBtn").textContent = groundMode === 2 ? "Soil color key" : "Rock color key";
+    $("legend").style.top = groundMode ? "186px" : "";   // leave room for the color key button under the Key button
   }
   function drainColor(n) {
     var k = String(n == null ? "" : n).toLowerCase().trim();
@@ -4268,7 +4270,7 @@
   };
   $("lyGround").onchange = function () { groundMode = parseInt(this.value, 10) || 0; lsSet("ms_ground", String(groundMode)); applyGround(); };
   $("lyGroundOp").onchange = function () { groundOp = parseFloat(this.value) || 0.5; lsSet("ms_groundop", String(groundOp)); bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp); soilGroup.eachLayer(function (l) { l.setStyle({ fillOpacity: groundOp }); }); };
-  $("legGeoKey").onclick = function () { if (groundMode === 2) showSoilKey(); else showGeoKey(); };
+  $("geoKeyBtn").onclick = function () { if (groundMode === 2) showSoilKey(); else showGeoKey(); };
   $("geoKeyClose").onclick = function () { show("pGeoKey", false); };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyAbout").onclick = function () { show("pLayers", false); show("pAbout", true); };
