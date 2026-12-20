@@ -216,7 +216,7 @@
     <select id="lyGround">
       <option value="0">Off</option>
       <option value="1">Bedrock rock types (state map)</option>
-      <option value="2">Soil map units (federal soil survey)</option>
+      <option value="2">Soil drainage colors (federal soil survey)</option>
     </select>
     <label>Ground colors strength</label>
     <select id="lyGroundOp">
@@ -240,8 +240,8 @@
 <!-- Rock color key -->
 <div class="overlay" id="pGeoKey" style="display:none; align-items:flex-end;">
   <div class="card abt" style="max-height:88vh">
-    <h2>Rock color key</h2>
-    <p style="color:var(--mute);font-size:12px">One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so tap the map to see exactly which age and rock unit a spot is.</p>
+    <h2 id="geoKeyTitle">Rock color key</h2>
+    <p id="geoKeyIntro" style="color:var(--mute);font-size:12px">One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so tap the map to see exactly which age and rock unit a spot is.</p>
     <div id="geoKeyBody"></div>
     <div class="btns"><button class="btn" id="geoKeyClose">Close</button></div>
   </div>
@@ -273,7 +273,7 @@
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Tap inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it. Owner names are not shown.</p>
 
     <h4>Ground colors (test)</h4>
-    <p>In Layers you can lay a see-through color over the topo map. Bedrock colors the rock under the soil by its geologic age, from the state geologic map. Soil map units shows the outlines of soil types from the federal county soil surveys, and only appears when you are zoomed in fairly close. Tap the map while either one is on to see the rock unit and rock type, plus the soil name, how deep the soil survey says the rock is, the water table, and drainage. These maps are broad and were not made for single properties. On mined, filled or reclaimed ground they can be badly off, because the ground was moved after the maps were made. Nothing here replaces a test pit or a drill.</p>
+    <p>In Layers you can lay a see-through color over the topo map. Bedrock colors the rock under the soil by its geologic age, from the state geologic map. Soil drainage colors fill each soil area from the federal county soil surveys by how well it drains, from very dry to very wet, and only appear when you are zoomed in close. A color key button explains the colors. Tap the map while either one is on to see the rock unit and rock type, plus the soil name, how deep the soil survey says the rock is, the water table, and drainage. These maps are broad and were not made for single properties. On mined, filled or reclaimed ground they can be badly off, because the ground was moved after the maps were made. Nothing here replaces a test pit or a drill.</p>
 
     <h4>Yellow pipelines</h4>
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
@@ -475,7 +475,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.10.2 (popups keep your scroll place)";
+  var BUILD = "build 5.11 (soil drainage colors)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -782,21 +782,104 @@
   // The soil service only draws map units at scales closer than about 1:250,000, which is map zoom 11 and closer
   var soilLayer = L.tileLayer.wms(URL_SOILWMS, { pane: "ground", layers: "MapunitPoly", format: "image/png", transparent: true, version: "1.3.0", minZoom: 11, maxZoom: MAX_ZOOM, opacity: groundOp, errorTileUrl: BLANK_TILE, attribution: "Soils: USDA NRCS" });
   var groundErrs = 0, groundSeq = 0;
+  // Soil colors: we draw the soil survey shapes ourselves and color them by drainage. If they will not load, the plain soil map picture is the backup.
+  var SOIL_ZOOM = 14, SOIL_MAX = 700;
+  var soilGroup = L.layerGroup(), soilBox = null, soilReq = 0, soilTimer = null, soilFallback = false, soilHint = false;
+  var DRAIN = [
+    ["excessively drained", "#e65100", "Water moves through very fast, often sand or gravel. Dry ground."],
+    ["somewhat excessively drained", "#ffb74d", "Water moves through fast."],
+    ["well drained", "#fff176", "Water moves through easily and the ground is not wet for long."],
+    ["moderately well drained", "#aed581", "Wet for a short time after heavy rain or in spring."],
+    ["somewhat poorly drained", "#4db6ac", "Wet for part of the year."],
+    ["poorly drained", "#1e88e5", "Wet for long stretches."],
+    ["very poorly drained", "#283593", "Wet most of the year. Swamp or seep ground."]
+  ];
+  var DRAIN_NONE = "#9e9e9e";
   function groundErr() { groundErrs++; if (groundErrs === 6) toast("The ground colors are not loading right now. Try again in a bit."); }
   bedLayer.on("tileerror", groundErr); soilLayer.on("tileerror", groundErr);
   function applyGround() {
-    groundErrs = 0;
+    groundErrs = 0; soilFallback = false; soilHint = false; soilReq++; soilBox = null;
     if (map.hasLayer(bedLayer)) map.removeLayer(bedLayer);
     if (map.hasLayer(soilLayer)) map.removeLayer(soilLayer);
+    if (map.hasLayer(soilGroup)) map.removeLayer(soilGroup);
+    soilGroup.clearLayers();
     bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp);
     if (groundMode === 1) bedLayer.addTo(map);
-    if (groundMode === 2) soilLayer.addTo(map);
+    if (groundMode === 2) { soilGroup.addTo(map); loadSoilView(); }
     var note = $("lyGroundNote");
     note.style.display = groundMode ? "block" : "none";
     note.textContent = groundMode === 1 ? "Colors show rock age on a broad statewide map. Tap the map for the rock unit."
-      : groundMode === 2 ? "Soil outlines appear when you zoom in close, about township size or closer. Tap the map for the soil name."
+      : groundMode === 2 ? "Colors show how well each soil area drains. They appear when you zoom in close. Tap the map for the soil name."
       : "";
-    $("lyGeoKeyRow").style.display = groundMode === 1 ? "flex" : "none";
+    $("lyGeoKeyRow").style.display = groundMode ? "flex" : "none";
+    $("lyGeoKey").textContent = groundMode === 2 ? "Soil color key" : "Rock color key";
+  }
+  function drainColor(n) {
+    var k = String(n == null ? "" : n).toLowerCase().trim();
+    for (var i = 0; i < DRAIN.length; i++) if (DRAIN[i][0] === k) return DRAIN[i][1];
+    return DRAIN_NONE;
+  }
+  // Well-known text from the soil survey ("POLYGON ((lon lat, ...))" or "MULTIPOLYGON") to Leaflet polygons: [polygon][ring][[lat, lon]]
+  function wktPolys(w) {
+    w = String(w == null ? "" : w);
+    var multi = /^\s*MULTIPOLYGON/i.test(w);
+    if (!multi && !/^\s*POLYGON/i.test(w)) return [];
+    var base = multi ? 3 : 2, polys = [], poly = null, depth = 0, buf = "", i, c;
+    function ringOf(t) {
+      return t.split(",").map(function (q) { var v = q.trim().split(/\s+/); return [parseFloat(v[1]), parseFloat(v[0])]; }).filter(function (v) { return isFinite(v[0]) && isFinite(v[1]); });
+    }
+    for (i = 0; i < w.length; i++) {
+      c = w.charAt(i);
+      if (c === "(") { depth++; buf = ""; if (depth === base - 1) { poly = []; polys.push(poly); } }
+      else if (c === ")") { if (depth === base && poly) poly.push(ringOf(buf)); depth--; buf = ""; }
+      else buf += c;
+    }
+    return polys.map(function (pl) { return pl.filter(function (r) { return r.length >= 3; }); }).filter(function (pl) { return pl.length; });
+  }
+  function soilSql(b, reduce) {
+    var w = b.getWest().toFixed(5), e = b.getEast().toFixed(5), so = b.getSouth().toFixed(5), n = b.getNorth().toFixed(5);
+    var ring = w + " " + so + "," + e + " " + so + "," + e + " " + n + "," + w + " " + n + "," + w + " " + so;
+    var geo = reduce ? "ISNULL(mp.mupolygongeo.Reduce(0.00003), mp.mupolygongeo)" : "mp.mupolygongeo";
+    return "SELECT TOP " + SOIL_MAX + " mp.mukey, mu.muname, ma.drclassdcd, " + geo + ".STAsText() AS wkt FROM mupolygon mp INNER JOIN mapunit mu ON mu.mukey = mp.mukey LEFT JOIN muaggatt ma ON ma.mukey = mp.mukey WHERE mp.mupolygongeo.STIntersects(geometry::STPolyFromText('POLYGON((" + ring + "))', 4326)) = 1";
+  }
+  function soilFail() {
+    if (groundMode !== 2) return;
+    soilFallback = true;
+    if (map.hasLayer(soilGroup)) map.removeLayer(soilGroup);
+    soilLayer.addTo(map);
+    toast("Soil colors could not load, so this is the plain soil map with its small letters. Tap the map for the soil name.");
+  }
+  function loadSoilView() {
+    if (groundMode !== 2 || soilFallback) return;
+    if (map.getZoom() < SOIL_ZOOM) { if (!soilHint) { soilHint = true; toast("Zoom in closer to see the soil colors."); } return; }
+    var vb = map.getBounds();
+    if (soilBox && soilBox.contains(vb)) return;
+    var want = vb.pad(0.25), my = ++soilReq;
+    toast("Loading soil colors...", true);
+    sdaQuery(soilSql(want, true)).catch(function () { return sdaQuery(soilSql(want, false)); }).then(function (rows) {
+      if (my !== soilReq || groundMode !== 2) return;
+      soilGroup.clearLayers();
+      var n = 0;
+      rows.forEach(function (r) {
+        var polys = wktPolys(r.wkt);
+        if (!polys.length) return;
+        L.polygon(polys, { pane: "ground", interactive: false, color: "#37474f", weight: 1, opacity: 0.55, fillColor: drainColor(r.drclassdcd), fillOpacity: groundOp }).addTo(soilGroup);
+        n++;
+      });
+      soilBox = want;
+      if (rows.length >= SOIL_MAX) toast("Showing the first " + SOIL_MAX + " soil areas here. Zoom in for the rest.");
+      else hideToast();
+    }, function () { if (my === soilReq) { hideToast(); soilFail(); } });
+  }
+  function showSoilKey() {
+    $("geoKeyTitle").textContent = "Soil color key";
+    $("geoKeyIntro").textContent = "Each color shows how well the soil drains, from the federal county soil surveys. Tap the map for the soil name. Soil maps are broad and can be well off on mined, filled or reclaimed ground.";
+    var h = "";
+    DRAIN.concat([["not rated", DRAIN_NONE, "Built-up ground, water, or soil the survey did not rate."]]).forEach(function (d) {
+      h += '<div style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><span style="flex:none;width:20px;height:20px;border:1px solid #999;background:' + d[1] + '"></span><div><b>' + esc(d[0].charAt(0).toUpperCase() + d[0].slice(1)) + '</b><br><span style="color:var(--mute);font-size:12px">' + esc(d[2]) + "</span></div></div>";
+    });
+    $("geoKeyBody").innerHTML = h;
+    show("pLayers", false); show("pGeoKey", true);
   }
   function ci(o, name) { for (var k in o) if (k.toLowerCase() === name) return o[k]; return null; }
   function cmFt(cm) { var f = cm / 30.48; return f < 10 ? f.toFixed(1) : String(Math.round(f)); }
@@ -926,6 +1009,8 @@
     soilLookup(ll).then(function (h) { soilH = h; paint(); }, function () { soilH = "Could not look up the soil right now."; paint(); });
   }
   function showGeoKey() {
+    $("geoKeyTitle").textContent = "Rock color key";
+    $("geoKeyIntro").textContent = "One color for each geologic age, from the state geologic map. The rock units of that age are listed under its name. Similar colors can be neighboring ages, so tap the map to see exactly which age and rock unit a spot is.";
     $("geoKeyBody").innerHTML = HG + " Loading the color key...";
     show("pLayers", false); show("pGeoKey", true);
     loadGeoLegend().then(function (layers) {
@@ -939,6 +1024,7 @@
       $("geoKeyBody").innerHTML = h || "The color key is not available right now.";
     }, function () { $("geoKeyBody").textContent = "Could not load the color key right now."; });
   }
+  map.on("moveend", function () { clearTimeout(soilTimer); soilTimer = setTimeout(loadSoilView, 450); });
   applyGround();
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
@@ -2953,8 +3039,8 @@
     if (pipesOn) { pipesLayer.addTo(map); reloadData(); } else { map.removeLayer(pipesLayer); pipesLayer.clearLayers(); }
   };
   $("lyGround").onchange = function () { groundMode = parseInt(this.value, 10) || 0; lsSet("ms_ground", String(groundMode)); applyGround(); };
-  $("lyGroundOp").onchange = function () { groundOp = parseFloat(this.value) || 0.5; lsSet("ms_groundop", String(groundOp)); bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp); };
-  $("lyGeoKey").onclick = showGeoKey;
+  $("lyGroundOp").onchange = function () { groundOp = parseFloat(this.value) || 0.5; lsSet("ms_groundop", String(groundOp)); bedLayer.setOpacity(groundOp); soilLayer.setOpacity(groundOp); soilGroup.eachLayer(function (l) { l.setStyle({ fillOpacity: groundOp }); }); };
+  $("lyGeoKey").onclick = function () { if (groundMode === 2) showSoilKey(); else showGeoKey(); };
   $("geoKeyClose").onclick = function () { show("pGeoKey", false); show("pLayers", true); };
   $("lyClose").onclick = function () { show("pLayers", false); };
   $("lyAbout").onclick = function () { show("pLayers", false); show("pAbout", true); };

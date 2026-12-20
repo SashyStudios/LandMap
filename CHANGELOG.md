@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.11 (2026-12-20)
+- Soils is rebuilt. Instead of the federal service's picture (tiny letters, almost no color), the app now asks the soil survey for the soil area shapes on screen and fills each one by how well it drains: orange for very dry through yellow and green to blue and dark blue for very wet, gray for not rated. The option in Layers is now called "Soil drainage colors". It loads when zoomed in close (map zoom 14 and closer) and the Strength setting controls the fill.
+- A Soil color key button explains each color in plain words. Tapping the map still gives the soil name, drainage, water table and rock depth from the survey.
+- If the shapes cannot be loaded, the app says so and falls back to the old plain soil map, so Soils never ends up blank without a message.
+- Not confirmed on a phone yet: whether the soil service returns the shapes to the browser. The code, shape reading and fallback are tested with stand-in answers only.
+
 ## Build 5.10.2 (2026-12-20)
 - Fixed: an open info popup jumped back to the top every couple of seconds while data was still loading in the background. The property popup now refreshes in place, does nothing when the text has not changed, and keeps your scroll position when it does change. The ground popup also keeps your place when the rock, depth or soil answer arrives late.
 
