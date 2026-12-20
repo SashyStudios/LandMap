@@ -475,7 +475,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.10.1 (ground colors fixes)";
+  var BUILD = "build 5.10.2 (popups keep your scroll place)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -914,9 +914,10 @@
     var seq = ++groundSeq, bedH = HG + " Looking up the rock...", depH = HG + " Estimating...", soilH = HG + " Looking up the soil...";
     var div = document.createElement("div"), pop;
     function paint() {
+      var nc0 = pop && pop._contentNode, st0 = nc0 ? nc0.scrollTop : 0;   // keep the reader's place when a late answer arrives
       div.innerHTML = "<b>Ground at the spot you tapped</b><br><br><b>Bedrock (state geologic map)</b><br>" + bedH + "<br><br><b>Depth to rock (state model)</b><br>" + depH + "<br><br><b>Soil (federal soil survey)</b><br>" + soilH +
         "<br><br><i>These are broad maps, not tests of this spot. On mined, filled or reclaimed ground they can be well off, because the ground was moved after the maps were made.</i>";
-      if (pop && seq === groundSeq) pop.update();
+      if (pop && seq === groundSeq) { pop.update(); if (pop._contentNode) pop._contentNode.scrollTop = st0; }
     }
     paint();
     pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
@@ -2344,6 +2345,7 @@
     h += "<br>Within 500 ft of its edge: " + m.near;
     return h;
   }
+  var parcelPop = null;
   function showParcelAt(ll, tries) {
     if (!parcelsOn || !map.hasLayer(parcelLayer) || !parcelLayer.getLayers().length) return false;
     var hit = null;
@@ -2375,7 +2377,14 @@
       div.appendChild(gb);
     }
     // Capped height: the popup scrolls inside itself, so part of the map stays free to drag
-    var pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
+    // A refresh updates the open popup in place: nothing happens if the text is the same, and the reader's scroll position is kept
+    var html = div.innerHTML, pop = (tries && parcelPop && openPop === parcelPop) ? parcelPop : null;
+    if (pop) {
+      if (pop._msHtml !== html) { var nc = pop._contentNode, st = nc ? nc.scrollTop : 0; pop.setContent(div); if (pop._contentNode) pop._contentNode.scrollTop = st; }
+    } else {
+      pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
+    }
+    pop._msHtml = html; parcelPop = pop;
     if (state === "loading" && (tries || 0) < 8) setTimeout(function () { if (openPop === pop) showParcelAt(ll, (tries || 0) + 1); }, 2500);
     return true;
   }

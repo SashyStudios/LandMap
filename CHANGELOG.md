@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.10.2 (2026-12-20)
+- Fixed: an open info popup jumped back to the top every couple of seconds while data was still loading in the background. The property popup now refreshes in place, does nothing when the text has not changed, and keeps your scroll position when it does change. The ground popup also keeps your place when the rock, depth or soil answer arrives late.
+
 ## Build 5.10.1 (2026-12-20)
 - Fixed: the bedrock lookup on tap showed "Could not look up the rock right now." It now asks the same state map service that draws the colors, and shows the rock age (with its color chip), the rock unit and details. The old source stays as a backup.
 - New: "Depth to rock (state model)" in the tap popup. It subtracts the state's modeled rock surface, built from drillers' well records on a 100 meter grid, from today's ground height. Result is a rough estimate in feet. The model's units are not stated, so a guard gives no number when the two do not line up, which often happens on mined or reclaimed ground.
