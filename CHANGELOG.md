@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.9.1 (2026-12-20)
+- New layer: property lines from the Luzerne County tax map (thin white lines with a dark edge). Off by default, turned on in Layers. They load only when zoomed in close and only when the view touches Luzerne County.
+- Outlines only. Owner names and addresses are never requested or shown.
+- About the map says the lines are tax parcels, not a survey, and credits Luzerne County GIS.
+- Terms of use for this county data are not yet confirmed. Do not sell until the county has answered.
+
 ## Build 5.9 (2026-12-19)
 - New layer: water wells from the state groundwater database (green dots, on in the Layers panel). Tapping one shows type, use, well depth, depth to bedrock, reported yield, town and county, how the spot was located and how reliable the record is. Street addresses are left out on purpose because these are private homes.
 - About the map and the key explain the green dots and note that public water supplies are not included.

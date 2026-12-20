@@ -217,6 +217,7 @@
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
+    <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, approximate)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -244,6 +245,9 @@
     <h4>Purple, blue and green dots</h4>
     <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
 
+    <h4>White property lines</h4>
+    <p>Thin white lines with a dark edge are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Owner names are not shown.</p>
+
     <h4>Yellow pipelines</h4>
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
 
@@ -257,7 +261,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Pennsylvania DCNR (water wells), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -444,7 +448,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.9 (water wells layer)";
+  var BUILD = "build 5.9.1 (Luzerne property lines)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -457,6 +461,7 @@
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_WATER    = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWellsLocated/MapServer/0/query";
+  var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
@@ -471,6 +476,8 @@
   var MIN_MOVE_M = 8;
   var MIN_ZOOM_POLY = 14;       // mine areas and shafts load from here
   var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
+  var ZOOM_PARCELS = 16;        // property lines are dense, so they load only when zoomed in close
+  var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
   var ZOOM_PIPES = 10;          // pipelines are few, so they load from much farther out
   var TAP_R = 13;               // invisible tap circle around map dots, in pixels
   var PIPE_HIT = 16;            // invisible tap strip along pipelines, in pixels
@@ -641,6 +648,7 @@
   var wellsOn = lsGet("ms_wells", "1") !== "0";
   var springsOn = lsGet("ms_springs", "1") !== "0";
   var waterOn = lsGet("ms_water", "1") !== "0";
+  var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var pipesOn = lsGet("ms_pipes", "1") !== "0";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
@@ -722,11 +730,13 @@
   var wellsLayer = L.layerGroup();
   var springsLayer = L.layerGroup();
   var waterLayer = L.layerGroup();
+  var parcelLayer = L.layerGroup();
   var pipesLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
   if (wellsOn) wellsLayer.addTo(map);
   if (springsOn) springsLayer.addTo(map);
   if (waterOn) waterLayer.addTo(map);
+  if (parcelsOn) parcelLayer.addTo(map);
   if (pipesOn) pipesLayer.addTo(map);
   var pinLayer = L.layerGroup().addTo(map);
   var alignLayer = L.layerGroup().addTo(map);
@@ -1856,10 +1866,11 @@
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
     if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); }
+    if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
-    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0);
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
     var tok = ++viewTok, cleared = {};
@@ -1896,6 +1907,10 @@
     if (wellsOn && ptsOk) {
       track("gas and oil wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function (e) { layerFail("Gas and oil wells", e); });
+    }
+    if (parcelsOn && z >= ZOOM_PARCELS && b.getWest() < LUZ_BOX[2] && b.getEast() > LUZ_BOX[0] && b.getSouth() < LUZ_BOX[3] && b.getNorth() > LUZ_BOX[1]) {
+      track("property lines", getJSON(URL_PARCELS, Object.assign({}, plain, { outFields: "PIN", maxAllowableOffset: 0.000003 })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(parcelLayer); addParcels(g); }).catch(function (e) { layerFail("Property lines", e); });
     }
     if (waterOn && ptsOk) {
       track("water wells", getJSON(URL_WATER, Object.assign({}, plain, { outFields: WATER_FIELDS })))
@@ -2051,6 +2066,15 @@
       plainDot([c[1], c[0]], "#69f0ae", "#0b3d24", 4, waterRows(p), "Water well record", ["water"], "A water well from the state groundwater database. The spot is approximate and the record may be old. Public water supplies are not included.").addTo(waterLayer);
     });
   }
+  // Luzerne County property outlines. Lines only: owner names and addresses are never requested or shown.
+  function addParcels(g) {
+    tooMany(g, "Property lines");
+    var feats = (g.features || []).filter(function (f) { return f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon"); });
+    if (!feats.length) return;
+    var fc = { type: "FeatureCollection", features: feats };
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#000000", weight: 3, opacity: 0.45, fill: false }; } }).addTo(parcelLayer);
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ffffff", weight: 1.2, opacity: 0.95, fill: false }; } }).addTo(parcelLayer);
+  }
   function addSprings(g) {
     tooMany(g, "Springs");
     (g.features || []).forEach(function (f) {
@@ -2110,7 +2134,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
@@ -2586,7 +2610,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -2605,6 +2629,10 @@
   $("lyWater").onchange = function () {
     waterOn = this.checked; lsSet("ms_water", waterOn ? "1" : "0");
     if (waterOn) { waterLayer.addTo(map); reloadData(); } else { map.removeLayer(waterLayer); waterLayer.clearLayers(); }
+  };
+  $("lyParcels").onchange = function () {
+    parcelsOn = this.checked; lsSet("ms_parcels", parcelsOn ? "1" : "0");
+    if (parcelsOn) { parcelLayer.addTo(map); reloadData(); } else { map.removeLayer(parcelLayer); parcelLayer.clearLayers(); }
   };
   $("lyPipes").onchange = function () {
     pipesOn = this.checked; lsSet("ms_pipes", pipesOn ? "1" : "0");
