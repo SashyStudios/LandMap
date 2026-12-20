@@ -2,7 +2,7 @@
 
 Built by Josh at Sashy Studios, with help from Claude. This file is the plan and the reasoning behind it. The CHANGELOG records what has shipped.
 
-Current build: 5.9.1
+Current build: 5.9.2
 
 ## Purpose
 

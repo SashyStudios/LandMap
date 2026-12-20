@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.9.2 (2026-12-20)
+- Tap inside a property outline (when not in pin-check mode) to see a popup: parcel ID, municipality, approximate acres, which mined seams touch the property, how many official shafts or portals are inside it, and how many are within 500 ft of its edge. A button runs the full underground report at the spot you tapped.
+- If the mine records did not load for the view, the popup says so instead of claiming nothing is there.
+- Property lines are now pink and dashed with a dark edge, so they do not get lost among the mine outlines.
+- Owner names and values are still never requested or shown.
+
 ## Build 5.9.1 (2026-12-20)
 - New layer: property lines from the Luzerne County tax map (thin white lines with a dark edge). Off by default, turned on in Layers. They load only when zoomed in close and only when the view touches Luzerne County.
 - Outlines only. Owner names and addresses are never requested or shown.

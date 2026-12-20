@@ -217,7 +217,7 @@
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
-    <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, approximate)</label>
+    <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, tap for info)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -245,8 +245,8 @@
     <h4>Purple, blue and green dots</h4>
     <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
 
-    <h4>White property lines</h4>
-    <p>Thin white lines with a dark edge are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Owner names are not shown.</p>
+    <h4>Pink dashed property lines</h4>
+    <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Tap inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it. Owner names are not shown.</p>
 
     <h4>Yellow pipelines</h4>
     <p>These are natural gas transmission pipelines from federal energy data that appears to date from about 2020. The public version is approximate. Lines can sit hundreds of feet from the real route, and newer lines may be missing. If the true route matters, trace the cleared strip yourself with Draw as a Utility line (Gas or oil). Never use this map to decide where to dig. Call 811.</p>
@@ -448,7 +448,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.9.1 (Luzerne property lines)";
+  var BUILD = "build 5.9.2 (property tap summary, pink lines)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1885,8 +1885,8 @@
       var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
       track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
-        .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
-        .catch(function (e) { setStatus("Mine areas failed: " + e.message); });
+        .then(function (g) { if (tok !== viewTok) return; mineState = "ok"; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
+        .catch(function (e) { mineState = "fail"; setStatus("Mine areas failed: " + e.message); });
 
       track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
@@ -1909,7 +1909,7 @@
         .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function (e) { layerFail("Gas and oil wells", e); });
     }
     if (parcelsOn && z >= ZOOM_PARCELS && b.getWest() < LUZ_BOX[2] && b.getEast() > LUZ_BOX[0] && b.getSouth() < LUZ_BOX[3] && b.getNorth() > LUZ_BOX[1]) {
-      track("property lines", getJSON(URL_PARCELS, Object.assign({}, plain, { outFields: "PIN", maxAllowableOffset: 0.000003 })))
+      track("property lines", getJSON(URL_PARCELS, Object.assign({}, plain, { outFields: "PIN,MUNICIPA_1", maxAllowableOffset: 0.000003 })))
         .then(function (g) { if (tok !== viewTok) return; fresh(parcelLayer); addParcels(g); }).catch(function (e) { layerFail("Property lines", e); });
     }
     if (waterOn && ptsOk) {
@@ -2067,13 +2067,100 @@
     });
   }
   // Luzerne County property outlines. Lines only: owner names and addresses are never requested or shown.
+  var parcelData = [], mineState = "none";
   function addParcels(g) {
     tooMany(g, "Property lines");
     var feats = (g.features || []).filter(function (f) { return f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon"); });
+    parcelData = feats;
     if (!feats.length) return;
     var fc = { type: "FeatureCollection", features: feats };
-    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#000000", weight: 3, opacity: 0.45, fill: false }; } }).addTo(parcelLayer);
-    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ffffff", weight: 1.2, opacity: 0.95, fill: false }; } }).addTo(parcelLayer);
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#000000", weight: 4, opacity: 0.5, fill: false }; } }).addTo(parcelLayer);
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ff2bd6", weight: 2, opacity: 1, fill: false, dashArray: "7 4" }; } }).addTo(parcelLayer);
+  }
+  // Geometry helpers for the property summary. Mine records and shaft dots are kept in the state's own positions,
+  // so the property outline is converted back to those positions before anything is compared.
+  function polysOf(g) { return !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []; }
+  function ringBox(r) { var a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (var i = 0; i < r.length; i++) { var x = r[i][0], y = r[i][1]; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; }
+  function boxesMeet(p, q) { return !(p[2] < q[0] || q[2] < p[0] || p[3] < q[1] || q[3] < p[1]); }
+  function segCross(a, b, c, d) {
+    function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
+    return ((o(a, b, c) > 0) !== (o(a, b, d) > 0)) && ((o(c, d, a) > 0) !== (o(c, d, b) > 0));
+  }
+  function polysMeet(P, Q) {
+    for (var i = 0; i < P.length; i++) for (var j = 0; j < Q.length; j++) {
+      var p = P[i], q = Q[j];
+      if (!boxesMeet(ringBox(p[0]), ringBox(q[0]))) continue;
+      var k, m;
+      for (k = 0; k < p[0].length; k++) if (polyHas(q, p[0][k][0], p[0][k][1])) return true;
+      for (k = 0; k < q[0].length; k++) if (polyHas(p, q[0][k][0], q[0][k][1])) return true;
+      for (k = 0; k + 1 < p[0].length; k++) for (m = 0; m + 1 < q[0].length; m++) if (segCross(p[0][k], p[0][k + 1], q[0][m], q[0][m + 1])) return true;
+    }
+    return false;
+  }
+  function distToRingM(lon, lat, ring) {
+    var kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540, best = 1e18;
+    for (var i = 0; i + 1 < ring.length; i++) {
+      var ax = (ring[i][0] - lon) * kx, ay = (ring[i][1] - lat) * ky, bx = (ring[i + 1][0] - lon) * kx, by = (ring[i + 1][1] - lat) * ky;
+      var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      var px = ax + t * dx, py = ay + t * dy, d = Math.sqrt(px * px + py * py);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  function ringAreaM2(ring) {
+    var lat0 = ring[0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, s = 0;
+    for (var i = 0; i + 1 < ring.length; i++) s += (ring[i][0] * kx) * (ring[i + 1][1] * ky) - (ring[i + 1][0] * kx) * (ring[i][1] * ky);
+    return Math.abs(s) / 2;
+  }
+  function polysAcres(P) {
+    var t = 0;
+    P.forEach(function (poly) { poly.forEach(function (r, i) { if (r.length > 3) t += (i ? -1 : 1) * ringAreaM2(r); }); });
+    return Math.max(0, t) / 4046.86;
+  }
+  // Everything the mine records say about one property: mined seams touching it, and official shafts inside it or close by
+  function mineSummary(parcelRaw, seamLayers, shaftPts, state) {
+    var out = { state: state, seams: [], inside: [], near: 0 };
+    seamLayers.forEach(function (f) {
+      if (polysMeet(parcelRaw, polysOf(f.geometry))) {
+        var nm = String((f.properties && f.properties.COAL_SEAM) || "Unnamed seam"); if (out.seams.indexOf(nm) < 0) out.seams.push(nm);
+      }
+    });
+    shaftPts.forEach(function (sp) {
+      var ins = parcelRaw.some(function (poly) { return polyHas(poly, sp.lon, sp.lat); });
+      if (ins) { out.inside.push(sp.label); return; }
+      if (parcelRaw.some(function (poly) { return distToRingM(sp.lon, sp.lat, poly[0]) <= 152.4; })) out.near++;
+    });
+    return out;
+  }
+  function summaryHtml(m) {
+    if (m.state === "fail") return "<b>Mines on this property</b><br>Mine records did not load for this view, so no summary could be made. Zoom out and back in to try again.";
+    var h = "<b>Mines on this property</b><br>";
+    h += m.seams.length ? "Mined seams touching it: " + esc(m.seams.slice(0, 8).join(", ")) + (m.seams.length > 8 ? " and more" : "") : "No recorded mined areas touch it.";
+    h += "<br>Official shafts or portals inside it: " + m.inside.length + (m.inside.length ? " (" + esc(m.inside.slice(0, 3).join("; ")) + (m.inside.length > 3 ? "; more" : "") + ")" : "");
+    h += "<br>Within 500 ft of its edge: " + m.near;
+    return h;
+  }
+  function showParcelAt(ll) {
+    if (!parcelsOn || !map.hasLayer(parcelLayer) || !parcelLayer.getLayers().length) return false;
+    var hit = null;
+    for (var i = 0; i < parcelData.length; i++) if (geomHas(parcelData[i].geometry, ll.lng, ll.lat)) { hit = parcelData[i]; break; }
+    if (!hit) return false;
+    var P = polysOf(hit.geometry), pr = hit.properties || {};
+    var raw = P.map(function (poly) { return poly.map(function (ring) { return ring.map(function (v) { var q = inv(v[1], v[0]); return [q[1], q[0]]; }); }); });
+    var seamFeats = [], shaftPts = [];
+    polyLayer.eachLayer(function (l) { if (l.feature) seamFeats.push(l.feature); });
+    holeLayer.eachLayer(function (l) { var o = l.options || {}; if (o._raw) shaftPts.push({ lat: o._raw[0], lon: o._raw[1], label: o._label || "Entry" }); });
+    var sum = mineSummary(raw, seamFeats, shaftPts, mineState);
+    var ac = polysAcres(P), pid = pr.PIN != null ? String(pr.PIN) : "", mun = pr.MUNICIPA_1 != null ? String(pr.MUNICIPA_1) : "";
+    var div = document.createElement("div");
+    div.innerHTML = "<b>Property (county tax parcel)</b>" + (pid ? "<br>Parcel ID: " + esc(pid) : "") + (mun ? "<br>Municipality: " + esc(mun) : "") +
+      "<br>About " + (ac < 10 ? ac.toFixed(2) : ac.toFixed(1)) + " acres (estimated from the outline)<br><br>" + summaryHtml(sum) +
+      "<br><i>Mine outlines are approximate and no outline does not make a spot safe. The property line is a tax map outline, not a survey.</i><br>";
+    var btn = document.createElement("button"); btn.className = "btn"; btn.style.cssText = "margin-top:8px;width:100%"; btn.textContent = "Full underground report at the spot you tapped";
+    btn.onclick = function () { map.closePopup(); probeAt(ll); };
+    div.appendChild(btn);
+    L.popup({ maxWidth: 300 }).setLatLng(ll).setContent(div).openOn(map);
+    return true;
   }
   function addSprings(g) {
     tooMany(g, "Springs");
@@ -2700,7 +2787,7 @@
       pickingOnMap = false; form.lat = e.latlng.lat; form.lon = e.latlng.lng; form.acc = null; form.refNote = ""; syncFormLoc();
       setStatus(myPos ? "GPS +/- " + Math.round(myPos.acc * 3.28) + " ft" : "Ready"); show("pForm", true); return;
     }
-    if (!inspectMode) return;
+    if (!inspectMode) { showParcelAt(e.latlng); return; }
     probeAt(e.latlng);
   });
   map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) openForm(null, e.latlng.lat, e.latlng.lng, null); });
