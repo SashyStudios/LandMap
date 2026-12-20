@@ -174,6 +174,7 @@
   <button class="chip" id="btnAdd">+ Pin</button>
   <button class="chip" id="btnDraw">Draw</button>
   <button class="chip" id="btnList">Pins</button>
+  <button class="chip" id="btnSearch">Search</button>
   <button class="chip" id="btnTrails">Trails</button>
   <button class="chip" id="btnAlign">Align</button>
   <button class="chip" id="btnLayers">Layers</button>
@@ -234,6 +235,20 @@
       <button class="btn" id="trClose">Close</button>
     </div>
     <input id="trFile" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml,application/xml" style="display:none">
+  </div>
+</div>
+
+<!-- Search -->
+<div class="overlay top" id="pSearch" style="display:none;align-items:flex-start">
+  <div class="card" style="max-height:80vh">
+    <h2>Search</h2>
+    <input id="seInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Address, place, coordinates, or one of your pins">
+    <div class="btns"><button class="btn" id="seGo">Search</button></div>
+    <p id="seMsg" style="font-size:13px;color:var(--mute)">Try a street address, a place like a golf course or a park, coordinates like 41.25, -75.88, or the name of one of your pins.</p>
+    <div id="seRows"></div>
+    <div class="btns"><button class="btn alt" id="seWide" style="display:none">Search everywhere instead</button></div>
+    <p style="font-size:11px;color:var(--mute)">Address and place searches are sent to the free OpenStreetMap lookup service. Place data from OpenStreetMap contributors. Coordinates and your own pins are searched on this phone only.</p>
+    <div class="btns"><button class="btn alt" id="seClose">Close</button></div>
   </div>
 </div>
 
@@ -382,6 +397,9 @@
 
     <h4>Rock key and the center label</h4>
     <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from the Key button on the map, where a Rock color key or Soil color key button appears at the top whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
+
+    <h4>Search</h4>
+    <p>Tap Search at the top to find a street address, a named place such as a golf course, park or business, a pair of coordinates like 41.25, -75.88, or one of your own pins by name. Address and place searches look in Pennsylvania first, and a button lets you search everywhere. The free OpenStreetMap lookup behind it is made by volunteers, so a small business or a country house number can be missing or a little off. Tapping a result moves the map there and opens the same card as pressing and holding the map. Your own pins open their own details. What you type for an address or place is sent to the lookup service, along with your phone's internet address, and nothing else from the app goes with it. Coordinates and pin names never leave your phone.</p>
 
     <h4>Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
@@ -593,7 +611,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.14.4 (photos reach pins already received)";
+  var BUILD = "build 5.15 (search)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3034,6 +3052,140 @@
       btn.disabled = false;   // keep the popup open so they can try again
       toast("Could not save the received pins (" + errName(e) + "). Tap Add to my map to try again.");
     });
+  };
+
+  // ---------- Search (address, place, coordinates, own pins) ----------
+  var SEARCH_URL = "https://nominatim.openstreetmap.org/search";
+  var PA_BOX = "-80.53,42.28,-74.68,39.70";   // west, north, east, south
+  var searchRes = [], searchBusy = false, searchLast = 0, searchWide = false;
+  // Two numbers that look like a latitude and longitude. A longitude typed without a minus sign gets both readings.
+  function parseCoords(q) {
+    var s = String(q || "").trim().replace(/[\u00b0,;]/g, " ").replace(/\s+/g, " ");
+    var m = /^([NSns])?\s*(-?\d{1,3}(?:\.\d+)?)\s*([NSns])?\s+([EWew])?\s*(-?\d{1,3}(?:\.\d+)?)\s*([EWew])?$/.exec(s);
+    if (!m) return null;
+    if (s.indexOf(".") < 0 && s.indexOf("-") < 0 && !/[NSEWnsew]/.test(s)) return null;   // plain whole numbers are not treated as coordinates
+    var la = parseFloat(m[2]), lo = parseFloat(m[5]);
+    var nsl = (m[1] || m[3] || "").toLowerCase(), ewl = (m[4] || m[6] || "").toLowerCase();
+    if (nsl === "s") la = -Math.abs(la);
+    if (ewl === "w") lo = -Math.abs(lo);
+    if (!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180)) return null;
+    if (lo > 0 && !ewl && la >= 24 && la <= 50 && lo >= 66 && lo <= 125) {
+      return [{ lat: la, lon: -lo, note: "Longitude read as west (most likely)" }, { lat: la, lon: lo, note: "Longitude read as east, as typed" }];
+    }
+    return [{ lat: la, lon: lo, note: "" }];
+  }
+  function searchPins(q) {
+    var words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return pins.filter(function (p) {
+      var hay = [p.title, p.note, p.species, (CATS[p.cat] || CATS.other).label].join(" ").toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).slice(0, 6);
+  }
+  function placeRow(r) {
+    var la = parseFloat(r.lat), lo = parseFloat(r.lon);
+    if (!isFinite(la) || !isFinite(lo)) return null;
+    var parts = String(r.display_name || "").split(", ");
+    if (parts[parts.length - 1] === "United States") parts.pop();
+    var title, rest;
+    if (r.name) { title = r.name; rest = parts.slice(1); }
+    else if (/^\d/.test(parts[0] || "") && parts[1]) { title = parts[0] + " " + parts[1]; rest = parts.slice(2); }
+    else { title = parts[0] || "Place"; rest = parts.slice(1); }
+    rest = rest.filter(function (x) { return !/^\d{5}(-\d{4})?$/.test(x); });
+    var sub = rest.length > 3 ? rest.slice(0, 2).concat(rest[rest.length - 1]).join(", ") : rest.join(", ");
+    var ty = String(r.type || "").replace(/_/g, " "); if (ty === "yes") ty = "";
+    var bb = null;
+    if (Array.isArray(r.boundingbox) && r.boundingbox.length === 4) {
+      var b = r.boundingbox.map(parseFloat);
+      if (b.every(isFinite) && b[1] > b[0] && b[3] > b[2]) bb = [[b[0], b[2]], [b[1], b[3]]];
+    }
+    return { kind: "place", lat: la, lon: lo, title: title, sub: (ty ? ty + (sub ? ", " : "") : "") + sub, bb: bb };
+  }
+  function searchRender(msg) {
+    var h = "", groups = [["pin", "Your pins"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
+    groups.forEach(function (g) {
+      var any = false;
+      searchRes.forEach(function (r, i) {
+        if (r.kind !== g[0]) return;
+        if (!any) { h += "<h4>" + g[1] + "</h4>"; any = true; }
+        var ic = r.kind === "pin" ? (r.icon || "\ud83d\udccd") : (r.kind === "coord" ? "\ud83c\udfaf" : "\ud83d\udd0e");
+        h += '<div class="prow" data-i="' + i + '"><div class="ic">' + ic + '</div><div class="mid"><b>' + esc(r.title) + '</b><small style="color:var(--mute)">' + esc(r.sub) + "</small></div></div>";
+      });
+    });
+    $("seRows").innerHTML = h;
+    if (msg != null) $("seMsg").textContent = msg;
+  }
+  function reselectLater(ll, tok, n) {
+    setTimeout(function () {
+      if (!sel || sel.tok !== tok || sel.hit || !parcelsOn) return;
+      if ($("pRep").style.display && $("pRep").style.display !== "none") return;
+      if (findParcelAt(ll)) { selectAt(ll); return; }
+      if (n < 3) reselectLater(ll, tok, n + 1);
+    }, 2500);
+  }
+  function searchGo(r) {
+    show("pSearch", false);
+    follow = false; $("btnFollow").classList.remove("on");
+    inspectMode = true; $("btnPin").classList.add("on"); goHold = true;
+    setStatus("Tap anywhere to check what is under that spot");
+    var ll = L.latLng(r.lat, r.lon);
+    if (r.kind === "pin") { map.setView(ll, 18); openDetail(r.id); return; }
+    if (r.bb) map.fitBounds(r.bb, { maxZoom: 17, padding: [30, 30], animate: false }); else map.setView(ll, 17, { animate: false });
+    selectAt(ll);
+    reselectLater(ll, sel ? sel.tok : 0, 0);
+  }
+  function runSearch(wide) {
+    var q = $("seInput").value.trim();
+    $("seWide").style.display = "none";
+    if (q.length < 2) { searchRes = []; searchRender("Type at least 2 characters."); return; }
+    searchRes = [];
+    var co = parseCoords(q);
+    if (co) {
+      co.forEach(function (c) { searchRes.push({ kind: "coord", lat: c.lat, lon: c.lon, title: c.lat.toFixed(5) + ", " + c.lon.toFixed(5), sub: c.note || "Coordinates" }); });
+      searchRender("Tap a result to go there.");
+      return;
+    }
+    searchPins(q).forEach(function (p) {
+      var c = CATS[p.cat] || CATS.other;
+      searchRes.push({ kind: "pin", id: p.id, lat: p.lat, lon: p.lon, title: p.title || c.label, sub: c.label, icon: c.icon });
+    });
+    if (q.length < 3) { searchRender(searchRes.length ? "Tap a result to go there. Type at least 3 characters to search addresses and places." : "Type at least 3 characters to search addresses and places."); return; }
+    if (searchBusy) return;
+    searchBusy = true; searchWide = !!wide;
+    searchRender("Searching...");
+    var wait = Math.max(0, 1100 - (Date.now() - searchLast));   // the free service allows about one search a second
+    setTimeout(function () {
+      searchLast = Date.now();
+      var url = SEARCH_URL + "?format=jsonv2&limit=8&countrycodes=us&accept-language=en&q=" + encodeURIComponent(q) + (wide ? "" : "&viewbox=" + PA_BOX + "&bounded=1");
+      var ctl = window.AbortController ? new AbortController() : null, to = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
+      fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+        clearTimeout(to);
+        if (r.status === 429) throw new Error("busy");
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      }).then(function (arr) {
+        searchBusy = false;
+        if ($("pSearch").style.display === "none") return;
+        var n = 0;
+        (Array.isArray(arr) ? arr : []).forEach(function (x) { var row = placeRow(x); if (row) { searchRes.push(row); n++; } });
+        var have = searchRes.length;
+        $("seWide").style.display = wide ? "none" : "";
+        searchRender(have ? "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name."));
+      }).catch(function (e) {
+        clearTimeout(to); searchBusy = false;
+        $("seWide").style.display = "none";
+        searchRender(e && e.message === "busy" ? "The lookup service asked for a pause. Try again in a minute." : "The search could not reach the lookup service. Check your signal and try again.");
+      });
+    }, wait);
+  }
+  $("btnSearch").onclick = function () { show("pSearch", true); setTimeout(function () { try { $("seInput").focus(); } catch (e) {} }, 50); };
+  $("seClose").onclick = function () { show("pSearch", false); };
+  $("seGo").onclick = function () { runSearch(false); };
+  $("seWide").onclick = function () { runSearch(true); };
+  $("seInput").onkeydown = function (e) { if (e && e.key === "Enter") { try { this.blur(); } catch (x) {} runSearch(false); } };
+  $("seRows").onclick = function (e) {
+    var el = e.target && e.target.closest ? e.target.closest(".prow") : null; if (!el) return;
+    var r = searchRes[parseInt(el.getAttribute("data-i"), 10)]; if (r) searchGo(r);
   };
 
   // ---------- Loading indicator ----------

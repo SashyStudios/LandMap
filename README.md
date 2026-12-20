@@ -28,6 +28,7 @@ This map is only as accurate as the data behind it. Old mine maps are often miss
 - USGS National Map (springs, topographic base map) and USGS elevation service
 - U.S. DOT and EIA (natural gas pipelines)
 - Esri World Imagery (satellite base map)
+- OpenStreetMap Nominatim (address and place search; data from OpenStreetMap contributors)
 
 Each source has its own terms. Check them before any commercial use.
 

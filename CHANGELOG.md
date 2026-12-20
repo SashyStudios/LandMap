@@ -2,6 +2,14 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.15 (2026-12-20)
+- New Search button in the top bar. One box finds a street address or a named place (golf course, park, business, town) through the free OpenStreetMap lookup, a pair of coordinates such as 41.25, -75.88, or one of your own pins by name.
+- Address and place searches look inside Pennsylvania first. A Search everywhere instead button retries without that limit. Searches run when you tap Search or press Enter, at most about one a second, as the free service requires.
+- Tapping a place or coordinate result moves the map there, marks the spot and opens the same card as pressing and holding the map. Tapping one of your pins opens that pin's own details. The map stays on the result instead of jumping back to GPS.
+- A longitude typed without a minus sign shows both readings, with the western one first.
+- Privacy: only address and place searches leave the phone. Coordinates and pin names are searched on the phone. About explains this.
+- Not confirmed on a phone yet: live address and place results, how well it finds rural addresses and small businesses, and how the keyboard and the results list fit on a small screen.
+
 ## Build 5.14.4 (2026-12-20)
 - Fix: sending pins with photos to a phone that already had those same pins (for example, sent earlier without photos) added no photos. The receiving phone saw the pins as already up to date and dropped the photos it had just downloaded. Now a pin that has no photo picks up the photo from a later send, and the pin itself is left as it was. A pin that already has a photo keeps its own.
 - The phone that receives needs this build to benefit, so reload the page on both phones.
