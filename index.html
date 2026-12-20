@@ -259,7 +259,7 @@
 <div id="pRep">
   <div id="repHead"><h2 id="repTitle">Parcel report</h2><p id="repSub"></p><button class="bigx" id="repX" aria-label="Close report">&times;</button></div>
   <div id="repBody"></div>
-  <div id="repFoot"><div class="btns"><button class="btn alt" id="repCopy">Copy report</button><button class="btn" id="repShare">Share</button></div></div>
+  <div id="repFoot"><div class="btns"><button class="btn alt" id="prCopy">Copy report</button><button class="btn" id="repShare">Share</button></div></div>
 </div>
 
 <div id="sheet" class="min">
@@ -593,7 +593,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.14.2 (photos in Share several)";
+  var BUILD = "build 5.14.3 (audit fixes)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1912,7 +1912,7 @@
   $("cardUg").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); probeAt(ll); };
   $("cardPin").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); openForm(null, ll.lat, ll.lng, null); };
   $("repX").onclick = function () { $("pRep").style.display = "none"; if (sel) { $("pCard").style.display = "block"; } };
-  $("repCopy").onclick = function () { if (rep) copyText(repText(), "Report copied. Paste it into a message."); };
+  $("prCopy").onclick = function () { if (rep) copyText(repText(), "Report copied. Paste it into a message."); };
   $("repShare").onclick = function () {
     if (!rep) return;
     var tx = repText();

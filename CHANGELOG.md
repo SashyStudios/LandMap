@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.14.3 (2026-12-20)
+- Audit fix: the Copy report button on the parcel report (opened by pressing and holding the map) was sharing an internal name with the old Copy this report button in the Underground sheet. Pressing it copied the underground report instead of the parcel report, or said the report was not ready, and the Underground sheet's own copy button did nothing. Each button now has its own name and does its own job.
+- Audit result otherwise: no undefined names, no startup errors in a full script run, no duplicate names left, all 16 test suites pass, no private names or coordinates in the public files.
+- Not confirmed on a phone yet: Copy report on a parcel report, and Copy this report in the Underground sheet.
+
 ## Build 5.14.2 (2026-12-20)
 - Share several now sends photos. A new Include photos checkbox (on by default) shows how many photos are going. Tapping Share link or Copy link uploads each selected pin's photo to the photo drop first, with progress like "Uploading photos: 3 of 8", then asks for one more tap on a "Ready. Tap to share" button, because the phone only opens its share sheet right after a tap. The other phone downloads all the photos when they tap Add to my map. Unchecking the box sends locations only.
 - If some uploads fail (weak signal, or the photo drop's limit of 60 photos per address per day), the rest are still sent and the app says how many photos did not go. A photo already uploaded this session is not uploaded again, unless it is more than 6 days old.
@@ -25,7 +30,7 @@ Newest first. Builds before 5.2 are not itemized here (the first mine overlay, G
 - Press and hold inside a quarry outline (or on a parcel it touches) adds a quarry chip to the card, and the report has a new Quarries section with the details.
 - The rock color key now lists only the rock ages on your screen, most common first, with the rock units found for each. A button switches to every color. Zoomed far out, or if the lookup fails, it shows every color with a note.
 - New optional switch in Layers: show the rock name under the center of the screen, with a crosshair. It checks the state map about half a second after you stop moving, and is off by default.
-- Not confirmed on a phone yet: whether the Mineral field is filled in for the quarry near Bunker Hill, and how the on-screen key lookup performs. Tested with stand-in answers only. Quarry permit data has no listed license, so it joins the data-terms list.
+- Not confirmed on a phone yet: whether the Mineral field is filled in for the quarry in the test area, and how the on-screen key lookup performs. Tested with stand-in answers only. Quarry permit data has no listed license, so it joins the data-terms list.
 
 ## Build 5.12 (2026-12-20)
 - Press and hold now selects. A plain tap on bare map does nothing, so scrolling no longer opens popups. Press and hold a spot, or inside a pink property outline, and the property is highlighted with a ring at your finger and a card slides up from the bottom.
