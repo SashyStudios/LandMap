@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16.2 (2026-12-20)
+- While the Read this first card is open, floating messages such as Zoom in closer to see the soil colors no longer show on top of it. Busy messages are dropped, and the last real message is shown once you tap I understand.
+- Not confirmed on a phone yet: a startup message appearing right after I understand.
+
 ## Build 5.16.1 (2026-12-20)
 - The build line on the Read this first card moved from the bottom of the card to just under the heading. At startup, messages such as Loading soil colors floated over the bottom of the card and hid it.
 - Those floating messages no longer catch taps, so they cannot block the I understand button or anything else under them.

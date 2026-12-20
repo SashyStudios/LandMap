@@ -638,7 +638,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.16.1 (build line moved up)";
+  var BUILD = "build 5.16.2 (startup messages wait)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -797,7 +797,11 @@
   }, true);
   // Small hourglass that flips over while something is loading
   var HG = '<svg class="hg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 3 6.5 5 9-2 2.5-5 4-5 9M17 3c0 5-3 6.5-5 9 2 2.5 5 4 5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 6.5h5.6C14 8.5 13 9.500 12 10.500 11 9.500 10 8.500 9.200 6.500z" fill="currentColor"/><path d="M9.200 19.500c.8-2 1.800-3 2.800-4 1 1 2 2 2.800 4z" fill="currentColor"/></svg>';
+  // While the Read this first card is open, messages wait. The last real one shows when the card closes.
+  var pendingToast = null;
+  function modalOpen() { var m = $("modal"); return !!m && m.style.display !== "none"; }
   function toast(t, busy) {
+    if (modalOpen()) { if (!busy) pendingToast = t; return; }
     var e = $("toast");
     if (busy) e.innerHTML = HG + esc(t); else e.textContent = t;
     e.style.display = "block"; clearTimeout(toastT);
@@ -4558,7 +4562,11 @@
   if (window.ResizeObserver) new ResizeObserver(function () { syncSheet(); }).observe($("sheet"));
   window.addEventListener("resize", syncSheet);
   $("buildTag").textContent = BUILD;
-  $("ok").onclick = function () { show("modal", false); if (pendingShare) showShareIn(); };
+  $("ok").onclick = function () {
+    show("modal", false);
+    if (pendingToast) { var pt = pendingToast; pendingToast = null; toast(pt); }
+    if (pendingShare) showShareIn();
+  };
   function recenter() {
     if (!myPos) { if (retryGpsNow()) toast("No GPS fix yet. Looking again..."); else toast("No GPS fix. Location is blocked for this site."); return; }
     map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 16));
