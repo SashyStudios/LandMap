@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.2 (2026-12-21)
+- Fix: the property report said "Recorded spots have not loaded yet" for garnet, quartz and pyrite while the map said everything had loaded. The USGS mineral record layer carries two very large text fields (a full record and a JSON copy) on every spot, and the app was asking for all fields, so the request could be very slow or fail. It now asks only for the small fields it needs (id, name, status, commodity codes, link), and no longer searches the quality grade letter field, which never holds a mineral name.
+- The report now says whether the spots are still loading or the USGS service did not answer, and the section redoes itself when the spots arrive or fail, instead of staying on its first answer.
+- Not confirmed on a phone yet: that the spots now load. I could not reach the USGS service from the build environment to test it, so if the Rocks window still says it did not answer, the exact wording will tell me what to try next.
+- Quartz and pyrite are found by name and commodity codes only, so they will show few spots. I have not been able to confirm the commodity codes the database uses for garnet, quartz or pyrite.
+
 ## Build 5.17.1 (2026-12-21)
 - The depth to rock line said "Could not estimate the depth right now" on every report. The cause is that the state's depth model no longer answers at the address the app uses. It now says that plainly and points to the soil survey rock depth. The model exists at a new PASDA address, but it returns three unlabeled numbers per spot and the state's notes do not say which one is the bedrock elevation, so it is not switched on until that is known.
 

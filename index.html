@@ -637,7 +637,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.1 (depth model message)";
+  var BUILD = "build 5.17.2 (recorded spots fix)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3300,7 +3300,7 @@
     return out.join(" | ");
   }
   function findWhere(F) {
-    return F.terms.map(function (t) { return "UPPER(site_name) LIKE '%" + t + "%' OR UPPER(code_list) LIKE '%" + t + "%' OR UPPER(grade) LIKE '%" + t + "%'"; }).join(" OR ");
+    return F.terms.map(function (t) { return "UPPER(site_name) LIKE '%" + t + "%' OR UPPER(code_list) LIKE '%" + t + "%'"; }).join(" OR ");
   }
   // Every age layer holds all the units, so one is enough; the others are only fallbacks if it does not answer
   var ROCK_LAYERS = [9, 2, 19];
@@ -3386,13 +3386,13 @@
       if (spotCache[k]) { spotSt[k] = { s: "ok", n: spotCache[k].length }; return; }
       if (spotSt[k] && spotSt[k].s === "loading") return;
       spotSt[k] = { s: "loading", n: 0 };
-      track("USGS mineral records", getJSON(URL_MRDS, { f: "geojson", where: findWhere(F), geometry: PA_ENV, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "*", returnGeometry: "true", resultRecordCount: 2000 }))
+      track("USGS mineral records", getJSON(URL_MRDS, { f: "geojson", where: findWhere(F), geometry: PA_ENV, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "dep_id,site_name,dev_stat,code_list,url", returnGeometry: "true", resultRecordCount: 2000 }))
         .then(function (g) {
           var feats = ((g && g.features) || []).filter(function (f) { return f && f.geometry && f.geometry.type === "Point" && F.spotRe.test(findText(f.properties)); });
           spotCache[k] = feats; spotSt[k] = { s: "ok", n: feats.length };
-          redrawSpots(); setFindStatus();
+          redrawSpots(); setFindStatus(); refreshFindReport();
         }).catch(function (e) {
-          spotSt[k] = { s: "err", n: 0 }; setFindStatus(); layerFail("USGS mineral records", e);
+          spotSt[k] = { s: "err", n: 0 }; setFindStatus(); refreshFindReport(); layerFail("USGS mineral records", e);
         });
     });
     setFindStatus();
@@ -3510,7 +3510,9 @@
   }
   function nearestSpotText(F, k, ll) {
     if (!F.terms) return "";
-    var list = spotCache[k];
+    var list = spotCache[k], st = spotSt[k];
+    if (!list && st && st.s === "loading") return "Recorded spots are still loading. This section updates by itself when they arrive.";
+    if (!list && st && st.s === "err") return "The USGS record service did not answer, so there is nothing to compare with. Close Rocks and open it again to retry.";
     if (!list) return "Recorded spots have not loaded yet.";
     if (!list.length) return "No recorded " + F.label.toLowerCase() + " spots to compare with.";
     var best = null, bd = 1e15;
@@ -3535,6 +3537,12 @@
     out.push(shallowText(soilRowsIn));
     out.push('<span class="mute">' + esc(FIND_RULES) + "</span>");
     return out.join("<br><br>");
+  }
+  // When recorded spots finish loading (or fail) while a report is open, redo its Rocks and gems section
+  function refreshFindReport() {
+    if (!rep || !sel || !rep.secs.some(function (x) { return x.id === "find"; })) return;
+    var tok = rep.tok;
+    findReport(sel.ll).then(function (h) { if (rep && rep.tok === tok) setSec("find", h); }, function () {});
   }
   function findReport(ll) {
     var keys = FIND_ORDER.filter(findShown);
