@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.8 (2026-12-21)
+- Fix: pressing and holding a spot in Luzerne County while zoomed far out said "No property outline here (Luzerne County only)". The outlines simply are not loaded that far out. It now says to zoom in closer to select a whole parcel.
+- Fix: the orange "Still loading" and "Zoom in closer" notices could stretch under the Key and Rock color key buttons on the right and cover them. The notices now stop short of those buttons and wrap onto more lines.
+
 ## Build 5.17.7 (2026-12-21)
 - Fix: after picking a spot (press and hold a parcel, then "Underground report here", or the full underground report button in a popup), the Under your feet check jumped back to wherever you were standing on the next GPS update. A picked spot now stays checked and Follow is switched off so the map does not pan back to you.
 - To go back to your own location, tap Follow, or switch Inspect off.

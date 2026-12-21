@@ -110,6 +110,8 @@
   #loadBar i { position:absolute; top:0; bottom:0; width:35%; background:var(--accent); animation: lb 1.1s ease-in-out infinite; }
   @keyframes lb { 0% { left:-35%; } 100% { left:100%; } }
   #loadChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); }
+  /* keep the notices clear of the Key and Rock color key buttons on the right */
+  #loadChip, #zoomChip { max-width:calc(100% - 140px); }
   .plink { color:#0d47a1; font-weight:600; font-size:13px; }
   #zoomChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); cursor:pointer; }
   .abt h4 { margin:14px 0 4px; color:var(--accent); font-size:14px; }
@@ -637,7 +639,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.7 (picked spot stays)";
+  var BUILD = "build 5.17.8 (notice and card wording)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1780,7 +1782,7 @@
     } else {
       $("cardTitle").textContent = "Selected spot";
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
-      $("cardChips").innerHTML = '<span class="cchip wait">' + (parcelsOn ? "No property outline here (Luzerne County only)" : "Property lines are off. Turn them on in Layers to select a whole parcel.") + "</span>" + quarryChips(t);
+      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t);
     }
     $("cardMore").textContent = t.hit ? "Learn everything about this parcel" : "Learn about this spot";
   }
@@ -1788,6 +1790,14 @@
     if (!sel) return;
     var h = $("pCard").offsetHeight, H = map.getSize().y, y = map.latLngToContainerPoint(sel.ll).y;
     if (y > H - h - 30) map.panBy([0, Math.round(y - (H - h) / 2)]);
+  }
+  // Why there is no parcel card for a pressed spot. Zoomed far out the property lines are simply not loaded yet.
+  function noOutlineText(ll) {
+    if (!parcelsOn) return "Property lines are off. Turn them on in Layers to select a whole parcel.";
+    var inLuz = ll.lng > LUZ_BOX[0] && ll.lng < LUZ_BOX[2] && ll.lat > LUZ_BOX[1] && ll.lat < LUZ_BOX[3];
+    if (!inLuz) return "No property outline here (Luzerne County only)";
+    if (map.getZoom() < ZOOM_PARCELS) return "Zoom in closer to select a whole parcel here. Property lines load only when you are zoomed in close.";
+    return "No property outline here.";
   }
   function selectAt(ll) {
     clearSel();
