@@ -637,7 +637,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.2 (recorded spots fix)";
+  var BUILD = "build 5.17.3 (spot records backup)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3262,7 +3262,12 @@
   };
 
   // ---------- Rocks and gems (garnet, quartz, pyrite, plant fossils) ----------
-  var URL_MRDS = "https://energy.usgs.gov/arcgis/rest/services/Hosted/Mineral_Resource_Data_System/FeatureServer/0/query";
+  // Same USGS mineral records, two copies: the public ArcGIS Online copy first, the USGS server copy as backup
+  var URL_MRDS_LIST = [
+    "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Mineral_Resources_Data_System_MRDS_Compact_Version/FeatureServer/0/query",
+    "https://energy.usgs.gov/arcgis/rest/services/Hosted/Mineral_Resource_Data_System/FeatureServer/0/query"
+  ];
+  var URL_MRDS = URL_MRDS_LIST[0];
   var PA_ENV = "-80.53,39.70,-74.68,42.28";   // west, south, east, north
   var FIND_SPOT_NOTE = "From a USGS database compiled from old reports. The site may be closed, built over or on private land. Get permission, and stay out of open pits, highwalls and shafts.";
   var FIND_RULES = "Rules differ by land. Private land needs the owner's permission. State parks and other public lands often limit or ban collecting, and state game lands have their own rules, so ask the land manager first or contact the DCNR Bureau of Geological Survey. Old mine ground can be unstable, so stay out of open pits, highwalls and shafts.";
@@ -3386,13 +3391,16 @@
       if (spotCache[k]) { spotSt[k] = { s: "ok", n: spotCache[k].length }; return; }
       if (spotSt[k] && spotSt[k].s === "loading") return;
       spotSt[k] = { s: "loading", n: 0 };
-      track("USGS mineral records", getJSON(URL_MRDS, { f: "geojson", where: findWhere(F), geometry: PA_ENV, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "dep_id,site_name,dev_stat,code_list,url", returnGeometry: "true", resultRecordCount: 2000 }))
+      var qp = { f: "geojson", where: findWhere(F), geometry: PA_ENV, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "dep_id,site_name,dev_stat,code_list,url", returnGeometry: "true", resultRecordCount: 2000 };
+      track("USGS mineral records", getJSON(URL_MRDS_LIST[0], qp).catch(function (e1) {
+        return getJSON(URL_MRDS_LIST[1], qp).catch(function (e2) { e2.first = e1; throw e2; });
+      }))
         .then(function (g) {
           var feats = ((g && g.features) || []).filter(function (f) { return f && f.geometry && f.geometry.type === "Point" && F.spotRe.test(findText(f.properties)); });
           spotCache[k] = feats; spotSt[k] = { s: "ok", n: feats.length };
           redrawSpots(); setFindStatus(); refreshFindReport();
         }).catch(function (e) {
-          spotSt[k] = { s: "err", n: 0 }; setFindStatus(); refreshFindReport(); layerFail("USGS mineral records", e);
+          spotSt[k] = { s: "err", n: 0, why: reasonOf(e) + (e && e.first ? " (first copy: " + reasonOf(e.first) + ")" : "") }; setFindStatus(); refreshFindReport(); layerFail("USGS mineral records", e);
         });
     });
     setFindStatus();
@@ -3512,7 +3520,7 @@
     if (!F.terms) return "";
     var list = spotCache[k], st = spotSt[k];
     if (!list && st && st.s === "loading") return "Recorded spots are still loading. This section updates by itself when they arrive.";
-    if (!list && st && st.s === "err") return "The USGS record service did not answer, so there is nothing to compare with. Close Rocks and open it again to retry.";
+    if (!list && st && st.s === "err") return "The USGS record service did not answer (" + (st.why || "no reason given") + "), so there is nothing to compare with. Close Rocks and open it again to retry.";
     if (!list) return "Recorded spots have not loaded yet.";
     if (!list.length) return "No recorded " + F.label.toLowerCase() + " spots to compare with.";
     var best = null, bd = 1e15;

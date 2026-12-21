@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.3 (2026-12-21)
+- The USGS mineral records request still failed on a phone in 5.17.2. The app now asks the public ArcGIS Online copy of the same USGS records first (same fields, 2,000 per request) and falls back to the USGS server copy if that one does not answer.
+- When both fail, the Rocks and gems report now prints the actual reason, such as a timeout or an HTTP error, so the cause is visible instead of guessed.
+- Not confirmed on a phone yet.
+
 ## Build 5.17.2 (2026-12-21)
 - Fix: the property report said "Recorded spots have not loaded yet" for garnet, quartz and pyrite while the map said everything had loaded. The USGS mineral record layer carries two very large text fields (a full record and a JSON copy) on every spot, and the app was asking for all fields, so the request could be very slow or fail. It now asks only for the small fields it needs (id, name, status, commodity codes, link), and no longer searches the quality grade letter field, which never holds a mineral name.
 - The report now says whether the spots are still loading or the USGS service did not answer, and the section redoes itself when the spots arrive or fail, instead of staying on its first answer.
