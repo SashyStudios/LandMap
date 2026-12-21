@@ -637,7 +637,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.6 (water wells backup copy)";
+  var BUILD = "build 5.17.7 (picked spot stays)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1983,6 +1983,9 @@
 
   // ---------- State ----------
   var follow = true, inspectMode = false;
+  // A spot you picked (parcel card, long press, shared link) stays checked until you tap Follow or switch Inspect off.
+  // Without this, every GPS update re-checked where you are standing and replaced the spot you picked.
+  var probeHold = false;
   var myPos = null;                // {lat, lon, acc}
   var lastQ = null;
   var busy = false, queued = null;
@@ -4152,6 +4155,7 @@
 
   // ---------- Inspection (what is under this spot) ----------
   function probeAt(ll) {
+    probeHold = true; follow = false; $("btnFollow").classList.remove("on");
     if (probeMarker) probeMarker.setLatLng(ll);
     else probeMarker = L.marker(ll, { interactive: false, opacity: 0.8 }).addTo(map);
     var s = $("sheet");
@@ -4503,7 +4507,7 @@
     if (guideId) drawGuide();
     updateWalk();
     if ($("pList").style.display !== "none") renderPinList();
-    if (inspectMode) return;
+    if (inspectMode || probeHold) return;
     if (!lastQ || dist(lastQ.lat, lastQ.lon, lat, lon) >= MIN_MOVE_M) inspect(lat, lon, "gps");
   }
   function onErr(e) {
@@ -4703,6 +4707,7 @@
   function recenter() {
     if (!myPos) { if (retryGpsNow()) toast("No GPS fix yet. Looking again..."); else toast("No GPS fix. Location is blocked for this site."); return; }
     map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 16));
+    if (probeHold && !inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); releaseProbe(); return; }
     if (!inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); }
   }
   $("grab").onclick = function () {
@@ -4710,13 +4715,22 @@
     $("grabHint").textContent = s.classList.contains("min") ? "tap to expand" : "tap to collapse";
     syncSheet();
   };
+  // Back to your own location: drop the picked spot and check where you are
+  function releaseProbe() {
+    probeHold = false;
+    if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
+    if (inspectMode) { inspectMode = false; $("btnPin").classList.remove("on"); }
+    if (myPos) inspect(myPos.lat, myPos.lon, "gps");
+  }
   $("btnFollow").onclick = function () {
     follow = !follow; this.classList.toggle("on", follow);
+    if (follow && probeHold) releaseProbe();
     if (follow && meMarker) map.panTo(meMarker.getLatLng());
   };
   $("btnPin").onclick = function () {
     inspectMode = !inspectMode; this.classList.toggle("on", inspectMode);
     if (!inspectMode) {
+      probeHold = false;
       if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
       if (myPos) inspect(myPos.lat, myPos.lon, "gps");
     } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap anywhere to check what is under that spot"); }

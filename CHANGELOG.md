@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.7 (2026-12-21)
+- Fix: after picking a spot (press and hold a parcel, then "Underground report here", or the full underground report button in a popup), the Under your feet check jumped back to wherever you were standing on the next GPS update. A picked spot now stays checked and Follow is switched off so the map does not pan back to you.
+- To go back to your own location, tap Follow, or switch Inspect off.
+
 ## Build 5.17.6 (2026-12-21)
 - Water wells: the state well list is very large and often slow to answer. If the main copy has not answered in 10 seconds, or fails sooner, the app now also asks a second copy of the same state records on the same server, and uses whichever answers first.
 - The loading notice now says "Taking a while, still loading" instead of "Slow connection", since the slowness is usually the state server and not your phone signal.
