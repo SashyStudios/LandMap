@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.5 (2026-12-21)
+- Fix: "Likely rock did not load: no connection or blocked". With garnet and fossil rock both on, the rock request's web address was over 3,000 characters, and the state server appears to cut off long addresses. A long request is now sent in the request body instead, with the short form as the backup, and then the next rock layer if both fail.
+- Not confirmed on a phone yet.
+
 ## Build 5.17.4 (2026-12-21)
 - The Rocks and gems section of a report now starts with a line saying it is based on the state rock map, not on collector records.
 - Recorded USGS mineral spot lines appear only when a spot is within about 25 miles. Before, a report could say "no recorded spots" or name a quarry 77 miles away, which read as broken.
