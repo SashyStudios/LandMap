@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.9 (2026-12-21)
+- New: the Mines section of the property card and report, and the Under your feet list, now end with a plain note. The outlines are the state's summary of the mine maps it has traced, the original scanned mine maps can show more tunnels, shafts and workings, and ground with no outline may still have been mined. No scanned map data is shown or copied.
+
 ## Build 5.17.8 (2026-12-21)
 - Fix: pressing and holding a spot in Luzerne County while zoomed far out said "No property outline here (Luzerne County only)". The outlines simply are not loaded that far out. It now says to zoom in closer to select a whole parcel.
 - Fix: the orange "Still loading" and "Zoom in closer" notices could stretch under the Key and Rock color key buttons on the right and cover them. The notices now stop short of those buttons and wrap onto more lines.

@@ -639,7 +639,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.8 (notice and card wording)";
+  var BUILD = "build 5.17.9 (outline summary note)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4055,6 +4055,7 @@
     });
     return out;
   }
+  var OUTLINE_NOTE = "These outlines are the state's summary of the mine maps it has traced. The original scanned mine maps can show more tunnels, shafts and workings than this, and ground with no outline may still have been mined.";
   function summaryHtml(m) {
     if (m.state === "fail") return "<b>Mines on this property</b><br>Mine records did not load for this view, so no summary could be made. Zoom out and back in to try again.";
     var h = "<b>Mines on this property</b><br>";
@@ -4062,7 +4063,7 @@
     h += m.seams.length ? "Mined seams touching it: " + esc(m.seams.slice(0, 8).join(", ")) + (m.seams.length > 8 ? " and more" : "") : (m.state === "loading" ? "No mined areas found yet." : "No recorded mined areas touch it.");
     h += "<br>Official shafts or portals inside it: " + m.inside.length + (m.inside.length ? " (" + esc(m.inside.slice(0, 3).join("; ")) + (m.inside.length > 3 ? "; more" : "") + ")" : "");
     h += "<br>Within 500 ft of its edge: " + m.near;
-    return h;
+    return h + '<br><span style="color:var(--mute);font-size:12px">' + OUTLINE_NOTE + "</span>";
   }
   var parcelPop = null;
   function showParcelAt(ll, tries) {
@@ -4375,6 +4376,7 @@
         '<br>Last mined: ' + esc(rec.LASTMINED || "not recorded") + ' &nbsp; Map: ' + esc(rec.MAP_SOURCE || "n/a") + '</small></div>';
     });
     if (!rows.length) html = '<div class="row"><small>No mined area recorded at this exact spot.</small></div>';
+    html += '<div class="row"><small style="color:var(--mute)">' + OUTLINE_NOTE + "</small></div>";
     $("list").innerHTML = html;
 
     var strip = $("strip");
