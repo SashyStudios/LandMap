@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.4 (2026-12-21)
+- The Rocks and gems section of a report now starts with a line saying it is based on the state rock map, not on collector records.
+- Recorded USGS mineral spot lines appear only when a spot is within about 25 miles. Before, a report could say "no recorded spots" or name a quarry 77 miles away, which read as broken.
+
 ## Build 5.17.3 (2026-12-21)
 - The USGS mineral records request still failed on a phone in 5.17.2. The app now asks the public ArcGIS Online copy of the same USGS records first (same fields, 2,000 per request) and falls back to the USGS server copy if that one does not answer.
 - When both fail, the Rocks and gems report now prints the actual reason, such as a timeout or an HTTP error, so the cause is visible instead of guessed.

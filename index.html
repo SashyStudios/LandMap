@@ -637,7 +637,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.3 (spot records backup)";
+  var BUILD = "build 5.17.4 (quieter rocks report)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3516,19 +3516,22 @@
     if (ft <= 3.5) return "Solid rock can be fairly shallow here, about " + cmFt(cm) + " ft down by the soil survey.";
     return "Solid rock is deeper here, about " + cmFt(cm) + " ft down by the soil survey, so little rock is likely at the surface.";
   }
+  var SPOT_NEAR_M = 40234;   // about 25 miles
   function nearestSpotText(F, k, ll) {
     if (!F.terms) return "";
     var list = spotCache[k], st = spotSt[k];
     if (!list && st && st.s === "loading") return "Recorded spots are still loading. This section updates by itself when they arrive.";
     if (!list && st && st.s === "err") return "The USGS record service did not answer (" + (st.why || "no reason given") + "), so there is nothing to compare with. Close Rocks and open it again to retry.";
     if (!list) return "Recorded spots have not loaded yet.";
-    if (!list.length) return "No recorded " + F.label.toLowerCase() + " spots to compare with.";
+    if (!list.length) return "";
     var best = null, bd = 1e15;
     list.forEach(function (f) { var c = f.geometry.coordinates, d = dist(ll.lat, ll.lng, c[1], c[0]); if (d < bd) { bd = d; best = f; } });
+    if (bd > SPOT_NEAR_M) return "";   // a record far away says nothing about this land, so the report stays quiet
     return "Nearest recorded spot: " + esc(pickCI(best.properties || {}, "site_name") || F.label + " record") + ", about " + fmtDist(bd) + " away.";
   }
   function findReportHtml(keys, rock, soilRowsIn, ll) {
     var out = [], rk = keys.filter(function (k) { return FINDS[k].rockRe; });
+    out.push('<span class="mute">' + esc("Based on the state rock map, not on collector records. Recorded USGS mineral spots are shown only when one is within about 25 miles.") + "</span>");
     if (rk.length) {
       if (rock && rock.err) out.push("Could not check the rock here right now.");
       else if (!rock || !rock.hit) out.push("No rock unit is recorded here on the state map.");
