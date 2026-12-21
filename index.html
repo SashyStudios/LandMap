@@ -637,7 +637,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17 (all rocks and gems at once)";
+  var BUILD = "build 5.17.1 (depth model message)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1130,6 +1130,7 @@
     var shown = t < 0 ? 0 : t, est = shown < 20 ? Math.round(shown) : Math.round(shown / 5) * 5;
     return "Soil and loose material above the rock: about " + est + " ft (a rough estimate)<br><span style=\"color:var(--mute);font-size:12px\">Ground here about " + gt + " ft above sea level. Modeled rock surface about " + rt + ". The model is built from drillers' well records on a 100 meter grid and its units are not stated, so compare it with a nearby green water well dot.</span>";
   }
+  var DEPTH_DOWN = "The state depth model is not answering (its web address has stopped working), so there is no estimate here. The soil survey rock depth below is the best clue for now.";
   function modelLookup(ll) {
     return Promise.all([getJSON(URL_BEDMODEL + "/identify", idParams(ll, 1)), fetchElev(ll.lat, ll.lng)]).then(function (a) {
       var r = (a[0].results || [])[0], raw = r ? numOrNull(r.value) : null;
@@ -1186,7 +1187,7 @@
     paint();
     pop = L.popup({ maxWidth: 290, maxHeight: Math.max(170, Math.round((window.innerHeight || 700) * 0.4)) }).setLatLng(ll).setContent(div).openOn(map);
     bedLookup(ll).then(function (h) { bedH = h; paint(); }, function () { bedH = "Could not look up the rock right now."; paint(); });
-    modelLookup(ll).then(function (h) { depH = h; paint(); }, function () { depH = "Could not estimate the depth right now."; paint(); });
+    modelLookup(ll).then(function (h) { depH = h; paint(); }, function () { depH = DEPTH_DOWN; paint(); });
     soilLookup(ll).then(function (h) { soilH = h; paint(); }, function () { soilH = "Could not look up the soil right now."; paint(); });
   }
   // Rock ages that are actually on screen, most common first, from one lookup over the whole view
@@ -1948,7 +1949,7 @@
       }
       var sp = function () { setSec("spot", spotBody(parts)); };
       bedLookup(t.ll).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
-      modelLookup(t.ll).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = "Could not estimate the depth right now."; sp(); } });
+      modelLookup(t.ll).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); } });
       soilLookup(t.ll).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
     }
     $("pCard").style.display = "none"; $("pRep").style.display = "flex";

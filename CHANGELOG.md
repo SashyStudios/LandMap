@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.1 (2026-12-21)
+- The depth to rock line said "Could not estimate the depth right now" on every report. The cause is that the state's depth model no longer answers at the address the app uses. It now says that plainly and points to the soil survey rock depth. The model exists at a new PASDA address, but it returns three unlabeled numbers per spot and the state's notes do not say which one is the bedrock elevation, so it is not switched on until that is known.
+
 ## Build 5.17 (2026-12-21)
 - Rocks and gems no longer make you pick one thing at a time. Turn Rocks on and every find shows at once, each in its own color: garnet rock and plant fossil rock as shaded areas, and recorded garnet, quartz and pyrite spots as markers (diamond, circle, square). Each one has a checkbox in the Rocks window if you want to hide it.
 - Tapping a shaded area now says what to look for there, such as "Good place to look for garnet", with the rock unit and the state's description underneath.
