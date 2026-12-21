@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16.6 (2026-12-20)
+- Fix: the top bar in the windows (pin window, Layers, About, Trails, Share, Rock color key, Rocks and others) stopped about 18 pixels below the top edge of the window, so it looked taller than it should and text scrolled under it with a hard cut. The bar now sits at the very top of the window, and a soft fade under it lets lines fade out instead of being sliced. The "More below" tag had the same gap at the bottom and is fixed the same way.
+
 ## Build 5.16.5 (2026-12-20)
 - Fix: "Checking mine records..." never finished on a big property. The app only counted the mine records as complete when the map view had loaded the whole property, and a property of about 110 acres does not fit on the screen at the zoom you need, so the check waited forever and kept asking for the same view again. When the loaded area does not cover the property, the app now asks for the property's own area once, separately from the map, and updates the card, the report and the popup when the answer comes in. If that request fails it says so instead of spinning.
 - The same fix covers the Mines section of the property report, which also said "still loading for this view".
