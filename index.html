@@ -409,7 +409,7 @@
     <p><span class="sw" style="background:#00e5ff;border-radius:50%"></span>Cyan dots are official records of mine openings, such as shafts and tunnel entrances. Many are sealed or have collapsed. <span class="sw" style="background:#ff9100;border-radius:50%"></span>Orange dots are spots on the state's abandoned mine problem list, such as open shafts, mine fires, or water coming out of old workings.</p>
 
     <h4>Purple, blue and green dots</h4>
-    <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. Street addresses are not shown.</p>
+    <p><span class="sw" style="background:#b388ff;border-radius:50%"></span>Purple dots are gas and oil well records. They include old wells that have been plugged (sealed), so a dot does not mean a well is active. <span class="sw" style="background:#2979ff;border-radius:50%"></span>Blue dots are springs and seeps copied from USGS topographic maps. Some may be dry or moved, and real springs can be missing. <span class="sw" style="background:#69f0ae;border-radius:50%"></span>Green dots are water wells from the state groundwater database. Tapping one shows what the driller recorded, such as depth, depth to bedrock and yield. The spots are approximate, the records can be old, and public water supplies are not included. A well only appears if its driller filed a report with the state, and the state only began collecting those in the mid-1960s, so many older wells are missing. No dot does not mean no well. Street addresses are not shown.</p>
 
     <h4>Recording trails</h4>
     <p><span class="sw" style="background:#76ff03"></span>Tap Trails, then Record a new trail, mount the phone and drive or walk. A lime green dashed line draws as you go, with distance and time. Pause for stops, Stop and save when you are done, then give the trail a name. You can rename, hide, share or delete any trail later from the Trails list, or tap the trail on the map.</p>
@@ -639,7 +639,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.16.6 (window top bar fix)";
+  var BUILD = "build 5.16.7 (water well list note)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1886,7 +1886,7 @@
   }
   function waterBody(t) {
     return [waterLine("Water well records", waterOn, waterLayer, t), waterLine("Springs and seeps", springsOn, springsLayer, t), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t)].join("<br>") +
-      '<br><span class="mute">Counts only the records that have loaded for this view. A record is a dot on a state list, not proof of a working well or a spring.</span>';
+      '<br><span class="mute">Counts only the records that have loaded for this view. A record is a dot on a state list, not proof of a working well or a spring. The water well list only has wells whose driller filed a report, which began in the mid-1960s, so older wells are often missing and zero here does not mean there is no well.</span>';
   }
   var REP_NOTES = "Mine outlines come from old scanned paper maps and can sit well away from the real mine. A spot with no outline is not proven safe.<br><br>" +
     "The property line is a county tax map outline, not a survey.<br><br>" +
@@ -3848,7 +3848,7 @@
     (g.features || []).forEach(function (f) {
       if (!f.geometry || f.geometry.type !== "Point") return;
       var c = f.geometry.coordinates, p = f.properties || {};
-      plainDot([c[1], c[0]], "#69f0ae", "#0b3d24", 4, waterRows(p), "Water well record", ["water"], "A water well from the state groundwater database. The spot is approximate and the record may be old. Public water supplies are not included.").addTo(waterLayer);
+      plainDot([c[1], c[0]], "#69f0ae", "#0b3d24", 4, waterRows(p), "Water well record", ["water"], "A water well from the state groundwater database. The spot is approximate and the record may be old. Public water supplies are not included. Many wells drilled before the mid-1960s have no record, so a missing dot does not mean there is no well.").addTo(waterLayer);
     });
   }
   // Luzerne County property outlines. Lines only: owner names and addresses are never requested or shown.

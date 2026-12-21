@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16.7 (2026-12-20)
+- Water wells now say plainly that the state list only has wells whose driller filed a report, which began in the mid-1960s, so many older wells are missing and no dot does not mean no well. The note is in the About page, in the popup of a water well dot, and under the Water nearby counts in the property report.
+
 ## Build 5.16.6 (2026-12-20)
 - Fix: the top bar in the windows (pin window, Layers, About, Trails, Share, Rock color key, Rocks and others) stopped about 18 pixels below the top edge of the window, so it looked taller than it should and text scrolled under it with a hard cut. The bar now sits at the very top of the window, and a soft fade under it lets lines fade out instead of being sliced. The "More below" tag had the same gap at the bottom and is fixed the same way.
 
