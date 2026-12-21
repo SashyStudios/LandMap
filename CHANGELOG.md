@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.16.5 (2026-12-20)
+- Fix: "Checking mine records..." never finished on a big property. The app only counted the mine records as complete when the map view had loaded the whole property, and a property of about 110 acres does not fit on the screen at the zoom you need, so the check waited forever and kept asking for the same view again. When the loaded area does not cover the property, the app now asks for the property's own area once, separately from the map, and updates the card, the report and the popup when the answer comes in. If that request fails it says so instead of spinning.
+- The same fix covers the Mines section of the property report, which also said "still loading for this view".
+
 ## Build 5.16.4 (2026-12-20)
 - Fix: wrong rock ages. The state geology service keeps one layer per rock age, but every one of those layers holds all the rock units, so the app was reading the age from the layer name and showing the first one, "Quaternary", for rock that is really Pennsylvanian. The age now comes from each unit's own age field. This fixes the Rock age line in the pin window, the property report, the Rocks and gems line and the crosshair label.
 - Fix: the property report listed every rock unit under every age (more than 30 lines for two formations). Each unit now appears once with its real age.

@@ -638,7 +638,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.16.4 (rock age labels fixed)";
+  var BUILD = "build 5.16.5 (big property mine records)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1737,14 +1737,8 @@
   function parcelMines(hit) {
     var P = polysOf(hit.geometry);
     var raw = P.map(function (poly) { return poly.map(function (ring) { return ring.map(function (v) { var q = inv(v[1], v[0]); return [q[1], q[0]]; }); }); });
-    var seamFeats = [], shaftPts = [];
-    polyLayer.eachLayer(function (l) { if (l.feature) seamFeats.push(l.feature); });
-    holeLayer.eachLayer(function (l) { var o = l.options || {}; if (o._raw) shaftPts.push({ lat: o._raw[0], lon: o._raw[1], label: o._label || "Entry" }); });
-    var bb = polysBox(P);
-    var covered = !!mineCover && mineCover.contains(L.latLngBounds([[bb[1], bb[0]], [bb[3], bb[2]]]));
-    var state = mineFailed ? "fail" : (mineBusy > 0 || !covered) ? "loading" : "ok";
-    if (state === "loading" && mineBusy === 0 && !covered) reloadData();
-    return mineSummary(raw, seamFeats, shaftPts, state);
+    var mi = mineInputs(P);
+    return mineSummary(raw, mi.seams, mi.shafts, mi.state);
   }
   function minesBody(m) { return summaryHtml(m).replace("<b>Mines on this property</b><br>", ""); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
@@ -3859,6 +3853,48 @@
   // Luzerne County property outlines. Lines only: owner names and addresses are never requested or shown.
   var parcelData = [], mineBusy = 0, mineFailed = false, mineCover = null;   // mine request bookkeeping for the property summary
   function mineDone() { mineBusy = Math.max(0, mineBusy - 1); }
+  // Mine records for a whole property. Records already on the map are used when the loaded area covers the property. A big property
+  // often does not fit on the screen, so otherwise its own area is asked for once, apart from the map, and kept until the property changes.
+  var pm = { key: "", busy: 0, failed: false, seams: [], shafts: [] };
+  function mineInputs(P) {
+    var bb = polysBox(P);
+    if (mineCover && mineCover.contains(L.latLngBounds([[bb[1], bb[0]], [bb[3], bb[2]]]))) {
+      var seams = [], shafts = [];
+      polyLayer.eachLayer(function (l) { if (l.feature) seams.push(l.feature); });
+      holeLayer.eachLayer(function (l) { var o = l.options || {}; if (o._raw) shafts.push({ lat: o._raw[0], lon: o._raw[1], label: o._label || "Entry" }); });
+      return { seams: seams, shafts: shafts, state: mineFailed ? "fail" : (mineBusy > 0 ? "loading" : "ok") };
+    }
+    var d = parcelMineLoad(bb);
+    return { seams: d.seams, shafts: d.shafts, state: d.failed ? "fail" : (d.busy > 0 ? "loading" : "ok") };
+  }
+  function parcelMineLoad(bb) {
+    var key = bb.map(function (n) { return n.toFixed(5); }).join(",");
+    if (pm.key === key) return pm;
+    var d = pm = { key: key, busy: 3, failed: false, seams: [], shafts: [] }, pad = 0.0015;
+    var q1 = inv(bb[1] - pad, bb[0] - pad), q2 = inv(bb[3] + pad, bb[2] + pad), q3 = inv(bb[1] - pad, bb[2] + pad), q4 = inv(bb[3] + pad, bb[0] - pad);
+    var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
+    var common = { geometry: [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
+    var fin = function () { if (--d.busy <= 0 && pm === d) pmFinished(); };
+    var pts = function (g, titleFn, lineFn) {
+      (g.features || []).forEach(function (f) {
+        if (!f.geometry || f.geometry.type !== "Point") return;
+        var c = f.geometry.coordinates, p = f.properties || {}, l0 = lineFn(p)[0];
+        d.shafts.push({ lat: c[1], lon: c[0], label: titleFn(p) + (l0 ? " (" + l0 + ")" : "") });
+      });
+    };
+    getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 }))
+      .then(function (g) { d.seams = (g.features || []).slice(); }).catch(function () { d.failed = true; }).then(fin);
+    getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" }))
+      .then(function (g) { pts(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); }).catch(function () { d.failed = true; }).then(fin);
+    getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
+      .then(function (g) { pts(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); }).catch(function () { d.failed = true; }).then(fin);
+    return d;
+  }
+  // When the property's own mine records arrive, refresh whatever is showing them
+  function pmFinished() {
+    if (sel && sel.hit) { sel.tries = 0; refreshCard(); if (rep && rep.tok === sel.tok) { var m = parcelMines(sel.hit); sel.mines = m; setSec("mines", minesBody(m)); } }
+    if (parcelPop && openPop === parcelPop) showParcelAt(parcelPop.getLatLng(), 1);
+  }
   function addParcels(g) {
     tooMany(g, "Property lines");
     var feats = (g.features || []).filter(function (f) { return f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon"); });
@@ -3940,16 +3976,8 @@
     if (!hit) return false;
     var P = polysOf(hit.geometry), pr = hit.properties || {};
     var raw = P.map(function (poly) { return poly.map(function (ring) { return ring.map(function (v) { var q = inv(v[1], v[0]); return [q[1], q[0]]; }); }); });
-    var seamFeats = [], shaftPts = [];
-    polyLayer.eachLayer(function (l) { if (l.feature) seamFeats.push(l.feature); });
-    holeLayer.eachLayer(function (l) { var o = l.options || {}; if (o._raw) shaftPts.push({ lat: o._raw[0], lon: o._raw[1], label: o._label || "Entry" }); });
-    // Only call the records complete when every mine request for this view has finished and the view covers the whole property
-    var bb = ringBox(P[0][0]);
-    P.forEach(function (poly) { var q = ringBox(poly[0]); bb = [Math.min(bb[0], q[0]), Math.min(bb[1], q[1]), Math.max(bb[2], q[2]), Math.max(bb[3], q[3])]; });
-    var covered = !!mineCover && mineCover.contains(L.latLngBounds([[bb[1], bb[0]], [bb[3], bb[2]]]));
-    var state = mineFailed ? "fail" : (mineBusy > 0 || !covered) ? "loading" : "ok";
-    if (state === "loading" && mineBusy === 0 && !covered) reloadData();
-    var sum = mineSummary(raw, seamFeats, shaftPts, state);
+    var mi = mineInputs(P), state = mi.state;
+    var sum = mineSummary(raw, mi.seams, mi.shafts, state);
     var ac = polysAcres(P), pid = pr.PIN != null ? String(pr.PIN) : "", mun = pr.MUNICIPA_1 != null ? String(pr.MUNICIPA_1) : "";
     var div = document.createElement("div");
     div.innerHTML = "<b>Property (county tax parcel)</b>" + (pid ? "<br>Parcel ID: " + esc(pid) : "") + (mun ? "<br>Municipality: " + esc(mun) : "") +
