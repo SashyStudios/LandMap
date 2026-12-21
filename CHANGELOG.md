@@ -2,6 +2,16 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17 (2026-12-21)
+- Rocks and gems no longer make you pick one thing at a time. Turn Rocks on and every find shows at once, each in its own color: garnet rock and plant fossil rock as shaded areas, and recorded garnet, quartz and pyrite spots as markers (diamond, circle, square). Each one has a checkbox in the Rocks window if you want to hide it.
+- Tapping a shaded area now says what to look for there, such as "Good place to look for garnet", with the rock unit and the state's description underneath.
+- The map key shows only the finds that are on your screen right now.
+- The press and hold report has one Rocks and gems section covering everything switched on: which finds the rock at that spot suits, and the nearest recorded spot for each type.
+- One rock request now serves all the finds. The plant fossil request only asks for coal age rock, so other shale does not crowd it out.
+- If a rock area fits two finds, the rarer one (garnet) decides the color and the popup names both.
+- Not confirmed on a phone yet: the new Rocks window, the colors and shapes together, and how the key reads.
+- The rock color key (the age colors) is unchanged for now. A one row per rock unit version is still a separate idea.
+
 ## Build 5.16.7 (2026-12-20)
 - Water wells now say plainly that the state list only has wells whose driller filed a report, which began in the mid-1960s, so many older wells are missing and no dot does not mean no well. The note is in the About page, in the popup of a water well dot, and under the Water nearby counts in the property report.
 

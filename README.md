@@ -15,7 +15,7 @@ Built by Josh at Sashy Studios, with help from Claude (an AI assistant). Copyrig
 - Springs and seeps from USGS topographic map records
 - Gas transmission pipelines from federal data (approximate)
 - Your own pins, lines, and areas, with photos, notes, and sharing
-- Rocks and gems finder: recorded USGS mineral spots and likely rock for garnet, quartz, pyrite and plant fossils
+- Rocks and gems: garnet, quartz, pyrite and plant fossil areas shown together on the map, with a key for what is on screen
 
 ## Read this before relying on it
 
