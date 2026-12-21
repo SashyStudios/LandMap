@@ -637,7 +637,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.5 (long rock query fix)";
+  var BUILD = "build 5.17.6 (water wells backup copy)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -650,6 +650,8 @@
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_WATER    = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWellsLocated/MapServer/0/query";
+  // Same state well records, a second copy on the same server. Used only if the first is slow or fails.
+  var URL_WATER2   = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWells/MapServer/0/query";
   var URL_QUARRY   = DEP + "DMO_MiningPermitsIndustrialMineralsSurfaceHistoric/MapServer/0/query";   // state non-coal surface mine permit outlines (quarries)
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
@@ -3582,7 +3584,7 @@
     clearTimeout(loadHideT);
     if (names.length) {
       bar.style.display = "block"; chip.style.display = "block";
-      chip.textContent = (loadSlow ? "Slow connection, still loading: " : "Still loading: ") + names.join(", ");
+      chip.textContent = (loadSlow ? "Taking a while, still loading: " : "Still loading: ") + names.join(", ");
       return;
     }
     bar.style.display = "none"; clearTimeout(loadSlowT); loadSlowT = null; loadSlow = false;
@@ -3696,7 +3698,7 @@
         .then(function (g) { if (tok !== viewTok) return; fresh(parcelLayer); addParcels(g); }).catch(function (e) { layerFail("Property lines", e); });
     }
     if (waterOn && ptsOk) {
-      track("water wells", getJSON(URL_WATER, Object.assign({}, plain, { outFields: WATER_FIELDS })))
+      track("water wells", waterAsk(Object.assign({}, plain, { outFields: WATER_FIELDS })))
         .then(function (g) { if (tok !== viewTok) return; fresh(waterLayer); addWater(g); }).catch(function (e) { layerFail("Water wells", e); });
     }
     if (quarryOn && ptsOk) {
@@ -3711,6 +3713,24 @@
       track("gas pipelines", getJSON(URL_PIPES, Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: z >= 13 ? 0.00005 : 0.0002 })))
         .then(function (g) { if (tok !== viewTok) return; fresh(pipesLayer); addPipes(g); }).catch(function (e) { layerFail("Gas pipelines", e); });
     }
+  }
+  // The state water well list is huge and often slow. Ask the main copy, and if it has not answered in 10 seconds
+  // (or fails sooner) also ask the second copy. Whichever answers first is used.
+  function waterAsk(pr) {
+    return new Promise(function (resolve, reject) {
+      var done = false, started = 0, failed = 0, t2 = null, lastErr = null;
+      function go(u) {
+        started++;
+        getJSON(u, pr).then(function (g) { if (done) return; done = true; clearTimeout(t2); resolve(g); }, function (e) {
+          failed++; lastErr = e;
+          if (done) return;
+          if (started < 2) { clearTimeout(t2); go(URL_WATER2); return; }
+          if (failed >= started) { done = true; reject(lastErr); }
+        });
+      }
+      go(URL_WATER);
+      t2 = setTimeout(function () { if (!done && started < 2) go(URL_WATER2); }, 10000);
+    });
   }
   var failedLayers = {};
   function layerFail(name, e) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load: " + reasonOf(e) + ". Tap the message at the top to retry."); }

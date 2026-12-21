@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.6 (2026-12-21)
+- Water wells: the state well list is very large and often slow to answer. If the main copy has not answered in 10 seconds, or fails sooner, the app now also asks a second copy of the same state records on the same server, and uses whichever answers first.
+- The loading notice now says "Taking a while, still loading" instead of "Slow connection", since the slowness is usually the state server and not your phone signal.
+- Not confirmed on a phone yet. If both copies are slow the notice will still appear and then say timed out.
+
 ## Build 5.17.5 (2026-12-21)
 - Fix: "Likely rock did not load: no connection or blocked". With garnet and fossil rock both on, the rock request's web address was over 3,000 characters, and the state server appears to cut off long addresses. A long request is now sent in the request body instead, with the short form as the backup, and then the next rock layer if both fail.
 - Not confirmed on a phone yet.
