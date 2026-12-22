@@ -650,7 +650,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.17 (state forest camping note)";
+  var BUILD = "build 5.17.18 (pack it out line)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4011,8 +4011,8 @@
   // Camping note for state forest land only. Pinchot is described from the state's Pinchot camping and primitive camping pages. Other forests have their own rules, so they are only pointed to the district office. Fires are deliberately not mentioned.
   function pubCamp(i) {
     if (i.kind !== "State forest") return "";
-    if (/pinchot/i.test(i.name + " " + i.district)) return "Backpack camping with a tent is allowed in most areas of Pinchot State Forest without a permit for one night in one spot, except in designated Natural Areas. A free permit is needed to stay longer, and camping with a vehicle is only at designated sites, which are reserved through the state. Check with the forest district office before you go.";
-    return "Camping rules differ from one state forest to another. Check with the forest district office before you go.";
+    if (/pinchot/i.test(i.name + " " + i.district)) return "Backpack camping with a tent is allowed in most areas of Pinchot State Forest without a permit for one night in one spot, except in designated Natural Areas. A free permit is needed to stay longer, and camping with a vehicle is only at designated sites, which are reserved through the state. Check with the forest district office before you go. There are no trash cans or other facilities at state forest campsites, so pack out everything you pack in and leave the spot cleaner than you found it.";
+    return "Camping rules differ from one state forest to another. Check with the forest district office before you go. Wherever you camp, pack out everything you pack in and leave the spot cleaner than you found it.";
   }
   function pubRows(i) {
     var rows = ["Kind: " + esc(i.kind)];

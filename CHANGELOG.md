@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.18 (2026-12-22)
+- New: the Camping line on state forest popups and the report now ends with a pack it out line. For Pinchot it says there are no trash cans or other facilities at state forest campsites, so pack out everything you pack in and leave the spot cleaner than you found it, which matches the state's Pinchot camping page. Other state forests get the same advice worded as good practice, since only the Pinchot page was checked.
+
 ## Build 5.17.17 (2026-12-22)
 - New: state forest popups and the Public land section of the report now have a Camping line. For Pinchot State Forest it says that backpack camping with a tent is allowed in most areas without a permit for one night in one spot, except in designated Natural Areas, that a free permit is needed to stay longer, and that camping with a vehicle is only at designated sites reserved through the state. Other state forests say rules differ and to ask the forest district office. Parks and game lands get no camping line.
 - Fires are left out on purpose, so the app never suggests a fire is allowed on a dry day. The existing line that closures and rules are set and posted by the state still shows.
