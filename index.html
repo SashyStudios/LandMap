@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.19.0 (reports for a whole area, every layer checked)";
+  var BUILD = "build 5.19.1 (report wording fixes)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2006,6 +2006,11 @@
   function areaWords(h) {
     return String(h == null ? "" : h).replace(/\bon (the|this) (property|parcel)\b/g, "in $1 area").replace(/\b(the|this) (property|parcel)\b/g, "$1 area");
   }
+  // The layer wording was written for the map. In a report the data was fetched for this ground, and the map scale lines do not apply.
+  function repClean(h) {
+    return String(h == null ? "" : h).replace(/in the data that has loaded/g, "in the data returned for this area")
+      .replace(/\s*(Outlines and operation dots|Protected land|Public land|Flood zones|Wetlands) loads? from about the [a-z0-9 ]* map scale\./g, "");
+  }
   function repShow(name, html, open) {
     if (!rep) return;
     setSec(name, html);
@@ -2052,7 +2057,7 @@
       if (!live()) return;
       var html = "", n = 0;
       try { swapIn(rd, function () { html = bodyFn(); n = hitsFn ? hitsFn().length : 0; }); } catch (e) { html = "Could not check this right now."; }
-      repShow(name, (t.area ? areaWords(html) : html) + (cut ? CUT : ""), n > 0);
+      repShow(name, repClean(t.area ? areaWords(html) : html) + (cut ? CUT : ""), n > 0);
     }
     var consPr = Object.assign({}, plain, { outFields: CONS_FIELDS, maxAllowableOffset: 0.00001 }), cCut = false, pCut = false, fCut = false, wCut = false;
     var one = function (id) { return getJSON(URL_CONS + id + "/query", consPr).catch(function (e) { return { __err: e }; }); };
@@ -4493,18 +4498,21 @@
     var out = [];
     quarryOps.forEach(function (o) {
       var d = null;
-      if (t.hit) {
+      if (t.area === "circle") {
+        var cm = distM({ lat: o.lat, lng: o.lng }, t.ll);
+        if (cm <= radFt * 0.3048 + OPS_NEAR_M) d = cm;
+      } else if (t.hit) {
         if (geomHas(t.hit.geometry, o.lng, o.lat)) d = 0;
         else { var e = Math.min.apply(null, t.P.map(function (poly) { return distToRingM(o.lng, o.lat, poly[0]); })); if (e <= OPS_NEAR_M) d = e; }
       } else { var m = distM({ lat: o.lat, lng: o.lng }, t.ll); if (m <= OPS_NEAR_M) d = m; }
-      if (d !== null) out.push({ o: o, d: d });
+      if (d !== null) out.push({ o: o, d: d, c: t.area === "circle" });
     });
     out.sort(function (a, b) { return a.d - b.d; });
     return out;
   }
   function opsLine(x) {
     var i = x.o.info;
-    return "<b>" + esc(i.name || "Unnamed site") + "</b> (" + esc(i.kind + (i.status ? ", " + i.status : "")) + "), " + (x.d === 0 ? "inside the parcel" : fmtDist(x.d) + " away");
+    return "<b>" + esc(i.name || "Unnamed site") + "</b> (" + esc(i.kind + (i.status ? ", " + i.status : "")) + "), " + (x.c ? fmtDist(x.d) + " from the spot" : x.d === 0 ? "inside the parcel" : fmtDist(x.d) + " away");
   }
   function quarryAtPoint(ll) { return quarryData.filter(function (q) { return geomHas(q.geometry, ll.lng, ll.lat); }); }
   // Approximate overlap test: some corner of one outline lies inside the other

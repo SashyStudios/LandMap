@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.19.1 (2026-12-22)
+- Report wording fixes. The Quarries, Protected land, Public land, Flood zone and Wetlands sections now say "in the data returned for this area" instead of "in the data that has loaded", since a report fetches its own data for the ground it covers. The lines about how far zoomed in each layer loads on the map no longer appear in reports, where they only confused. In a circle report, a quarry or mine operation record now shows its distance from the spot you pressed (for example "0.3 mi from the spot") instead of the distance from the edge of the circle.
+
 ## Build 5.19.0 (2026-12-22)
 - Reports now check every layer for the ground they cover, whether the layer's switch is on or off in Layers, and without drawing anything on the map. Quarries, protected land, public land, flood zones, wetlands, water wells, springs and gas and oil wells are all looked up when the report opens, so a layer you turned off no longer shows up as "switched off" in the report. Each section shows "Checking..." until its answer arrives, opens itself when it has something to show, and says plainly when a list did not load. If a service holds more records for the area than it returns at once, the section says the list may be incomplete. Flood and wetland outlines far from the screen work too, because the lookup does not depend on zoom.
 - A report covers the whole property inside a Luzerne County property outline, as before. Anywhere else it now covers a circle around the pressed spot. The card has a size picker (500 ft, a quarter mile, a half mile, a mile) with 500 ft as the default, a dashed circle on the map shows the coverage, and the report header says which size was used. The choice is remembered.
