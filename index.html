@@ -202,6 +202,7 @@
   <div id="dInfo" style="font-size:12px;color:var(--mute);margin:6px 0">Tap the map to add points.</div>
   <div class="two"><button class="btn alt" id="dSpot">Add my spot</button><button class="btn alt" id="dUndo">Undo</button></div>
   <div class="two"><button class="btn alt" id="dCancel">Cancel</button><button class="btn" id="dFinish">Finish</button></div>
+  <button class="btn alt" id="dReport" style="margin-top:6px;width:100%">Report on this area</button>
 </div>
 
 <button class="chip" id="keyBtn">Key</button>
@@ -298,6 +299,7 @@
   <p class="ctitle" id="cardTitle"></p>
   <p class="csub" id="cardSub"></p>
   <div id="cardChips"></div>
+  <div id="cardRadRow" style="display:none;margin:2px 0 8px"><div class="mute" style="font-size:12px;margin-bottom:4px">How much ground the report covers around the spot</div><select id="cardRad"><option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option></select></div>
   <button class="btn" id="cardMore">Learn everything about this parcel</button>
   <div class="btns"><button class="btn alt" id="cardUg">Underground report here</button><button class="btn alt" id="cardPin">Drop a pin here</button></div>
 </div>
@@ -374,8 +376,7 @@
     <label class="chk"><input type="checkbox" id="lyCross"> Show the rock name under the center of the screen (uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
-    <label class="chk"><input type="checkbox" id="lyTrails"> Show my recorded trails</label>
-    <label class="chk"><input type="checkbox" id="lyTrailLabels"> Show trail names on the map (zoomed in)</label>
+    <label class="chk"><input type="checkbox" id="lyTrails"> Show my recorded trails (names show when zoomed in)</label>
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
     <label class="chk"><input type="checkbox" id="lyCons"> Show protected land (conservation easements)</label>
     <label class="chk"><input type="checkbox" id="lyPub"> Show public land (state forests, parks, game lands)</label>
@@ -453,6 +454,7 @@
 
     <h4>Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
+    <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The card lets you pick 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
 
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
@@ -662,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.18.0 (flood zones and wetlands)";
+  var BUILD = "build 5.19.0 (reports for a whole area, every layer checked)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -982,6 +984,8 @@
   var pubData = [], pubState = "none";   // pubState: none, ok or fail
   var consData = [], consState = "none";   // consState: none, ok, part (one of two lists missing) or fail
   var quarryData = [], quarryOps = [], opsState = "none";   // opsState: none, ok or fail for the state operations list
+  var waterFail = false, wellsFail = false, inRep = false;
+  var radFt = (function () { var v = Number(lsGet("ms_rad", "500")); return v === 1320 || v === 2640 || v === 5280 ? v : 500; })();
   var parcelLayer = L.layerGroup();
   var pipesLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
@@ -1345,7 +1349,7 @@
   // ---------- Trails: record a drive, name it, show it, export GPX, share by link ----------
   var TRAIL_KEY = "ms_trails", TRAIL_LIVE = "ms_trail_live";
   var TRAIL_COLOR = "#76ff03", MAX_ACC_M = 30, MIN_STEP_M = 5, MAX_SPEED_MS = 45;
-  var trails = [], trailsOn = lsGet("ms_trailson", "1") !== "0", trailLabelsOn = lsGet("ms_trlab", "1") !== "0";
+  var trails = [], trailsOn = lsGet("ms_trailson", "1") !== "0", trailLabelsOn = true;
   var trailLayer = L.layerGroup(), trailLabelLayer = L.layerGroup(), liveLine = null, rec = null, recTimer = null, wakeLock = null;
   map.createPane("trails").style.zIndex = 430;
   if (trailsOn) trailLayer.addTo(map);
@@ -1816,11 +1820,21 @@
     L.circleMarker(sel.ll, { radius: 16, color: "#ff9100", weight: 3, fill: false, interactive: false }).addTo(selLayer);
     L.circleMarker(sel.ll, { radius: 4, color: "#14110f", weight: 1, fillColor: "#ff9100", fillOpacity: 1, interactive: false }).addTo(selLayer);
   }
+  // A dashed circle on the map shows how much ground a spot report will cover
+  function showRadius() {
+    if (!sel) return;
+    if (sel.radCircle) { selLayer.removeLayer(sel.radCircle); sel.radCircle = null; }
+    if (sel.hit) return;
+    sel.radCircle = L.polygon(circleRing(sel.ll, radFt).map(function (v) { return [v[1], v[0]]; }), { interactive: false, color: "#ff9100", weight: 2, dashArray: "6 6", fillColor: "#ffb74d", fillOpacity: 0.06 }).addTo(selLayer);
+  }
   function refreshCard() {
     var t = sel; if (!t) return;
+    $("cardRadRow").style.display = t.hit ? "none" : "block";
+    $("cardRad").value = String(radFt);
+    showRadius();
     if (t.hit) {
-      $("cardTitle").textContent = titleCase(t.pr.MUNICIPA_1 || "Property");
-      $("cardSub").textContent = "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
+      $("cardTitle").textContent = t.area ? "Hand-drawn area" : titleCase(t.pr.MUNICIPA_1 || "Property");
+      $("cardSub").textContent = t.area ? "About " + fmtAcres(t.acres) + " acres, from the outline you drew" : "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
       var m = parcelMines(t.hit); t.mines = m;
       $("cardChips").innerHTML = chipHtml(m) + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
       if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
@@ -1829,7 +1843,7 @@
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
       $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
     }
-    $("cardMore").textContent = t.hit ? "Learn everything about this parcel" : "Learn about this spot";
+    $("cardMore").textContent = t.hit ? "Learn everything about this " + (t.area ? "area" : "parcel") : "Learn about this spot";
   }
   function panForCard() {
     if (!sel) return;
@@ -1945,12 +1959,13 @@
     return label + ": " + (t.hit ? inside + " inside, " + near + " within 500 ft of the edge" : inside + " within 500 ft");
   }
   function waterBody(t) {
-    return [waterLine("Water well records", waterOn, waterLayer, t), waterLine("Springs and seeps", springsOn, springsLayer, t, springsState === "fail"), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t)].join("<br>") +
-      '<br><span class="mute">Counts only the records that have loaded for this view. A record is a dot on a state list, not proof of a working well or a spring. The water well list only has wells whose driller filed a report, which began in the mid-1960s, so older wells are often missing and zero here does not mean there is no well.</span>';
+    return [waterLine("Water well records", waterOn, waterLayer, t, waterFail), waterLine("Springs and seeps", springsOn, springsLayer, t, springsState === "fail"), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t, wellsFail)].join("<br>") +
+      '<br><span class="mute">' + (inRep ? "Counts the records the state lists returned for this ground." : "Counts only the records that have loaded for this view.") + ' A record is a dot on a state list, not proof of a working well or a spring. The water well list only has wells whose driller filed a report, which began in the mid-1960s, so older wells are often missing and zero here does not mean there is no well.</span>';
   }
-  function repNotes(hasOutline, depthDown) {
+  function repNotes(hasOutline, depthDown, areaKind) {
     return "Mine outlines come from old scanned paper maps and can sit well away from the real mine. A spot with no outline is not proven safe.<br><br>" +
       (hasOutline ? "The property line is a county tax map outline, not a survey.<br><br>" : "") +
+      (areaKind === "drawn" ? "The boundary is the outline you drew, so it is only as good as your tracing. It is not a survey.<br><br>" : areaKind === "circle" ? "The area is a circle around the spot you pressed. It is not a property boundary.<br><br>" : "") +
       "The rock map is a broad statewide geologic map. The soil survey is a county survey drawn at about 1:12,000 to 1:63,360." + (depthDown ? "" : " The depth to rock figure comes from a state model built on well records on a 100 meter grid.") + "<br><br>" +
       "On mined, filled or reclaimed ground, the rock, soil and depth maps describe the ground as it was before it was moved. Treat them as clues.<br><br>" +
       "Nothing here replaces a surveyor, a test pit or a drill. Call 811 before digging.";
@@ -1973,51 +1988,163 @@
       $("repBody").appendChild(d);
     });
   }
+  // ---------- Report areas and report-time data ----------
+  // A report covers a whole property (Luzerne), a drawn boundary, or a circle around the pressed spot. Every layer is looked up for that
+  // ground at report time, whatever the Layers switches say, and nothing is drawn on the map for it.
+  function circleRing(ll, ft) {
+    var r = ft * 0.3048, dLat = r / 110540, dLng = r / (111320 * Math.cos(ll.lat * Math.PI / 180)), ring = [], i, a;
+    for (i = 0; i < 48; i++) { a = i / 48 * 2 * Math.PI; ring.push([ll.lng + dLng * Math.cos(a), ll.lat + dLat * Math.sin(a)]); }
+    ring.push(ring[0]);
+    return ring;
+  }
+  function makeArea(ring, kind) {
+    var geom = { type: "Polygon", coordinates: [ring] }, P = polysOf(geom);
+    return { hit: { type: "Feature", geometry: geom, properties: {} }, P: P, pr: {}, acres: polysAcres(P), area: kind };
+  }
+  function radText(ft) { return ft === 500 ? "500 ft" : ft === 1320 ? "a quarter mile" : ft === 2640 ? "a half mile" : "a mile"; }
+  // The layer wording was written for a parcel, so an area report swaps the nouns
+  function areaWords(h) {
+    return String(h == null ? "" : h).replace(/\bon (the|this) (property|parcel)\b/g, "in $1 area").replace(/\b(the|this) (property|parcel)\b/g, "$1 area");
+  }
+  function repShow(name, html, open) {
+    if (!rep) return;
+    setSec(name, html);
+    if (!open) return;
+    var el = $("rb_" + name);
+    if (el && el.parentNode && el.parentNode.tagName === "DETAILS") el.parentNode.open = true;
+    rep.secs.forEach(function (x) { if (x.id === name) x.open = true; });
+  }
+  // The section writers read the live layer variables, so for a moment the report's own results stand in for them
+  function swapIn(rd, fn) {
+    var sv = [quarryOn, quarryData, quarryOps, opsState, consOn, consData, consState, pubOn, pubData, pubState, floodOn, floodData, floodState, wetOn, wetData, wetState,
+      waterOn, springsOn, wellsOn, springsState, waterLayer, springsLayer, wellsLayer, waterFail, wellsFail, inRep];
+    try {
+      quarryOn = consOn = pubOn = floodOn = wetOn = waterOn = springsOn = wellsOn = true; inRep = true;
+      if (rd.quarry) { quarryData = rd.quarry.data; quarryOps = rd.quarry.ops; opsState = rd.quarry.opsState; }
+      if (rd.cons) { consData = rd.cons.data; consState = rd.cons.state; }
+      if (rd.pub) { pubData = rd.pub.data; pubState = rd.pub.state; }
+      if (rd.flood) { floodData = rd.flood.data; floodState = rd.flood.state; }
+      if (rd.wet) { wetData = rd.wet.data; wetState = rd.wet.state; }
+      if (rd.water) {
+        var dots = function (a) { return L.layerGroup((a || []).map(function (q) { return L.circleMarker(q); })); };
+        waterLayer = dots(rd.water.pts); springsLayer = dots(rd.springs.pts); wellsLayer = dots(rd.wells.pts);
+        waterFail = rd.water.fail; springsState = rd.springs.fail ? "fail" : "ok"; wellsFail = rd.wells.fail;
+      }
+      return fn();
+    } finally {
+      quarryOn = sv[0]; quarryData = sv[1]; quarryOps = sv[2]; opsState = sv[3]; consOn = sv[4]; consData = sv[5]; consState = sv[6]; pubOn = sv[7]; pubData = sv[8]; pubState = sv[9];
+      floodOn = sv[10]; floodData = sv[11]; floodState = sv[12]; wetOn = sv[13]; wetData = sv[14]; wetState = sv[15];
+      waterOn = sv[16]; springsOn = sv[17]; wellsOn = sv[18]; springsState = sv[19]; waterLayer = sv[20]; springsLayer = sv[21]; wellsLayer = sv[22]; waterFail = sv[23]; wellsFail = sv[24]; inRep = sv[25];
+    }
+  }
+  function boxEnv(P, pad) {
+    var bb = polysBox(P);
+    return { geometry: [bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
+  }
+  function reportFetch(t, live) {
+    var rd = {}, plain = boxEnv(t.P, 0.002), wide = boxEnv(t.P, 0.01);
+    var CUT = '<br><span class="mute">This ground holds more records than the service returns at once, so this list may be incomplete. Try a smaller area.</span>';
+    var cutOf = function (g) { return !!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))); };
+    var keepF = function (f) { return { geometry: f.geometry, properties: f.properties || {} }; };
+    var feats = function (g) { return ((g && g.features) || []).filter(function (f) { return f && f.geometry; }); };
+    var dotsOf = function (g) { return ((g && g.features) || []).filter(function (f) { return f && f.geometry && f.geometry.type === "Point"; }).map(function (f) { return L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]); }); };
+    function put(name, bodyFn, hitsFn, cut) {
+      if (!live()) return;
+      var html = "", n = 0;
+      try { swapIn(rd, function () { html = bodyFn(); n = hitsFn ? hitsFn().length : 0; }); } catch (e) { html = "Could not check this right now."; }
+      repShow(name, (t.area ? areaWords(html) : html) + (cut ? CUT : ""), n > 0);
+    }
+    var consPr = Object.assign({}, plain, { outFields: CONS_FIELDS, maxAllowableOffset: 0.00001 }), cCut = false, pCut = false, fCut = false, wCut = false;
+    var one = function (id) { return getJSON(URL_CONS + id + "/query", consPr).catch(function (e) { return { __err: e }; }); };
+    Promise.all([one(0), one(1)]).then(function (r) {
+      if (r[0].__err && r[1].__err) throw r[0].__err;
+      var c = consFeats(r); cCut = c.cut;
+      rd.cons = { data: c.feats.map(keepF), state: r.some(function (g) { return g && g.__err; }) ? "part" : "ok" };
+    }).catch(function () { rd.cons = { data: [], state: "fail" }; }).then(function () { put("cons", function () { return consBody(t); }, function () { return consHits(t); }, cCut); });
+    getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00003 })).then(function (g) {
+      pCut = cutOf(g);
+      rd.pub = { data: feats(g).filter(function (f) { return pubInfo(f.properties).kind; }).map(keepF), state: "ok" };
+    }).catch(function () { rd.pub = { data: [], state: "fail" }; }).then(function () { put("pub", function () { return pubBody(t); }, function () { return pubHits(t); }, pCut); });
+    askFiltered(URL_FLOOD, Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: 0.00003 }), FLOOD_WHERE).then(function (g) {
+      fCut = cutOf(g);
+      rd.flood = { data: feats(g).filter(function (f) { return floodInfo(f.properties).cat; }).map(keepF), state: "ok" };
+    }).catch(function () { rd.flood = { data: [], state: "fail" }; }).then(function () { put("flood", function () { return floodBody(t); }, function () { return floodHits(t); }, fCut); });
+    askFiltered(URL_WET, Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002 }), WET_WHERE).then(function (g) {
+      wCut = cutOf(g);
+      rd.wet = { data: feats(g).filter(function (f) { return !WET_DROP.test(wetInfo(f.properties).type); }).map(keepF), state: "ok" };
+    }).catch(function () { rd.wet = { data: [], state: "fail" }; }).then(function () { put("wet", function () { return wetBody(t); }, function () { return wetHits(t); }, wCut); });
+    var qp = getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })).then(function (g) { return { data: feats(g).map(keepF), cut: cutOf(g) }; }, function () { return null; });
+    var qo = getJSON(URL_OPS, Object.assign({}, wide, { outFields: OPS_FIELDS })).then(function (g) { return { ops: opsKeep(g), cut: cutOf(g) }; }, function () { return null; });
+    Promise.all([qp, qo]).then(function (r) {
+      rd.quarry = { data: r[0] ? r[0].data : [], ops: r[1] ? r[1].ops : [], opsState: r[1] ? "ok" : "fail" };
+      var cut = !!((r[0] && r[0].cut) || (r[1] && r[1].cut));
+      if (!r[0]) { if (!live()) return; repShow("quarry", "The state's quarry permit outlines did not load, so they were not checked here." + (r[1] ? "" : " The list of quarry and mine operations did not load either."), false); return; }
+      put("quarry", function () { return quarryBody(t); }, function () { return quarryHits(t).concat(opsNear(t)); }, cut);
+    });
+    var wq = {};
+    function asDots(key, prom) { return prom.then(function (g) { wq[key] = { pts: dotsOf(g), fail: false, cut: cutOf(g) }; }, function () { wq[key] = { pts: [], fail: true, cut: false }; }); }
+    Promise.all([
+      asDots("water", waterAsk(Object.assign({}, plain, { outFields: WATER_FIELDS }))),
+      asDots("springs", springsAsk(Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" }))),
+      asDots("wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
+    ]).then(function () {
+      rd.water = wq.water; rd.springs = wq.springs; rd.wells = wq.wells;
+      put("water", function () { return waterBody(t); }, null, wq.water.cut || wq.springs.cut || wq.wells.cut);
+    });
+  }
   function openReport() {
     if (!sel) return;
-    var t = sel, tok = t.tok;
-    if (!rep || rep.tok !== tok) {
-      var wait = HG + " Working on it...", parts = { bed: wait, dep: wait, soil: wait };
-      rep = { tok: tok, secs: [] };
-      if (t.hit) {
+    var t = sel;
+    if (!t.hit) t = Object.assign({}, sel, makeArea(circleRing(sel.ll, radFt), "circle"));
+    var tok = t.tok, key = tok + "|" + (t.area || "") + "|" + (t.area === "circle" ? radFt : 0);
+    if (!rep || rep.key !== key) {
+      var wait = HG + " Working on it...", chk = HG + " Checking...", parts = { bed: wait, dep: wait, soil: wait };
+      var AR = t.area ? "area" : "parcel", ARn = t.area ? "area" : "property", nn = function (h) { return t.area ? areaWords(h) : h; };
+      rep = { tok: tok, key: key, secs: [], t: t };
+      if (t.area === "drawn") {
+        rep.title = "Area report";
+        rep.sub = "Hand-drawn area, about " + fmtAcres(t.acres) + " acres";
+        rep.secs.push({ id: "prop", title: "Area", open: true, html: "The boundary you drew on the map, about " + fmtAcres(t.acres) + " acres.<br><span class=\"mute\">Only as accurate as your tracing. Not a survey. Every layer is checked for this ground, whether it is switched on in Layers or not.</span>" });
+      } else if (t.area === "circle") {
+        rep.title = "Spot report";
+        rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5) + ", checking " + radText(radFt) + " around the spot";
+        rep.secs.push({ id: "prop", title: "Area", open: true, html: "A circle of " + radText(radFt) + " around the spot you pressed, about " + fmtAcres(t.acres) + " acres. It is not a property boundary.<br><span class=\"mute\">Every layer is checked for this ground, whether it is switched on in Layers or not. To check a property you can trace, use Draw and Report on this area.</span>" });
+      } else {
         rep.title = "Parcel report";
         rep.sub = titleCase(t.pr.MUNICIPA_1 || "") + ", parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
-        rep.secs.push({ id: "prop", title: "Property", open: true, html: "Parcel ID: " + esc(t.pr.PIN) + "<br>Municipality: " + esc(titleCase(t.pr.MUNICIPA_1 || "")) + "<br>About " + fmtAcres(t.acres) + " acres (estimated from the outline)<br><span class=\"mute\">A tax map outline, not a survey. Owner names and values are not shown.</span>" });
-        rep.secs.push({ id: "mines", title: "Mines", open: true, html: minesBody(t.mines || parcelMines(t.hit)) });
-        rep.secs.push({ id: "across", title: "Rock and soil across the parcel", open: true, html: "<b>Bedrock units on the property</b><br>" + wait + "<br><br><b>Soils on the property</b><br>" + wait });
-      } else {
-        rep.title = "Spot report";
-        rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
+        rep.secs.push({ id: "prop", title: "Property", open: true, html: "Parcel ID: " + esc(t.pr.PIN) + "<br>Municipality: " + esc(titleCase(t.pr.MUNICIPA_1 || "")) + "<br>About " + fmtAcres(t.acres) + " acres (estimated from the outline)<br><span class=\"mute\">A tax map outline, not a survey. Owner names and values are not shown. Every layer is checked for this ground, whether it is switched on in Layers or not.</span>" });
       }
-      rep.secs.push({ id: "spot", title: t.hit ? "At the spot you pressed" : "At this spot", open: !t.hit, html: spotBody(parts) });
-      rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0 || opsNear(t).length > 0, html: quarryBody(t) });
-      rep.secs.push({ id: "cons", title: "Protected land", open: consHits(t).length > 0, html: consBody(t) });
-      rep.secs.push({ id: "pub", title: "Public land", open: pubHits(t).length > 0, html: pubBody(t) });
-      rep.secs.push({ id: "flood", title: "Flood zone", open: floodHits(t).length > 0, html: floodBody(t) });
-      rep.secs.push({ id: "wet", title: "Wetlands", open: wetHits(t).length > 0, html: wetBody(t) });
+      rep.secs.push({ id: "mines", title: "Mines", open: true, html: nn(minesBody(t.mines || parcelMines(t.hit))) });
+      rep.secs.push({ id: "across", title: "Rock and soil across the " + AR, open: true, html: "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + wait + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + wait });
+      rep.secs.push({ id: "spot", title: t.area === "drawn" ? "At the middle of the area" : "At the spot you pressed", open: t.area === "circle", html: spotBody(parts) });
+      rep.secs.push({ id: "quarry", title: "Quarries", open: false, html: chk });
+      rep.secs.push({ id: "cons", title: "Protected land", open: false, html: chk });
+      rep.secs.push({ id: "pub", title: "Public land", open: false, html: chk });
+      rep.secs.push({ id: "flood", title: "Flood zone", open: false, html: chk });
+      rep.secs.push({ id: "wet", title: "Wetlands", open: false, html: chk });
       if (findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
-      rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
-      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit, false) });
+      rep.secs.push({ id: "water", title: "Water nearby", open: false, html: chk });
+      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit && !t.area, false, t.area) });
       $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub;
       renderReport();
-      var live = function () { return rep && rep.tok === tok; };
+      var live = function () { return rep && rep.key === key; };
+      reportFetch(t, live);
       if (findAny()) findReport(t.ll).then(function (h) { if (live()) setSec("find", h); }, function () { if (live()) setSec("find", "Could not check this right now."); });
-      if (t.hit) {
-        var acc = { rock: wait, soil: wait };
-        var put = function () { setSec("across", "<b>Bedrock units on the property</b><br>" + acc.rock + "<br><br><b>Soils on the property</b><br>" + acc.soil); };
-        parcelRock(t.hit).then(function (h) { if (live()) { acc.rock = h; put(); } }, function () { if (live()) { acc.rock = "Could not look up the rock units right now."; put(); } });
-        parcelSoil(t.hit).then(function (h) { if (live()) { acc.soil = h; put(); } }, function () { if (live()) { acc.soil = "Could not look up the soils right now."; put(); } });
-        var again = 0, tick = function () {
-          if (!live()) return;
-          var m = parcelMines(t.hit); t.mines = m; setSec("mines", minesBody(m));
-          if (m.state === "loading" && again++ < 8) setTimeout(tick, 2500);
-        };
-        if ((t.mines || {}).state === "loading") setTimeout(tick, 2500);
-      }
+      var acc = { rock: wait, soil: wait };
+      var put = function () { setSec("across", "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + nn(acc.rock) + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + nn(acc.soil)); };
+      parcelRock(t.hit).then(function (h) { if (live()) { acc.rock = h; put(); } }, function () { if (live()) { acc.rock = "Could not look up the rock units right now."; put(); } });
+      parcelSoil(t.hit).then(function (h) { if (live()) { acc.soil = h; put(); } }, function () { if (live()) { acc.soil = "Could not look up the soils right now."; put(); } });
+      var again = 0, tick = function () {
+        if (!live()) return;
+        var m = parcelMines(t.hit); t.mines = m; setSec("mines", nn(minesBody(m)));
+        if (m.state === "loading" && again++ < 8) setTimeout(tick, 2500);
+      };
+      if ((t.mines || {}).state === "loading" || (!t.mines && parcelMines(t.hit).state === "loading")) setTimeout(tick, 2500);
       var sp = function () { setSec("spot", spotBody(parts)); };
-      bedLookup(t.ll).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
-      modelLookup(t.ll).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); setSec("rough", repNotes(!!t.hit, true)); } });
-      soilLookup(t.ll).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
+      var at = t.area === "drawn" ? L.latLng(t.ll.lat, t.ll.lng) : t.ll;
+      bedLookup(at).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
+      modelLookup(at).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); setSec("rough", repNotes(!!t.hit && !t.area, true, t.area)); } });
+      soilLookup(at).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
     }
     $("pCard").style.display = "none"; $("pRep").style.display = "flex";
   }
@@ -2029,6 +2156,7 @@
   }
   $("cardX").onclick = clearSel;
   $("cardMore").onclick = openReport;
+  $("cardRad").onchange = function () { var v = Number(this.value); radFt = v === 1320 || v === 2640 || v === 5280 ? v : 500; lsSet("ms_rad", String(radFt)); showRadius(); };
   $("cardUg").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); probeAt(ll); };
   $("cardPin").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); openForm(null, ll.lat, ll.lng, null); };
   $("repX").onclick = function () { $("pRep").style.display = "none"; if (sel) { $("pCard").style.display = "block"; } };
@@ -2798,6 +2926,16 @@
   $("dSpot").onclick = function () { if (!drawing) return; if (!myPos) { toast("No GPS fix yet"); return; } addVertex({ lat: myPos.lat, lng: myPos.lon }); };
   $("dUndo").onclick = function () { if (drawing) { drawing.pts.pop(); updateDraw(); } };
   $("dCancel").onclick = endDraw;
+  $("dReport").onclick = function () {
+    if (!drawing) return;
+    if (drawing.kind !== "area") { toast("Choose Area above to report on a boundary"); return; }
+    if (drawing.pts.length < 3) { toast("Add at least 3 points first"); return; }
+    var pts = drawing.pts.slice(), c = centroid(pts);
+    endDraw(); clearSel();
+    var ring = pts.map(function (q) { return [q[1], q[0]]; }); ring.push(ring[0]);
+    sel = Object.assign({ ll: L.latLng(c[0], c[1]), tok: ++selTok, tries: 0 }, makeArea(ring, "drawn"));
+    drawSel(); $("pCard").style.display = "block"; refreshCard(); openReport();
+  };
   $("dFinish").onclick = function () {
     if (!drawing) return;
     var need = drawing.kind === "area" ? 3 : 2;
@@ -3977,7 +4115,7 @@
     var i = consInfo(p);
     return "<b>" + esc(i.name || "Protected land (conservation easement)") + "</b><br>" + consRows(i).join("<br>") + "<br><i>" + esc(CONS_TEXT) + "</i><br><span class=\"mute\">Source: WeConservePA, through PASDA, updated quarterly.</span>" + coordLinks(ll.lat, ll.lng);
   }
-  function addCons(res) {
+  function consFeats(res) {
     var feats = [], seen = {}, cut = false;
     res.forEach(function (g) {
       if (!g || g.__err) return;
@@ -3990,7 +4128,11 @@
         feats.push(f);
       });
     });
-    if (cut) tooMany({ exceededTransferLimit: true }, "Protected land");
+    return { feats: feats, cut: cut };
+  }
+  function addCons(res) {
+    var cf = consFeats(res), feats = cf.feats;
+    if (cf.cut) tooMany({ exceededTransferLimit: true }, "Protected land");
     consData = feats.map(function (f) { return { geometry: f.geometry, properties: f.properties || {} }; });
     consState = res.some(function (g) { return g && g.__err; }) ? "part" : "ok";
     var layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
@@ -4326,8 +4468,7 @@
     if (i.status) rows.push("Status: " + i.status);
     return rows;
   }
-  function addQuarryOps(g) {
-    tooMany(g, "Quarry operations");
+  function opsKeep(g) {
     var keep = [], seen = {};
     ((g && g.features) || []).forEach(function (f) {
       if (!f || !f.geometry || f.geometry.type !== "Point") return;
@@ -4338,6 +4479,11 @@
       seen[key] = 1;
       keep.push({ lat: c[1], lng: c[0], info: i });
     });
+    return keep;
+  }
+  function addQuarryOps(g) {
+    tooMany(g, "Quarry operations");
+    var keep = opsKeep(g);
     quarryOps = keep; opsState = "ok";
     keep.forEach(function (o) { plainDot([o.lat, o.lng], "#ede7f6", "#7c4dff", 6, opsRows(o.info), o.info.name || "Quarry or non-coal mine record", ["pit"], OPS_TEXT).addTo(quarryLayer); });
   }
@@ -4499,7 +4645,8 @@
   }
   // When the property's own mine records arrive, refresh whatever is showing them
   function pmFinished() {
-    if (sel && sel.hit) { sel.tries = 0; refreshCard(); if (rep && rep.tok === sel.tok) { var m = parcelMines(sel.hit); sel.mines = m; setSec("mines", minesBody(m)); } }
+    if (sel && sel.hit) { sel.tries = 0; refreshCard(); }
+    if (rep && rep.t && sel && rep.tok === sel.tok) { var m = parcelMines(rep.t.hit); rep.t.mines = m; setSec("mines", rep.t.area ? areaWords(minesBody(m)) : minesBody(m)); }
     if (parcelPop && openPop === parcelPop) showParcelAt(parcelPop.getLatLng(), 1);
   }
   function addParcels(g) {
@@ -5149,7 +5296,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyTrailLabels").checked = trailLabelsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
@@ -5175,7 +5322,6 @@
     if (trailsOn) trailLayer.addTo(map); else map.removeLayer(trailLayer);
     updateTrailLabels();
   };
-  $("lyTrailLabels").onchange = function () { trailLabelsOn = this.checked; lsSet("ms_trlab", trailLabelsOn ? "1" : "0"); updateTrailLabels(); };
   $("lyQuarry").onchange = function () {
     quarryOn = this.checked; lsSet("ms_quarry", quarryOn ? "1" : "0");
     if (quarryOn) { quarryLayer.addTo(map); reloadData(); } else { map.removeLayer(quarryLayer); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }

@@ -2,6 +2,15 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.19.0 (2026-12-22)
+- Reports now check every layer for the ground they cover, whether the layer's switch is on or off in Layers, and without drawing anything on the map. Quarries, protected land, public land, flood zones, wetlands, water wells, springs and gas and oil wells are all looked up when the report opens, so a layer you turned off no longer shows up as "switched off" in the report. Each section shows "Checking..." until its answer arrives, opens itself when it has something to show, and says plainly when a list did not load. If a service holds more records for the area than it returns at once, the section says the list may be incomplete. Flood and wetland outlines far from the screen work too, because the lookup does not depend on zoom.
+- A report covers the whole property inside a Luzerne County property outline, as before. Anywhere else it now covers a circle around the pressed spot. The card has a size picker (500 ft, a quarter mile, a half mile, a mile) with 500 ft as the default, a dashed circle on the map shows the coverage, and the report header says which size was used. The choice is remembered.
+- Draw has a new Report on this area button. Trace a boundary with the Area option and the report covers the outline you drew, with its acres in the header and a note that it is only as accurate as the tracing and is not a survey. The card for a drawn area has the same Learn everything button and the underground and pin buttons.
+- Wording in an area report says "area" where a parcel report says "parcel" or "property", and the rough-clues notes explain what a drawn boundary or a circle is and is not.
+- The Layers list now has one trails switch, "Show my recorded trails (names show when zoomed in)", in place of the two separate ones. Names still only appear when zoomed in.
+- New help paragraph "What a report covers".
+- Quarry operation and protected land list parsing was moved into shared helpers so the report and the map read the data the same way.
+
 ## Build 5.18.0 (2026-12-22)
 - New: a Flood zones layer from FEMA's National Flood Hazard Layer. It shows the 1% annual chance zone (often called the 100-year flood zone), the regulatory floodway, the 0.2% annual chance zone (500-year) and areas of undetermined hazard. Land with minimal flood hazard is not shaded. Tap a zone for its FEMA zone letter, what it means and the base flood elevation where FEMA gives one. Loads from about the 2 mile map scale.
 - New: a Wetlands layer from the US Fish and Wildlife Service National Wetlands Inventory. Forested or shrub wetlands, emergent wetlands and ponds are drawn in different colors. Lakes and rivers are left to the base map. Tap one for its type, the inventory code and its size. Loads from about the half mile map scale, since the service returns at most 500 wetlands at a time.
