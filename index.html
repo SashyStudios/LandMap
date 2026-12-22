@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.20.1 (picker label and button names)";
+  var BUILD = "build 5.20.2 (lakes and rivers in reports)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2097,9 +2097,9 @@
       fCut = cutOf(g);
       rd.flood = { data: feats(g).filter(function (f) { return floodInfo(f.properties).cat; }).map(keepF), state: "ok" };
     }).catch(function () { rd.flood = { data: [], state: "fail" }; }).then(function () { put("flood", function () { return floodBody(t); }, function () { return floodHits(t); }, fCut); });
-    askFiltered(URL_WET, Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002 }), WET_WHERE).then(function (g) {
+    getJSON(URL_WET, Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002, where: "1=1" })).then(function (g) {
       wCut = cutOf(g);
-      rd.wet = { data: feats(g).filter(function (f) { return !WET_DROP.test(wetInfo(f.properties).type); }).map(keepF), state: "ok" };
+      rd.wet = { data: feats(g).map(keepF), state: "ok" };
     }).catch(function () { rd.wet = { data: [], state: "fail" }; }).then(function () { put("wet", function () { return wetBody(t); }, function () { return wetHits(t); }, wCut); });
     var qp = getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })).then(function (g) { return { data: feats(g).map(keepF), cut: cutOf(g) }; }, function () { return null; });
     var qo = getJSON(URL_OPS, Object.assign({}, wide, { outFields: OPS_FIELDS })).then(function (g) { return { ops: opsKeep(g), cut: cutOf(g) }; }, function () { return null; });
@@ -4366,12 +4366,12 @@
     var hits = wetHits(t), h;
     if (hits.length) {
       var by = {};
-      hits.forEach(function (q) { var i = wetInfo(q.properties), k = i.type || "Wetland"; by[k] = by[k] || { n: 0, ac: 0 }; by[k].n++; by[k].ac += i.acres; });
+      hits.forEach(function (q) { var i = wetInfo(q.properties), k = i.type || "Wetland"; if (WET_DROP.test(k)) k = k + " (open water)"; by[k] = by[k] || { n: 0, ac: 0 }; by[k].n++; by[k].ac += i.acres; });
       h = (t.hit ? "Mapped wetlands that touch this parcel, in whole or in part. The acres are for the whole mapped wetland, not only the part on this parcel.<br><br>" : "") + Object.keys(by).map(function (k) { return "<b>" + esc(k) + "</b>: " + by[k].n + " mapped" + (by[k].ac ? ", about " + fmtAcres(by[k].ac) + " acres in the records" : ""); }).join("<br>");
       h += "<br><br>A decision about building, clearing or filling needs a field survey, and wetlands can bring state and federal permit rules.";
     } else if (wetState === "fail") h = "The wetlands list did not load, so it was not checked here.";
     else if (wetState === "none") h = "Wetlands have not loaded for this view. Zoom in to about the half mile map scale and try again.";
-    else h = (t.hit ? "No mapped wetland in the data that has loaded touches this parcel." : "This spot is not inside a mapped wetland in the data that has loaded.") + " That does not mean there is no wetland. Small and some farmed wetlands are missing from the map. Lakes and rivers are left out here.";
+    else h = (t.hit ? "No mapped wetland in the data that has loaded touches this parcel." : "This spot is not inside a mapped wetland in the data that has loaded.") + " That does not mean there is no wetland. Small and some farmed wetlands are missing from the map." + (inRep ? "" : " Lakes and rivers are left out here.");
     return h + '<br><span class="mute">Source: US Fish and Wildlife Service, National Wetlands Inventory. Not a legal wetland determination. Wetlands load from about the half mile map scale.</span>';
   }
   // ---------- Public land: state forests, state parks and state game lands (DCNR Bureau of Forestry) ----------

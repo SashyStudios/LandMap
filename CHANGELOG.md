@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.20.2 (2026-12-22)
+- Reports now list lakes and rivers in the Wetlands section, as "Lake (open water)" or "Riverine (open water)", so a pond or lake on a property is no longer left out. The map layer still leaves them off, since the base map already draws them. The report no longer says lakes and rivers are left out.
+
 ## Build 5.20.1 (2026-12-22)
 - The card's picker is now labeled "What the report covers". The main button names what it will report on: "Learn about this property", "Learn about" and the title of a drawn area you are inside, or "Learn about this spot" with the size in brackets, such as "(500 ft)" or "(a quarter mile)". An area traced with Draw shows "Learn about this area". Help text updated to match.
 
