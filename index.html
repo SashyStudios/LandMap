@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.19.2 (report on a saved drawn area)";
+  var BUILD = "build 5.19.3 (report wording)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1946,7 +1946,7 @@
     sh.groups.slice(0, 6).forEach(function (g) { list.push(Math.round(g.n / mapped * 100) + "% " + esc(g.r.muname || "Unnamed soil")); });
     h += list.join("<br>") + (sh.groups.length > 6 ? "<br>and " + (sh.groups.length - 6) + " smaller soil areas" : "");
     if (dist) h += "<br><br>About " + Math.round(dist / mapped * 100) + "% is mapped as ground that was dug, filled or built up by people.";
-    if (sh.miss) h += "<br><span class=\"mute\">About " + Math.round(sh.miss / sh.total * 100) + "% of the outline has no soil area mapped.</span>";
+    if (sh.miss && Math.round(sh.miss / sh.total * 100) >= 1) h += "<br><span class=\"mute\">About " + Math.round(sh.miss / sh.total * 100) + "% of the outline has no soil area mapped.</span>";
     return h + '<br><span class="mute">Shares are estimated from sample points across the outline.</span>';
   }
   function parcelSoil(hit) {
@@ -2022,7 +2022,7 @@
   }
   // The layer wording was written for the map. In a report the data was fetched for this ground, and the map scale lines do not apply.
   function repClean(h) {
-    return String(h == null ? "" : h).replace(/in the data that has loaded/g, "in the data returned for this area")
+    return String(h == null ? "" : h).replace(/in the data that has loaded/g, "in the data returned")
       .replace(/\s*(Outlines and operation dots|Protected land|Public land|Flood zones|Wetlands) loads? from about the [a-z0-9 ]* map scale\./g, "");
   }
   function repShow(name, html, open) {

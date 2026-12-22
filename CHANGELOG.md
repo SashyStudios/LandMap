@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.19.3 (2026-12-22)
+- Report wording. The layer sections now say "in the data returned" instead of "in the data returned for this area", which read badly next to "touches this area". The soils section no longer shows "About 0% of the outline has no soil area mapped"; that line now only appears when at least 1% of the outline has no soil mapped.
+
 ## Build 5.19.2 (2026-12-22)
 - Press and hold inside an area you drew and saved (Draw, Area) and the size picker on the card now lists it first, as "Your drawn area" with its title, and it is selected by default. The report then covers that outline: the header names it and gives its acres, and the Area section says it is only as accurate as your tracing. Pick a radius from the same list to check a circle around the spot instead, or pick the drawn area again to switch back. Outside any drawn area the picker shows only the radius choices, as before. Only saved area pins are offered, not point pins or lines, and when more than one saved area holds the spot each one is listed.
 
