@@ -2,6 +2,14 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.18.0 (2026-12-22)
+- New: a Flood zones layer from FEMA's National Flood Hazard Layer. It shows the 1% annual chance zone (often called the 100-year flood zone), the regulatory floodway, the 0.2% annual chance zone (500-year) and areas of undetermined hazard. Land with minimal flood hazard is not shaded. Tap a zone for its FEMA zone letter, what it means and the base flood elevation where FEMA gives one. Loads from about the 2 mile map scale.
+- New: a Wetlands layer from the US Fish and Wildlife Service National Wetlands Inventory. Forested or shrub wetlands, emergent wetlands and ponds are drawn in different colors. Lakes and rivers are left to the base map. Tap one for its type, the inventory code and its size. Loads from about the half mile map scale, since the service returns at most 500 wetlands at a time.
+- Each layer has its own switch in Layers, a Key entry, a Layers help paragraph, a chip on the parcel card and spot card, and its own report section. A parcel counts as touching a zone or wetland when any part of it overlaps, including a long strip that crosses the parcel, and the report says that this does not show how much of the parcel is inside.
+- The wording says plainly what these maps are not: flood zones are only as current as FEMA's last study and do not mean a spot outside them cannot flood, flood insurance and lending use the official FEMA map, and the wetland map is not a legal wetland determination and misses small and some farmed wetlands.
+- If a server refuses the filter that leaves out minimal-hazard land or lakes and rivers, the app asks again without the filter and filters the results itself.
+- Not tested on a phone: I could not query either service from here. FEMA's page blocked my reader, so the layer and field names come from FEMA's legend and from copies of the same layer.
+
 ## Build 5.17.18 (2026-12-22)
 - New: the Camping line on state forest popups and the report now ends with a pack it out line. For Pinchot it says there are no trash cans or other facilities at state forest campsites, so pack out everything you pack in and leave the spot cleaner than you found it, which matches the state's Pinchot camping page. Other state forests get the same advice worded as good practice, since only the Pinchot page was checked.
 

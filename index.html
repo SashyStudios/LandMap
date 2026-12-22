@@ -218,6 +218,10 @@
   <div><i style="background:#ede7f6;border:2px solid #7c4dff;border-radius:50%"></i>State record of a quarry or mine operation (tap for details)</div>
   <div><i style="background:rgba(76,175,80,.25);border:1px dashed #1b8a3a"></i>Protected land under a conservation easement (tap for details)</div>
   <div><i style="background:rgba(38,198,218,.25);border:2px solid #00838f"></i>State forest, state park or state game land (tap for details)</div>
+  <div><i style="background:rgba(57,73,171,.3);border:1px solid #3949ab"></i>FEMA flood zone, 1% annual chance (tap for details)</div>
+  <div><i style="background:rgba(26,35,126,.45);border:2px solid #1a237e"></i>FEMA regulatory floodway (tap for details)</div>
+  <div><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
+  <div><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
@@ -375,6 +379,8 @@
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
     <label class="chk"><input type="checkbox" id="lyCons"> Show protected land (conservation easements)</label>
     <label class="chk"><input type="checkbox" id="lyPub"> Show public land (state forests, parks, game lands)</label>
+    <label class="chk"><input type="checkbox" id="lyFlood"> Show flood zones (FEMA)</label>
+    <label class="chk"><input type="checkbox" id="lyWet"> Show wetlands (US Fish and Wildlife)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
@@ -430,6 +436,12 @@
     <h4>Public land</h4>
     <p><span class="sw" style="background:rgba(38,198,218,.3);border:2px solid #00838f"></span>Blue-green outlines are state forests, state parks and state game lands, which are land the state owns. Tap one for its name and who manages it. Being public land does not mean every part is open every day. Closures, hunting seasons and rules are set and posted by the state and differ between forests, parks and game lands, so check with them before you go. Private land can sit inside the outline, and edges can be approximate. Federal land and county or town parks are not in this layer yet.</p>
 
+    <h4>Flood zones</h4>
+    <p><span class="sw" style="background:rgba(57,73,171,.3);border:1px solid #3949ab"></span>These are FEMA flood hazard zones from its flood insurance rate maps. The blue zone has a 1% chance of flooding in any year, often called the 100-year flood zone. The darker blue is the regulatory floodway, the channel and the land beside it that must stay clear to carry floodwater. The light dashed zone has a 0.2% chance each year, the 500-year zone. Land with minimal flood hazard is not shaded. A spot outside every zone can still flood. The maps are only as current as FEMA's last study for each community, and flood insurance and lending decisions use the official FEMA map, not this one.</p>
+
+    <h4>Wetlands</h4>
+    <p><span class="sw" style="background:rgba(192,202,51,.35);border:1px solid #827717"></span>These are wetlands mapped by the US Fish and Wildlife Service from aerial photos. Tap one for its type and size. Open water such as lakes and rivers is left to the base map. The map is not a legal wetland determination. Small wetlands and some farmed wetlands are missing, and a wetland can be on the ground without being on the map. A decision about building or clearing needs a field survey.</p>
+
     <h4>Rock key and the center label</h4>
     <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from its own button on the map, right under the Key button. A Rock color key or Soil color key button appears there whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
 
@@ -458,10 +470,10 @@
     <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
 
     <h4>When nothing shows up</h4>
-    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
+    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA (conservation easements), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -650,7 +662,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.18 (pack it out line)";
+  var BUILD = "build 5.18.0 (flood zones and wetlands)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -675,6 +687,10 @@
   var URL_SDA      = "https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest";   // federal soil survey tables (tap lookup)
   var URL_CONS     = "https://imagery.pasda.psu.edu/server/rest/services/pasda/WeConservePA/MapServer/";   // layer 0 conservation easements, layer 1 farm easements (layer names carry a date, ids could renumber)
   var URL_PUB      = "https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/StateForests/FeatureServer/0/query";   // DCNR Bureau of Forestry: state forest, state park and state game land polygons
+  var URL_FLOOD    = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query";   // FEMA National Flood Hazard Layer, Flood Hazard Zones
+  var URL_WET      = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0/query";   // US Fish and Wildlife Service National Wetlands Inventory
+  var ZOOM_FLOOD = 12;          // flood zones load from about the 2 mile scale
+  var ZOOM_WET = 14;            // wetlands are many and the service returns at most 500 at a time, so they load from about the half mile scale
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
@@ -872,6 +888,8 @@
   var quarryOn = lsGet("ms_quarry", "1") !== "0";
   var consOn = lsGet("ms_cons", "1") !== "0";
   var pubOn = lsGet("ms_pub", "1") !== "0";
+  var floodOn = lsGet("ms_flood", "1") !== "0";
+  var wetOn = lsGet("ms_wet", "1") !== "0";
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
   var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
@@ -959,6 +977,8 @@
   var quarryLayer = L.layerGroup();
   var consLayer = L.layerGroup();
   var pubLayer = L.layerGroup();
+  var floodLayer = L.layerGroup(), wetLayer = L.layerGroup();
+  var floodData = [], floodState = "none", wetData = [], wetState = "none";   // states: none, ok or fail
   var pubData = [], pubState = "none";   // pubState: none, ok or fail
   var consData = [], consState = "none";   // consState: none, ok, part (one of two lists missing) or fail
   var quarryData = [], quarryOps = [], opsState = "none";   // opsState: none, ok or fail for the state operations list
@@ -971,6 +991,8 @@
   if (quarryOn) quarryLayer.addTo(map);
   if (consOn) consLayer.addTo(map);
   if (pubOn) pubLayer.addTo(map);
+  if (floodOn) floodLayer.addTo(map);
+  if (wetOn) wetLayer.addTo(map);
   if (parcelsOn) parcelLayer.addTo(map);
   if (pipesOn) pipesLayer.addTo(map);
 
@@ -1800,12 +1822,12 @@
       $("cardTitle").textContent = titleCase(t.pr.MUNICIPA_1 || "Property");
       $("cardSub").textContent = "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
       var m = parcelMines(t.hit); t.mines = m;
-      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t) + consChips(t) + pubChips(t);
+      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
       if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
     } else {
       $("cardTitle").textContent = "Selected spot";
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
-      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t);
+      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
     }
     $("cardMore").textContent = t.hit ? "Learn everything about this parcel" : "Learn about this spot";
   }
@@ -1971,6 +1993,8 @@
       rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0 || opsNear(t).length > 0, html: quarryBody(t) });
       rep.secs.push({ id: "cons", title: "Protected land", open: consHits(t).length > 0, html: consBody(t) });
       rep.secs.push({ id: "pub", title: "Public land", open: pubHits(t).length > 0, html: pubBody(t) });
+      rep.secs.push({ id: "flood", title: "Flood zone", open: floodHits(t).length > 0, html: floodBody(t) });
+      rep.secs.push({ id: "wet", title: "Wetlands", open: wetHits(t).length > 0, html: wetBody(t) });
       if (findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
       rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit, false) });
@@ -3678,6 +3702,8 @@
       if (quarryOn) need.push("quarries");
       if (consOn) need.push("protected land");
     }
+    if (floodOn && z < ZOOM_FLOOD) need.push("flood zones");
+    if (wetOn && z < ZOOM_WET) need.push("wetlands");
     return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
   }
   function updateZoomHint() {
@@ -3694,11 +3720,13 @@
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
     if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; }
     if (z < ZOOM_PUB) { pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+    if (z < ZOOM_FLOOD) { floodLayer.clearLayers(); floodData = []; floodState = "none"; }
+    if (z < ZOOM_WET) { wetLayer.clearLayers(); wetData = []; wetState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
-    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
     var tok = ++viewTok, cleared = {};
@@ -3762,6 +3790,15 @@
       var pubOff = z >= 13 ? 0.00001 : z === 12 ? 0.0001 : z === 11 ? 0.0002 : 0.0004;
       track("public land", getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: pubOff })))
         .then(function (g) { if (tok !== viewTok) return; fresh(pubLayer); addPub(g); }).catch(function (e) { if (tok === viewTok) pubState = "fail"; layerFail("Public land", e); });
+    }
+    if (floodOn && z >= ZOOM_FLOOD) {
+      var floodOff = z >= 14 ? 0.00001 : z === 13 ? 0.00003 : 0.0001;
+      track("flood zones", askFiltered(URL_FLOOD, Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: floodOff }), FLOOD_WHERE))
+        .then(function (g) { if (tok !== viewTok) return; fresh(floodLayer); addFlood(g); }).catch(function (e) { if (tok === viewTok) floodState = "fail"; layerFail("Flood zones", e); });
+    }
+    if (wetOn && z >= ZOOM_WET) {
+      track("wetlands", askFiltered(URL_WET, Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00001 }), WET_WHERE))
+        .then(function (g) { if (tok !== viewTok) return; fresh(wetLayer); addWet(g); }).catch(function (e) { if (tok === viewTok) wetState = "fail"; layerFail("Wetlands", e); });
     }
     if (springsOn && ptsOk) {
       var sHit = springsFind(map.getBounds());
@@ -3990,6 +4027,172 @@
       if (consState === "part") h += " One of the two lists did not load, so this check may be incomplete.";
     }
     return h + '<br><span class="mute">Source: WeConservePA, through PASDA, updated quarterly. Outlines can be approximate. Protected land loads from about the 1 mile map scale.</span>';
+  }
+  // ---------- Flood zones (FEMA) and wetlands (US Fish and Wildlife) ----------
+  // Ask with a server filter, and if the server refuses the filter (not a timeout) ask again without it. The pieces are filtered again here either way.
+  function askFiltered(url, pr, where) {
+    return getJSON(url, Object.assign({}, pr, { where: where })).catch(function (e) {
+      if (/timed out/i.test(String((e && e.message) || ""))) throw e;
+      return getJSON(url, Object.assign({}, pr, { where: "1=1" }));
+    });
+  }
+  // Two lines cross when each separates the ends of the other
+  function segCross(a, b, c, d) {
+    function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
+    var o1 = o(a, b, c), o2 = o(a, b, d), o3 = o(c, d, a), o4 = o(c, d, b);
+    return o1 !== 0 && o2 !== 0 && o3 !== 0 && o4 !== 0 && (o1 > 0) !== (o2 > 0) && (o3 > 0) !== (o4 > 0);
+  }
+  // True when two outlines overlap: a corner of one is inside the other, or their edges cross. Catches a long strip, such as a floodplain, that runs across a parcel.
+  function shapesTouch(g1, g2) {
+    var P1 = polysOf(g1), P2 = polysOf(g2);
+    if (!P1.length || !P2.length) return false;
+    var b1 = polysBox(P1), b2 = polysBox(P2);
+    if (b1[0] > b2[2] || b2[0] > b1[2] || b1[1] > b2[3] || b2[1] > b1[3]) return false;
+    if (quarryTouches(g1, g2)) return true;
+    for (var i = 0; i < P1.length; i++) for (var j = 0; j < P2.length; j++) {
+      var r1 = P1[i][0], r2 = P2[j][0];
+      for (var a = 1; a < r1.length; a++) {
+        var x0 = r1[a - 1][0], x1 = r1[a][0], y0 = r1[a - 1][1], y1 = r1[a][1];
+        if (Math.max(x0, x1) < b2[0] || Math.min(x0, x1) > b2[2] || Math.max(y0, y1) < b2[1] || Math.min(y0, y1) > b2[3]) continue;
+        for (var c = 1; c < r2.length; c++) if (segCross(r1[a - 1], r1[a], r2[c - 1], r2[c])) return true;
+      }
+    }
+    return false;
+  }
+  function hitsOf(list, t) {
+    return t.hit ? list.filter(function (q) { return shapesTouch(q.geometry, t.hit.geometry); }) : list.filter(function (q) { return geomHas(q.geometry, t.ll.lng, t.ll.lat); });
+  }
+
+  var FLOOD_FIELDS = "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE";
+  var FLOOD_WHERE = "(ZONE_SUBTY IS NULL OR ZONE_SUBTY NOT LIKE '%MINIMAL%')";
+  var FLOOD_TEXT = "A flood hazard zone from FEMA's flood insurance rate map. A 1% zone has a 1 in 100 chance of flooding in any year, which is not the same as once in 100 years. A spot outside every zone can still flood. The map is only as current as FEMA's last study for the community, and flood insurance and lending decisions use the official FEMA map, not this one.";
+  function floodInfo(p) {
+    p = p || {};
+    var zone = consNice(pickCI(p, "fld_zone")), sub = consNice(pickCI(p, "zone_subty")), sfha = String(pickCI(p, "sfha_tf") || "").toUpperCase(), bfe = pickCI(p, "static_bfe");
+    var cat, label;
+    if (/floodway/i.test(sub)) { cat = "way"; label = "Regulatory floodway"; }
+    else if (/^(A|AE|AH|AO|AR|A99|V|VE)$/i.test(zone) || sfha === "T") { cat = "sfha"; label = "1% annual chance flood hazard (often called the 100-year flood zone)"; }
+    else if (/0\.2/.test(sub)) { cat = "x02"; label = "0.2% annual chance flood hazard (the 500-year zone)"; }
+    else if (/^D$/i.test(zone)) { cat = "other"; label = "Area of undetermined flood hazard"; }
+    else if (/minimal/i.test(sub)) { cat = ""; label = ""; }
+    else { cat = "other"; label = sub ? opsNice(sub) : "Other FEMA flood zone"; }
+    return { cat: cat, label: label, zone: zone, sub: sub, bfe: isNum(bfe) && bfe > -900 ? bfe : null };
+  }
+  var FLOOD_RANK = { way: 0, sfha: 1, x02: 2, other: 3 };
+  function floodShort(i) { return i.cat === "way" ? "Regulatory floodway" : i.cat === "sfha" ? "1% annual chance" : i.cat === "x02" ? "0.2% annual chance" : "Flood zone"; }
+  function floodRows(i) {
+    var rows = ["FEMA flood zone: " + esc(i.zone || "not recorded"), esc(i.label)];
+    if (i.bfe !== null) rows.push("FEMA base flood elevation: " + esc(String(Math.round(i.bfe * 10) / 10)) + " ft (see the FEMA map for the elevation datum)");
+    return rows;
+  }
+  function floodHtml(p, ll) {
+    var i = floodInfo(p);
+    return "<b>" + esc(floodShort(i)) + (i.zone ? ", zone " + esc(i.zone) : "") + "</b><br>" + floodRows(i).join("<br>") + "<br><i>" + esc(FLOOD_TEXT) + "</i><br><span class=\"mute\">Source: FEMA National Flood Hazard Layer.</span>" + coordLinks(ll.lat, ll.lng);
+  }
+  function addFlood(g) {
+    tooMany(g, "Flood zones");
+    var feats = ((g && g.features) || []).filter(function (f) { return f && f.geometry && floodInfo(f.properties).cat; });
+    floodData = feats.map(function (f) { return { geometry: f.geometry, properties: f.properties || {} }; });
+    floodState = "ok";
+    var layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
+      style: function (f) {
+        var c = floodInfo(f.properties).cat;
+        if (c === "way") return { color: "#1a237e", weight: 2, fillColor: "#1a237e", fillOpacity: 0.4 };
+        if (c === "sfha") return { color: "#3949ab", weight: 1, fillColor: "#3949ab", fillOpacity: 0.28 };
+        if (c === "x02") return { color: "#5c6bc0", weight: 1, dashArray: "5 4", fillColor: "#9fa8da", fillOpacity: 0.22 };
+        return { color: "#7986cb", weight: 1, dashArray: "2 4", fillColor: "#c5cae9", fillOpacity: 0.2 };
+      },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(floodHtml(f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(floodLayer);
+    layer.bringToBack();
+  }
+  function floodHits(t) { return floodOn ? hitsOf(floodData, t) : []; }
+  function floodChips(t) {
+    var seen = {}, kinds = [];
+    floodHits(t).forEach(function (q) { var i = floodInfo(q.properties), k = floodShort(i) + (i.zone ? " (" + i.zone + ")" : ""); if (!seen[k]) { seen[k] = 1; kinds.push({ k: k, r: FLOOD_RANK[i.cat] }); } });
+    kinds.sort(function (a, b) { return a.r - b.r; });
+    return kinds.slice(0, 2).map(function (x) { return '<span class="cchip">Flood zone: ' + esc(x.k) + "</span>"; }).join("");
+  }
+  function floodBody(t) {
+    if (!floodOn) return "The Flood zones layer is switched off. Turn it on in Layers.";
+    var hits = floodHits(t), h;
+    if (hits.length) {
+      var seen = {}, rows = [];
+      hits.forEach(function (q) { var i = floodInfo(q.properties), k = i.cat + "|" + i.zone + "|" + i.bfe; if (seen[k]) return; seen[k] = 1; rows.push(i); });
+      rows.sort(function (a, b) { return FLOOD_RANK[a.cat] - FLOOD_RANK[b.cat]; });
+      h = (t.hit ? "FEMA flood zones that touch this parcel, in whole or in part. This does not say how much of it is inside a zone.<br><br>" : "") + rows.slice(0, 4).map(function (i) { return "<b>" + esc(floodShort(i)) + (i.zone ? ", zone " + esc(i.zone) : "") + "</b><br>" + floodRows(i).join("<br>"); }).join("<br><br>");
+      h += "<br><br>Flood insurance and lending decisions use the official FEMA map. Check it, and ask the town's floodplain office, before you buy or build.";
+    } else if (floodState === "fail") h = "The flood zone list did not load, so it was not checked here.";
+    else if (floodState === "none") h = "Flood zones have not loaded for this view. Zoom in to about the 2 mile map scale and try again.";
+    else h = (t.hit ? "No FEMA flood hazard zone in the data that has loaded touches this parcel." : "This spot is not inside a FEMA flood hazard zone in the data that has loaded.") + " That does not mean it cannot flood. Some areas have no FEMA study, and the maps are only as current as the last study.";
+    return h + '<br><span class="mute">Source: FEMA National Flood Hazard Layer. Land with minimal flood hazard is not shaded. Flood zones load from about the 2 mile map scale.</span>';
+  }
+
+  var WET_FIELDS = "ATTRIBUTE,WETLAND_TYPE,ACRES";
+  var WET_WHERE = "WETLAND_TYPE NOT IN ('Lake','Riverine','Estuarine and Marine Deepwater','Estuarine and Marine Wetland')";
+  var WET_DROP = /^(lake|riverine|estuarine and marine deepwater|estuarine and marine wetland)$/i;
+  var WET_TEXT = "A wetland mapped by the US Fish and Wildlife Service from aerial photos. It is not a legal wetland determination. Small wetlands and some farmed wetlands are missing, and a wetland can be on the ground without being on the map. A decision about building or clearing needs a field survey.";
+  function wetInfo(p) {
+    p = p || {};
+    var ac = pickCI(p, "acres");
+    return { type: consNice(pickCI(p, "wetland_type")), code: consNice(pickCI(p, "attribute")), acres: isNum(ac) && ac > 0 ? ac : 0 };
+  }
+  function wetRows(i) {
+    var rows = [];
+    if (i.code) rows.push("National Wetlands Inventory code: " + esc(i.code));
+    if (i.acres) rows.push("About " + fmtAcres(i.acres) + " acres (the whole mapped wetland)");
+    return rows;
+  }
+  function wetStyle(type) {
+    if (/forested|shrub/i.test(type)) return { color: "#33691e", fillColor: "#9ccc65" };
+    if (/emergent/i.test(type)) return { color: "#827717", fillColor: "#c0ca33" };
+    if (/pond/i.test(type)) return { color: "#0277bd", fillColor: "#4fc3f7" };
+    return { color: "#6d4c41", fillColor: "#bcaaa4" };
+  }
+  function wetHtml(p, ll) {
+    var i = wetInfo(p);
+    return "<b>" + esc(i.type || "Wetland") + "</b><br>" + wetRows(i).join("<br>") + "<br><i>" + esc(WET_TEXT) + "</i><br><span class=\"mute\">Source: US Fish and Wildlife Service, National Wetlands Inventory.</span>" + coordLinks(ll.lat, ll.lng);
+  }
+  function addWet(g) {
+    tooMany(g, "Wetlands");
+    var feats = ((g && g.features) || []).filter(function (f) { return f && f.geometry && !WET_DROP.test(wetInfo(f.properties).type); });
+    wetData = feats.map(function (f) { return { geometry: f.geometry, properties: f.properties || {} }; });
+    wetState = "ok";
+    var layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
+      style: function (f) { var c = wetStyle(wetInfo(f.properties).type); return { color: c.color, weight: 1, fillColor: c.fillColor, fillOpacity: 0.35 }; },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(wetHtml(f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(wetLayer);
+    layer.bringToBack();
+  }
+  function wetHits(t) { return wetOn ? hitsOf(wetData, t) : []; }
+  function wetChips(t) {
+    var hits = wetHits(t);
+    if (!hits.length) return "";
+    if (!t.hit) return '<span class="cchip">Mapped wetland: ' + esc(wetInfo(hits[0].properties).type || "wetland") + "</span>";
+    return '<span class="cchip">' + hits.length + " mapped wetland" + (hits.length === 1 ? "" : "s") + " on or touching it</span>";
+  }
+  function wetBody(t) {
+    if (!wetOn) return "The Wetlands layer is switched off. Turn it on in Layers.";
+    var hits = wetHits(t), h;
+    if (hits.length) {
+      var by = {};
+      hits.forEach(function (q) { var i = wetInfo(q.properties), k = i.type || "Wetland"; by[k] = by[k] || { n: 0, ac: 0 }; by[k].n++; by[k].ac += i.acres; });
+      h = (t.hit ? "Mapped wetlands that touch this parcel, in whole or in part. The acres are for the whole mapped wetland, not only the part on this parcel.<br><br>" : "") + Object.keys(by).map(function (k) { return "<b>" + esc(k) + "</b>: " + by[k].n + " mapped" + (by[k].ac ? ", about " + fmtAcres(by[k].ac) + " acres in the records" : ""); }).join("<br>");
+      h += "<br><br>A decision about building, clearing or filling needs a field survey, and wetlands can bring state and federal permit rules.";
+    } else if (wetState === "fail") h = "The wetlands list did not load, so it was not checked here.";
+    else if (wetState === "none") h = "Wetlands have not loaded for this view. Zoom in to about the half mile map scale and try again.";
+    else h = (t.hit ? "No mapped wetland in the data that has loaded touches this parcel." : "This spot is not inside a mapped wetland in the data that has loaded.") + " That does not mean there is no wetland. Small and some farmed wetlands are missing from the map. Lakes and rivers are left out here.";
+    return h + '<br><span class="mute">Source: US Fish and Wildlife Service, National Wetlands Inventory. Not a legal wetland determination. Wetlands load from about the half mile map scale.</span>';
   }
   // ---------- Public land: state forests, state parks and state game lands (DCNR Bureau of Forestry) ----------
   var PUB_FIELDS = "SubType,DistrictName,SF_Name,WnaType,WnaName,StParkName,SGL_No,LandManager,Acreage";
@@ -4467,7 +4670,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; pubLayer.clearLayers(); pubData = []; pubState = "none"; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; pubLayer.clearLayers(); pubData = []; pubState = "none"; floodLayer.clearLayers(); floodData = []; floodState = "none"; wetLayer.clearLayers(); wetData = []; wetState = "none"; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
@@ -4946,7 +5149,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPub").checked = pubOn; $("lyTrails").checked = trailsOn; $("lyTrailLabels").checked = trailLabelsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyTrailLabels").checked = trailLabelsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
@@ -4984,6 +5187,14 @@
   $("lyPub").onchange = function () {
     pubOn = this.checked; lsSet("ms_pub", pubOn ? "1" : "0");
     if (pubOn) { pubLayer.addTo(map); reloadData(); } else { map.removeLayer(pubLayer); pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+  };
+  $("lyFlood").onchange = function () {
+    floodOn = this.checked; lsSet("ms_flood", floodOn ? "1" : "0");
+    if (floodOn) { floodLayer.addTo(map); reloadData(); } else { map.removeLayer(floodLayer); floodLayer.clearLayers(); floodData = []; floodState = "none"; }
+  };
+  $("lyWet").onchange = function () {
+    wetOn = this.checked; lsSet("ms_wet", wetOn ? "1" : "0");
+    if (wetOn) { wetLayer.addTo(map); reloadData(); } else { map.removeLayer(wetLayer); wetLayer.clearLayers(); wetData = []; wetState = "none"; }
   };
   $("lyCross").onchange = function () { crossOn = this.checked; lsSet("ms_cross", crossOn ? "1" : "0"); crossKey = ""; updateCross(); };
   $("lyParcels").onchange = function () {
