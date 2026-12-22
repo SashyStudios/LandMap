@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.11 (2026-12-22)
+- Fix: the state quarry and mine operation records were being picked by the word "quarry" in the site name. The state keeps several records per site, such as discharge points and stormwater permits, so a discharge point at a quarry could show as a quarry. The type now comes from the state's own type column, and only surface and underground mine records are kept.
+- Fix: underground mine records were being skipped because the state calls them "Underground Mine". They are now kept.
+- Fix: the type shown in the popup repeated the site name. It now shows the real type, the state's size class and the status.
+- Change: records the state marks as proposed but never built are left out, and the permit holder name is no longer requested or shown, since small quarries list a private person.
+
 ## Build 5.17.10 (2026-12-22)
 - New: the Quarries layer now also reads the state's list of quarry and non-coal mine operations, shown as light dots with a violet edge. The permit outlines are the state's historic list and miss quarries that are working today, as found at a working quarry that showed no outline. Tapping a dot shows the site name, company, type and status. The property card and report name any such record on the parcel or within about half a mile of a picked spot.
 - Fix: the Quarries line in the report now says that a missing outline does not mean there is no quarry.

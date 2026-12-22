@@ -640,7 +640,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.10 (quarry records, report wording)";
+  var BUILD = "build 5.17.11 (quarry record types)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3863,29 +3863,36 @@
     layer.bringToBack();
   }
   // State list of non-coal mining operations (dots). This list holds quarries that are working today, which the historic permit outlines can miss.
-  var OPS_FIELDS = "SITE_NAME,CLIENT_NAM,PRIMARY_FA,SUB_FACILI,SUB_FACI_2,SUB_FACI_3,SITE_STATU";
-  var OPS_KEEP = /surface mine|deep mine|quarry/i;
+  var OPS_FIELDS = "SITE_NAME,SUB_FACI_2,SUB_FACI_3,SITE_STATU,PRIMARY__3";
+  // The state keeps one record per permit or facility at a site. The kind is in SUB_FACI_2 (Surface Mine, Underground Mine, NPDES Discharge Point, Mining Stormwater GP, Mineral Preparation Plant and so on), so only the mine records are kept.
+  var OPS_KEEP = /surface mine|underground mine|deep mine/i;
+  var OPS_DROP = /never materialized/i;
   var OPS_NEAR_M = 805;   // about half a mile
-  var OPS_TEXT = "A state record of a quarry or other non-coal mine operation. The dot marks where the state has the site on file, which may be an entrance or an office and not the edge of the pit. Records include operations that have closed.";
+  var OPS_TEXT = "A state record of a quarry or other non-coal mine operation. The dot marks where the state has the site on file, which may be an entrance or an office and not the edge of the pit. Records include operations that have closed or been reclaimed.";
+  function opsNice(s) { return String(s).toLowerCase().replace(/(^|[\s(-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
   function opsInfo(p) {
     p = p || {};
-    var types = [pickCI(p, "sub_facili"), pickCI(p, "sub_faci_2"), pickCI(p, "sub_faci_3")].map(quarryText).filter(Boolean);
-    var kind = types.filter(function (t) { return OPS_KEEP.test(t); })[0] || "";
-    return { name: quarryText(pickCI(p, "site_name")), company: quarryText(pickCI(p, "client_nam")), kind: kind, status: quarryText(pickCI(p, "site_statu")) };
+    var kind = quarryText(pickCI(p, "sub_faci_2")), status = quarryText(pickCI(p, "site_statu")) || quarryText(pickCI(p, "sub_faci_3")), size = quarryText(pickCI(p, "primary__3"));
+    var keep = OPS_KEEP.test(kind) && !OPS_DROP.test(status);
+    return { name: quarryText(pickCI(p, "site_name")), kind: keep ? opsNice(kind) : "", status: status ? opsNice(status) : "", size: size ? opsNice(size) : "" };
   }
   function opsRows(i) {
     var rows = ["Type: " + (i.kind || "not recorded")];
-    if (i.company) rows.push("Company: " + i.company);
+    if (i.size) rows.push("State size class: " + i.size);
     if (i.status) rows.push("Status: " + i.status);
     return rows;
   }
   function addQuarryOps(g) {
     tooMany(g, "Quarry operations");
-    var keep = [];
+    var keep = [], seen = {};
     ((g && g.features) || []).forEach(function (f) {
       if (!f || !f.geometry || f.geometry.type !== "Point") return;
       var i = opsInfo(f.properties), c = f.geometry.coordinates;
-      if (i.kind && c && c.length > 1) keep.push({ lat: c[1], lng: c[0], info: i });
+      if (!i.kind || !c || c.length < 2) return;
+      var key = i.name + "|" + i.kind + "|" + c[0].toFixed(4) + "," + c[1].toFixed(4);
+      if (seen[key]) return;
+      seen[key] = 1;
+      keep.push({ lat: c[1], lng: c[0], info: i });
     });
     quarryOps = keep; opsState = "ok";
     keep.forEach(function (o) { plainDot([o.lat, o.lng], "#ede7f6", "#7c4dff", 6, opsRows(o.info), o.info.name || "Quarry or non-coal mine record", ["pit"], OPS_TEXT).addTo(quarryLayer); });
