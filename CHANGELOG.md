@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.19.4 (2026-12-22)
+- The soils line that lists drainage shares no longer shows classes that round to 0%, such as "0% not rated". The colored bar still counts them.
+
 ## Build 5.19.3 (2026-12-22)
 - Report wording. The layer sections now say "in the data returned" instead of "in the data returned for this area", which read badly next to "touches this area". The soils section no longer shows "About 0% of the outline has no soil area mapped"; that line now only appears when at least 1% of the outline has no soil mapped.
 
