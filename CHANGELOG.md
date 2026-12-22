@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.15 (2026-12-22)
+- Change: the Public land layer now loads from about the 10 mile map scale instead of the 1 mile scale, so you can scan a county for state forests, parks and game lands and zoom into them. The other layers keep their closer cutoffs.
+- Change: farther out, the outlines are simplified so they load faster. Zoomed in close they are drawn in full detail.
+- Change: the notice at the top no longer asks you to zoom in closer for public land.
+- Not tested on a phone: I could not query the state service from here. A county-sized area could be slow, and the service returns at most 1000 pieces at a time, which would show a "too many" notice.
+
 ## Build 5.17.14 (2026-12-22)
 - New: a Public land layer showing state forests (including Pinchot State Forest), state parks and state game lands, from the Pennsylvania DCNR Bureau of Forestry. Blue-green outlines; tap one for the name, the kind of land, who manages it, the forest district and the acres. Press and hold on a spot or parcel and the card shows a public land chip. The report has a Public land section. A switch in Layers turns it off.
 - The wording says that public land is not open every day everywhere: closures, hunting seasons and rules are set and posted by the state, and private land can sit inside an outline. Federal land and county or town parks are not in this layer yet.

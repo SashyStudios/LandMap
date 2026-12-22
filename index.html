@@ -458,7 +458,7 @@
     <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
 
     <h4>When nothing shows up</h4>
-    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, public land, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
+    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
     <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA (conservation easements), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
@@ -650,7 +650,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.14 (public land layer)";
+  var BUILD = "build 5.17.15 (public land farther out)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -691,6 +691,7 @@
   var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
   var ZOOM_PARCELS = 16;        // property lines are dense, so they load only when zoomed in close
   var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
+  var ZOOM_PUB = 10;            // state forests, parks and game lands are large and few, so they load from about the 10 mile scale
   var ZOOM_PIPES = 10;          // pipelines are few, so they load from much farther out
   var TAP_R = 13;               // invisible tap circle around map dots, in pixels
   var PIPE_HIT = 16;            // invisible tap strip along pipelines, in pixels
@@ -3676,7 +3677,6 @@
       if (waterOn) need.push("water wells");
       if (quarryOn) need.push("quarries");
       if (consOn) need.push("protected land");
-      if (pubOn) need.push("public land");
     }
     return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
   }
@@ -3692,12 +3692,13 @@
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
-    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; }
+    if (z < ZOOM_PUB) { pubLayer.clearLayers(); pubData = []; pubState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
-    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
     var tok = ++viewTok, cleared = {};
@@ -3756,8 +3757,10 @@
       track("protected land", Promise.all([one(0), one(1)]).then(function (r) { if (r[0].__err && r[1].__err) throw r[0].__err; return r; }))
         .then(function (r) { if (tok !== viewTok) return; fresh(consLayer); addCons(r); }).catch(function (e) { if (tok === viewTok) consState = "fail"; layerFail("Protected land", e); });
     }
-    if (pubOn && ptsOk) {
-      track("public land", getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00001 })))
+    if (pubOn && z >= ZOOM_PUB) {
+      // Farther out the outlines are simplified, since the shapes are large and a screen pixel covers a lot of ground
+      var pubOff = z >= 13 ? 0.00001 : z === 12 ? 0.0001 : z === 11 ? 0.0002 : 0.0004;
+      track("public land", getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: pubOff })))
         .then(function (g) { if (tok !== viewTok) return; fresh(pubLayer); addPub(g); }).catch(function (e) { if (tok === viewTok) pubState = "fail"; layerFail("Public land", e); });
     }
     if (springsOn && ptsOk) {
@@ -4047,9 +4050,9 @@
       h = hits.slice(0, 4).map(function (q) { var i = pubInfo(q.properties); return "<b>" + esc(i.name) + "</b><br>" + pubRows(i).join("<br>"); }).join("<br><br>") + (hits.length > 4 ? "<br><br>and " + (hits.length - 4) + " more" : "");
       h += "<br><br>Being public land does not mean every part is open every day. Closures, hunting seasons and rules are set and posted by the state, so check with them before you go.";
     } else if (pubState === "fail") h = "The public land list did not load, so it was not checked here.";
-    else if (pubState === "none") h = "Public land has not loaded for this view. Zoom in to about the 1 mile map scale and try again.";
+    else if (pubState === "none") h = "Public land has not loaded for this view. Zoom in to about the 10 mile map scale and try again.";
     else h = (t.hit ? "No state forest, state park or state game land outline in the data that has loaded touches this parcel." : "This spot is not inside a state forest, state park or state game land outline in the data that has loaded.") + " That does not prove the land is private. Federal land and county or town parks are not in this layer yet.";
-    return h + '<br><span class="mute">Source: PA DCNR, Bureau of Forestry. Edges can be approximate, and private land can sit inside an outline. Public land loads from about the 1 mile map scale.</span>';
+    return h + '<br><span class="mute">Source: PA DCNR, Bureau of Forestry. Edges can be approximate, and private land can sit inside an outline. Public land loads from about the 10 mile map scale.</span>';
   }
   // ---------- Quarries: state permit outlines for non-coal (industrial mineral) surface mines ----------
   var QUARRY_TEXT = "A violet outline like this is a state permit area for mining stone, sand, clay or other non-coal minerals. Older outlines were traced from scanned paper permit maps, so the edge can sit off from the real pit, and the list includes closed operations. The material comes from the state record and may be blank or general.";
