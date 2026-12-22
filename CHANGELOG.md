@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.19.5 (2026-12-22)
+- The soils list now says "and 1 smaller soil area" when there is one, instead of "1 smaller soil areas".
+
 ## Build 5.19.4 (2026-12-22)
 - The soils line that lists drainage shares no longer shows classes that round to 0%, such as "0% not rated". The colored bar still counts them.
 

@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.19.4 (soil line fix)";
+  var BUILD = "build 5.19.5 (soil list plural)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1944,7 +1944,7 @@
     var h = '<span class="mute">Soil by drainage, share of the property</span><div class="rbar">' + bar + "</div>";
     h += Object.keys(dr).sort(function (a, b) { return dr[b] - dr[a]; }).filter(function (d) { return Math.round(dr[d] / mapped * 100) >= 1; }).map(function (d) { return Math.round(dr[d] / mapped * 100) + "% " + esc(d.toLowerCase()); }).join(", ") + "<br><br>";
     sh.groups.slice(0, 6).forEach(function (g) { list.push(Math.round(g.n / mapped * 100) + "% " + esc(g.r.muname || "Unnamed soil")); });
-    h += list.join("<br>") + (sh.groups.length > 6 ? "<br>and " + (sh.groups.length - 6) + " smaller soil areas" : "");
+    h += list.join("<br>") + (sh.groups.length > 6 ? "<br>and " + plural(sh.groups.length - 6, "smaller soil area", "smaller soil areas") : "");
     if (dist) h += "<br><br>About " + Math.round(dist / mapped * 100) + "% is mapped as ground that was dug, filled or built up by people.";
     if (sh.miss && Math.round(sh.miss / sh.total * 100) >= 1) h += "<br><span class=\"mute\">About " + Math.round(sh.miss / sh.total * 100) + "% of the outline has no soil area mapped.</span>";
     return h + '<br><span class="mute">Shares are estimated from sample points across the outline.</span>';
