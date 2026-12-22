@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.19.2 (2026-12-22)
+- Press and hold inside an area you drew and saved (Draw, Area) and the size picker on the card now lists it first, as "Your drawn area" with its title, and it is selected by default. The report then covers that outline: the header names it and gives its acres, and the Area section says it is only as accurate as your tracing. Pick a radius from the same list to check a circle around the spot instead, or pick the drawn area again to switch back. Outside any drawn area the picker shows only the radius choices, as before. Only saved area pins are offered, not point pins or lines, and when more than one saved area holds the spot each one is listed.
+
 ## Build 5.19.1 (2026-12-22)
 - Report wording fixes. The Quarries, Protected land, Public land, Flood zone and Wetlands sections now say "in the data returned for this area" instead of "in the data that has loaded", since a report fetches its own data for the ground it covers. The lines about how far zoomed in each layer loads on the map no longer appear in reports, where they only confused. In a circle report, a quarry or mine operation record now shows its distance from the spot you pressed (for example "0.3 mi from the spot") instead of the distance from the edge of the circle.
 

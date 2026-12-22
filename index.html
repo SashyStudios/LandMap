@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.19.1 (report wording fixes)";
+  var BUILD = "build 5.19.2 (report on a saved drawn area)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1820,17 +1820,31 @@
     L.circleMarker(sel.ll, { radius: 16, color: "#ff9100", weight: 3, fill: false, interactive: false }).addTo(selLayer);
     L.circleMarker(sel.ll, { radius: 4, color: "#14110f", weight: 1, fillColor: "#ff9100", fillOpacity: 1, interactive: false }).addTo(selLayer);
   }
+  // Saved drawn areas (Draw, Area) that contain a pressed spot can be chosen as the report area
+  var RAD_OPTS = '<option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option>', radSig = "";
+  function pinRing(p) { var r = p.pts.map(function (q) { return [q[1], q[0]]; }); r.push(r[0]); return r; }
+  function areaPinsAt(ll) {
+    return pins.filter(function (p) { return p.kind === "area" && Array.isArray(p.pts) && p.pts.length >= 3 && geomHas({ type: "Polygon", coordinates: [pinRing(p)] }, ll.lng, ll.lat); });
+  }
+  function fillPicker(t) {
+    var ap = areaPinsAt(t.ll), sl = $("cardRad");
+    if (t.pick === undefined) t.pick = ap.length ? "pin:" + ap[0].id : null;
+    if (t.pick && !ap.some(function (p) { return "pin:" + p.id === t.pick; })) t.pick = null;
+    var opts = ap.map(function (p) { return '<option value="pin:' + esc(p.id) + '">Your drawn area: ' + esc(p.title || "Area") + "</option>"; }).join("") + RAD_OPTS;
+    if (radSig !== opts) { sl.innerHTML = opts; radSig = opts; }
+    sl.value = t.pick || String(radFt);
+  }
   // A dashed circle on the map shows how much ground a spot report will cover
   function showRadius() {
     if (!sel) return;
     if (sel.radCircle) { selLayer.removeLayer(sel.radCircle); sel.radCircle = null; }
-    if (sel.hit) return;
+    if (sel.hit || sel.pick) return;
     sel.radCircle = L.polygon(circleRing(sel.ll, radFt).map(function (v) { return [v[1], v[0]]; }), { interactive: false, color: "#ff9100", weight: 2, dashArray: "6 6", fillColor: "#ffb74d", fillOpacity: 0.06 }).addTo(selLayer);
   }
   function refreshCard() {
     var t = sel; if (!t) return;
     $("cardRadRow").style.display = t.hit ? "none" : "block";
-    $("cardRad").value = String(radFt);
+    if (!t.hit) fillPicker(t);
     showRadius();
     if (t.hit) {
       $("cardTitle").textContent = t.area ? "Hand-drawn area" : titleCase(t.pr.MUNICIPA_1 || "Property");
@@ -2100,16 +2114,20 @@
   function openReport() {
     if (!sel) return;
     var t = sel;
-    if (!t.hit) t = Object.assign({}, sel, makeArea(circleRing(sel.ll, radFt), "circle"));
-    var tok = t.tok, key = tok + "|" + (t.area || "") + "|" + (t.area === "circle" ? radFt : 0);
+    if (!t.hit) {
+      var pk = sel.pick ? byId(String(sel.pick).slice(4)) : null;
+      if (pk && pk.kind === "area" && Array.isArray(pk.pts) && pk.pts.length >= 3) t = Object.assign({}, sel, makeArea(pinRing(pk), "drawn"), { pinned: pk });
+      else t = Object.assign({}, sel, makeArea(circleRing(sel.ll, radFt), "circle"));
+    }
+    var tok = t.tok, key = tok + "|" + (t.area || "") + "|" + (t.area === "circle" ? radFt : 0) + "|" + (t.pinned ? t.pinned.id + ":" + t.pinned.pts.length : "");
     if (!rep || rep.key !== key) {
       var wait = HG + " Working on it...", chk = HG + " Checking...", parts = { bed: wait, dep: wait, soil: wait };
       var AR = t.area ? "area" : "parcel", ARn = t.area ? "area" : "property", nn = function (h) { return t.area ? areaWords(h) : h; };
       rep = { tok: tok, key: key, secs: [], t: t };
       if (t.area === "drawn") {
         rep.title = "Area report";
-        rep.sub = "Hand-drawn area, about " + fmtAcres(t.acres) + " acres";
-        rep.secs.push({ id: "prop", title: "Area", open: true, html: "The boundary you drew on the map, about " + fmtAcres(t.acres) + " acres.<br><span class=\"mute\">Only as accurate as your tracing. Not a survey. Every layer is checked for this ground, whether it is switched on in Layers or not.</span>" });
+        rep.sub = t.pinned ? "Your drawn area: " + (t.pinned.title || "Area") + ", about " + fmtAcres(t.acres) + " acres" : "Hand-drawn area, about " + fmtAcres(t.acres) + " acres";
+        rep.secs.push({ id: "prop", title: "Area", open: true, html: (t.pinned ? "The area you drew and saved" + (t.pinned.title ? " as <b>" + esc(t.pinned.title) + "</b>" : "") + ", about " + fmtAcres(t.acres) + " acres." : "The boundary you drew on the map, about " + fmtAcres(t.acres) + " acres.") + "<br><span class=\"mute\">Only as accurate as your tracing. Not a survey. Every layer is checked for this ground, whether it is switched on in Layers or not.</span>" });
       } else if (t.area === "circle") {
         rep.title = "Spot report";
         rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5) + ", checking " + radText(radFt) + " around the spot";
@@ -2121,7 +2139,7 @@
       }
       rep.secs.push({ id: "mines", title: "Mines", open: true, html: nn(minesBody(t.mines || parcelMines(t.hit))) });
       rep.secs.push({ id: "across", title: "Rock and soil across the " + AR, open: true, html: "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + wait + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + wait });
-      rep.secs.push({ id: "spot", title: t.area === "drawn" ? "At the middle of the area" : "At the spot you pressed", open: t.area === "circle", html: spotBody(parts) });
+      rep.secs.push({ id: "spot", title: t.area === "drawn" && !t.pinned ? "At the middle of the area" : "At the spot you pressed", open: t.area === "circle" || !!t.pinned, html: spotBody(parts) });
       rep.secs.push({ id: "quarry", title: "Quarries", open: false, html: chk });
       rep.secs.push({ id: "cons", title: "Protected land", open: false, html: chk });
       rep.secs.push({ id: "pub", title: "Public land", open: false, html: chk });
@@ -2161,7 +2179,12 @@
   }
   $("cardX").onclick = clearSel;
   $("cardMore").onclick = openReport;
-  $("cardRad").onchange = function () { var v = Number(this.value); radFt = v === 1320 || v === 2640 || v === 5280 ? v : 500; lsSet("ms_rad", String(radFt)); showRadius(); };
+  $("cardRad").onchange = function () {
+    var raw = String(this.value);
+    if (raw.indexOf("pin:") === 0) { if (sel) sel.pick = raw; showRadius(); return; }
+    if (sel) sel.pick = null;
+    var v = Number(raw); radFt = v === 1320 || v === 2640 || v === 5280 ? v : 500; lsSet("ms_rad", String(radFt)); showRadius();
+  };
   $("cardUg").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); probeAt(ll); };
   $("cardPin").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); openForm(null, ll.lat, ll.lng, null); };
   $("repX").onclick = function () { $("pRep").style.display = "none"; if (sel) { $("pCard").style.display = "block"; } };
