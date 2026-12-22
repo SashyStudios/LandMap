@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.10 (2026-12-22)
+- New: the Quarries layer now also reads the state's list of quarry and non-coal mine operations, shown as light dots with a violet edge. The permit outlines are the state's historic list and miss quarries that are working today, as found at a working quarry that showed no outline. Tapping a dot shows the site name, company, type and status. The property card and report name any such record on the parcel or within about half a mile of a picked spot.
+- Fix: the Quarries line in the report now says that a missing outline does not mean there is no quarry.
+- Fix: the "How rough is this?" section said the depth to rock figure comes from a state model even when the report had just said the model is not answering. It now leaves that sentence out when the model is down.
+- Fix: the "How rough is this?" section talked about a property line outline at spots that have none. That sentence now shows only when there is an outline.
+- Not yet tested on a phone: the new records come from a state map service I could not query from here. If no dots appear, or the report line says the list did not load, tell me.
+
 ## Build 5.17.9 (2026-12-21)
 - New: the Mines section of the property card and report, and the Under your feet list, now end with a plain note. The outlines are the state's summary of the mine maps it has traced, the original scanned mine maps can show more tunnels, shafts and workings, and ground with no outline may still have been mined. No scanned map data is shown or copied.
 

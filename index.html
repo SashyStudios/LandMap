@@ -215,6 +215,7 @@
   <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
   <div><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
   <div><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
+  <div><i style="background:#ede7f6;border:2px solid #7c4dff;border-radius:50%"></i>State record of a quarry or mine operation (tap for details)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
@@ -369,7 +370,7 @@
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
     <label class="chk"><input type="checkbox" id="lyTrails"> Show my recorded trails</label>
     <label class="chk"><input type="checkbox" id="lyTrailLabels"> Show trail names on the map (zoomed in)</label>
-    <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mine permits (state outlines)</label>
+    <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
@@ -417,7 +418,7 @@
     <p>Trails are saved on this phone only. Export GPX saves a file that other trail and hunting apps can open, and Import GPX brings one back. Share sends a link that carries the trails, so anyone with the link can see where they are. Long trails are thinned to fit in a link, and the GPX file keeps the full detail.</p>
 
     <h4>Quarries</h4>
-    <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip.</p>
+    <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip. Light dots with a violet edge are the state's records of quarry and other non-coal mine operations. A quarry that is working today can have a dot and no outline. The dot marks where the state has the site on file, not the edge of the pit.</p>
 
     <h4>Rock key and the center label</h4>
     <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from its own button on the map, right under the Key button. A Rock color key or Soil color key button appears there whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
@@ -639,7 +640,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.9 (outline summary note)";
+  var BUILD = "build 5.17.10 (quarry records, report wording)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -655,6 +656,7 @@
   // Same state well records, a second copy on the same server. Used only if the first is slow or fails.
   var URL_WATER2   = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWells/MapServer/0/query";
   var URL_QUARRY   = DEP + "DMO_MiningPermitsIndustrialMineralsSurfaceHistoric/MapServer/0/query";   // state non-coal surface mine permit outlines (quarries)
+  var URL_OPS      = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/15/query";   // state non-coal mining operations (dots), the list that holds current quarries
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
   var URL_BEDQ     = "https://imagery.pasda.psu.edu/ArcGIS/rest/services/pasda/DCNR2/MapServer/11/query";   // state bedrock geologic units (tap lookup)
@@ -940,7 +942,7 @@
   var springsLayer = L.layerGroup();
   var waterLayer = L.layerGroup();
   var quarryLayer = L.layerGroup();
-  var quarryData = [];
+  var quarryData = [], quarryOps = [], opsState = "none";   // opsState: none, ok or fail for the state operations list
   var parcelLayer = L.layerGroup();
   var pipesLayer = L.layerGroup();
   if (amlOn) amlLayer.addTo(map);
@@ -1902,11 +1904,13 @@
     return [waterLine("Water well records", waterOn, waterLayer, t), waterLine("Springs and seeps", springsOn, springsLayer, t), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t)].join("<br>") +
       '<br><span class="mute">Counts only the records that have loaded for this view. A record is a dot on a state list, not proof of a working well or a spring. The water well list only has wells whose driller filed a report, which began in the mid-1960s, so older wells are often missing and zero here does not mean there is no well.</span>';
   }
-  var REP_NOTES = "Mine outlines come from old scanned paper maps and can sit well away from the real mine. A spot with no outline is not proven safe.<br><br>" +
-    "The property line is a county tax map outline, not a survey.<br><br>" +
-    "The rock map is a broad statewide geologic map. The soil survey is a county survey drawn at about 1:12,000 to 1:63,360. The depth to rock figure comes from a state model built on well records on a 100 meter grid.<br><br>" +
-    "On mined, filled or reclaimed ground, the rock, soil and depth maps describe the ground as it was before it was moved. Treat them as clues.<br><br>" +
-    "Nothing here replaces a surveyor, a test pit or a drill. Call 811 before digging.";
+  function repNotes(hasOutline, depthDown) {
+    return "Mine outlines come from old scanned paper maps and can sit well away from the real mine. A spot with no outline is not proven safe.<br><br>" +
+      (hasOutline ? "The property line is a county tax map outline, not a survey.<br><br>" : "") +
+      "The rock map is a broad statewide geologic map. The soil survey is a county survey drawn at about 1:12,000 to 1:63,360." + (depthDown ? "" : " The depth to rock figure comes from a state model built on well records on a 100 meter grid.") + "<br><br>" +
+      "On mined, filled or reclaimed ground, the rock, soil and depth maps describe the ground as it was before it was moved. Treat them as clues.<br><br>" +
+      "Nothing here replaces a surveyor, a test pit or a drill. Call 811 before digging.";
+  }
   function setSec(id, html) {
     if (!rep) return;
     rep.secs.forEach(function (s) { if (s.id === id) s.html = html; });
@@ -1942,10 +1946,10 @@
         rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
       }
       rep.secs.push({ id: "spot", title: t.hit ? "At the spot you pressed" : "At this spot", open: !t.hit, html: spotBody(parts) });
-      rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0, html: quarryBody(t) });
+      rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0 || opsNear(t).length > 0, html: quarryBody(t) });
       if (findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
-      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: REP_NOTES });
+      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit, false) });
       $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub;
       renderReport();
       var live = function () { return rep && rep.tok === tok; };
@@ -1964,7 +1968,7 @@
       }
       var sp = function () { setSec("spot", spotBody(parts)); };
       bedLookup(t.ll).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
-      modelLookup(t.ll).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); } });
+      modelLookup(t.ll).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); setSec("rough", repNotes(!!t.hit, true)); } });
       soilLookup(t.ll).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
     }
     $("pCard").style.display = "none"; $("pRep").style.display = "flex";
@@ -3662,7 +3666,7 @@
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
-    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
@@ -3717,6 +3721,8 @@
     if (quarryOn && ptsOk) {
       track("quarries", getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })))
         .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarries(g); }).catch(function (e) { layerFail("Quarries", e); });
+      track("quarry operations", getJSON(URL_OPS, Object.assign({}, plain, { outFields: OPS_FIELDS })))
+        .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarryOps(g); }).catch(function () { if (tok === viewTok) opsState = "fail"; });
     }
     if (springsOn && ptsOk) {
       track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
@@ -3856,6 +3862,53 @@
     }).addTo(quarryLayer);
     layer.bringToBack();
   }
+  // State list of non-coal mining operations (dots). This list holds quarries that are working today, which the historic permit outlines can miss.
+  var OPS_FIELDS = "SITE_NAME,CLIENT_NAM,PRIMARY_FA,SUB_FACILI,SUB_FACI_2,SUB_FACI_3,SITE_STATU";
+  var OPS_KEEP = /surface mine|deep mine|quarry/i;
+  var OPS_NEAR_M = 805;   // about half a mile
+  var OPS_TEXT = "A state record of a quarry or other non-coal mine operation. The dot marks where the state has the site on file, which may be an entrance or an office and not the edge of the pit. Records include operations that have closed.";
+  function opsInfo(p) {
+    p = p || {};
+    var types = [pickCI(p, "sub_facili"), pickCI(p, "sub_faci_2"), pickCI(p, "sub_faci_3")].map(quarryText).filter(Boolean);
+    var kind = types.filter(function (t) { return OPS_KEEP.test(t); })[0] || "";
+    return { name: quarryText(pickCI(p, "site_name")), company: quarryText(pickCI(p, "client_nam")), kind: kind, status: quarryText(pickCI(p, "site_statu")) };
+  }
+  function opsRows(i) {
+    var rows = ["Type: " + (i.kind || "not recorded")];
+    if (i.company) rows.push("Company: " + i.company);
+    if (i.status) rows.push("Status: " + i.status);
+    return rows;
+  }
+  function addQuarryOps(g) {
+    tooMany(g, "Quarry operations");
+    var keep = [];
+    ((g && g.features) || []).forEach(function (f) {
+      if (!f || !f.geometry || f.geometry.type !== "Point") return;
+      var i = opsInfo(f.properties), c = f.geometry.coordinates;
+      if (i.kind && c && c.length > 1) keep.push({ lat: c[1], lng: c[0], info: i });
+    });
+    quarryOps = keep; opsState = "ok";
+    keep.forEach(function (o) { plainDot([o.lat, o.lng], "#ede7f6", "#7c4dff", 6, opsRows(o.info), o.info.name || "Quarry or non-coal mine record", ["pit"], OPS_TEXT).addTo(quarryLayer); });
+  }
+  // Operation records on or within about half a mile of a parcel, or within about half a mile of a picked spot, nearest first
+  function opsNear(t) {
+    if (!quarryOn) return [];
+    var out = [];
+    quarryOps.forEach(function (o) {
+      var d = null;
+      if (t.hit) {
+        if (geomHas(t.hit.geometry, o.lng, o.lat)) d = 0;
+        else { var e = Math.min.apply(null, t.P.map(function (poly) { return distToRingM(o.lng, o.lat, poly[0]); })); if (e <= OPS_NEAR_M) d = e; }
+      } else { var m = distM({ lat: o.lat, lng: o.lng }, t.ll); if (m <= OPS_NEAR_M) d = m; }
+      if (d !== null) out.push({ o: o, d: d });
+    });
+    out.sort(function (a, b) { return a.d - b.d; });
+    return out;
+  }
+  function opsLine(x) {
+    var i = x.o.info;
+    return "<b>" + esc(i.name || "Unnamed site") + "</b> (" + esc(i.kind + (i.status ? ", " + i.status : "")) + "), " + (x.d === 0 ? "inside the parcel" : fmtDist(x.d) + " away");
+  }
   function quarryAtPoint(ll) { return quarryData.filter(function (q) { return geomHas(q.geometry, ll.lng, ll.lat); }); }
   // Approximate overlap test: some corner of one outline lies inside the other
   function quarryTouches(qg, pg) {
@@ -3870,6 +3923,8 @@
     var hits = quarryHits(t), h = "";
     hits.slice(0, 2).forEach(function (q) { var i = quarryInfo(q.properties); h += '<span class="cchip">Quarry permit: ' + esc(i.name || "unnamed") + (i.mineral ? ", " + esc(i.mineral) : "") + "</span>"; });
     if (hits.length > 2) h += '<span class="cchip">and ' + (hits.length - 2) + " more quarry permits</span>";
+    var ops = opsNear(t);
+    if (ops.length) h += '<span class="cchip">Quarry or mine record: ' + esc(ops[0].o.info.name || "unnamed") + (ops[0].d === 0 ? ", inside" : ", " + fmtDist(ops[0].d) + " away") + "</span>";
     return h;
   }
   function quarryBody(t) {
@@ -3877,7 +3932,12 @@
     var hits = quarryHits(t);
     var h = hits.length ? hits.map(function (q) { var i = quarryInfo(q.properties); return "<b>" + esc(i.name || "Quarry or industrial mineral mine") + "</b><br>" + quarryRows(i).join("<br>"); }).join("<br><br>")
       : (t.hit ? "No quarry permit outline touches this parcel in the data that has loaded." : "This spot is not inside a quarry permit outline in the data that has loaded.");
-    return h + '<br><span class="mute">Outlines come from old scanned permit maps and can sit off from the real pit. They load from about the 1 mile map scale.</span>';
+    if (!hits.length) h += " That does not mean there is no quarry. These outlines are the state's historic permit list, and a pit that is working today can be missing from it.";
+    var ops = opsNear(t);
+    if (ops.length) h += "<br><br><b>State records of quarry or mine operations " + (t.hit ? "on or within about half a mile of this parcel" : "within about half a mile") + "</b><br>" + ops.slice(0, 3).map(opsLine).join("<br>") + (ops.length > 3 ? "<br>and " + (ops.length - 3) + " more" : "");
+    else if (opsState === "fail") h += "<br><br>The state's list of quarry and mine operations did not load, so it was not checked here.";
+    else if (opsState === "ok") h += "<br><br>No state record of a quarry or non-coal mine operation within about half a mile in the data that has loaded.";
+    return h + '<br><span class="mute">Outlines come from old scanned permit maps and can sit off from the real pit. Outlines and operation dots load from about the 1 mile map scale.</span>';
   }
   // Well popups list whatever the state record holds, so they work even if field names differ by layer
   var SKIP_ATTR = { OBJECTID: 1, FID: 1, GLOBALID: 1, SHAPE: 1 };
@@ -4159,7 +4219,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
@@ -4667,7 +4727,7 @@
   $("lyTrailLabels").onchange = function () { trailLabelsOn = this.checked; lsSet("ms_trlab", trailLabelsOn ? "1" : "0"); updateTrailLabels(); };
   $("lyQuarry").onchange = function () {
     quarryOn = this.checked; lsSet("ms_quarry", quarryOn ? "1" : "0");
-    if (quarryOn) { quarryLayer.addTo(map); reloadData(); } else { map.removeLayer(quarryLayer); quarryLayer.clearLayers(); quarryData = []; }
+    if (quarryOn) { quarryLayer.addTo(map); reloadData(); } else { map.removeLayer(quarryLayer); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }
   };
   $("lyCross").onchange = function () { crossOn = this.checked; lsSet("ms_cross", crossOn ? "1" : "0"); crossKey = ""; updateCross(); };
   $("lyParcels").onchange = function () {
