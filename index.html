@@ -640,7 +640,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.11 (quarry record types)";
+  var BUILD = "build 5.17.12 (springs loading)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1889,8 +1889,9 @@
     return out;
   }
   function distM(a, b) { var kx = 111320 * Math.cos(a.lat * Math.PI / 180), dx = (a.lng - b.lng) * kx, dy = (a.lat - b.lat) * 110540; return Math.sqrt(dx * dx + dy * dy); }
-  function waterLine(label, on, layer, t) {
+  function waterLine(label, on, layer, t, didFail) {
     if (!on) return label + ": layer is switched off";
+    if (didFail) return label + ": did not load, so not checked here";
     var pts = layerPts(layer), inside = 0, near = 0;
     pts.forEach(function (p) {
       if (t.hit) {
@@ -1901,7 +1902,7 @@
     return label + ": " + (t.hit ? inside + " inside, " + near + " within 500 ft of the edge" : inside + " within 500 ft");
   }
   function waterBody(t) {
-    return [waterLine("Water well records", waterOn, waterLayer, t), waterLine("Springs and seeps", springsOn, springsLayer, t), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t)].join("<br>") +
+    return [waterLine("Water well records", waterOn, waterLayer, t), waterLine("Springs and seeps", springsOn, springsLayer, t, springsState === "fail"), waterLine("Gas and oil well records (includes plugged)", wellsOn, wellsLayer, t)].join("<br>") +
       '<br><span class="mute">Counts only the records that have loaded for this view. A record is a dot on a state list, not proof of a working well or a spring. The water well list only has wells whose driller filed a report, which began in the mid-1960s, so older wells are often missing and zero here does not mean there is no well.</span>';
   }
   function repNotes(hasOutline, depthDown) {
@@ -3611,12 +3612,13 @@
   }
   // Short plain reason a request failed, so the notice says why
   function reasonOf(e) {
-    var m = String((e && e.message) || "");
-    if (/timed out/i.test(m)) return "timed out";
-    if (/^HTTP 5/.test(m)) return "server error";
-    if (/^HTTP 4/.test(m)) return "request refused";
-    if (/failed to fetch|networkerror|load failed|network request/i.test(m)) return "no connection or blocked";
-    return "server error";
+    var m = String((e && e.message) || ""), w = (e && e.waitedS) ? " after " + e.waitedS + " s" : "", r;
+    if (/timed out/i.test(m)) r = "timed out";
+    else if (/^HTTP 5/.test(m)) r = "server error";
+    else if (/^HTTP 4/.test(m)) r = "request refused";
+    else if (/failed to fetch|networkerror|load failed|network request/i.test(m)) r = "no connection or blocked";
+    else r = "server error";
+    return r + w;
   }
   function track(name, p) {
     if (!loadNames().length && !loadSlowT) loadSlowT = setTimeout(function () { loadSlow = true; loadUpdate(); }, 20000);
@@ -3666,7 +3668,7 @@
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
-    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
@@ -3725,8 +3727,20 @@
         .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarryOps(g); }).catch(function () { if (tok === viewTok) opsState = "fail"; });
     }
     if (springsOn && ptsOk) {
-      track("springs", getJSON(URL_SPRINGS, Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
-        .then(function (g) { if (tok !== viewTok) return; fresh(springsLayer); addSprings(g); }).catch(function (e) { layerFail("Springs", e); });
+      var sHit = springsFind(map.getBounds());
+      if (sHit) {
+        // This area was already loaded in this visit, so show it again without asking the server
+        if (springsShown !== sHit) { fresh(springsLayer); addSprings(sHit.g); springsShown = sHit; }
+        springsState = "ok";
+      } else {
+        track("springs", springsAsk(Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" })))
+          .then(function (g) {
+            var ent = springsRemember(b, g);
+            springsState = "ok";
+            if (tok !== viewTok) return;
+            fresh(springsLayer); addSprings(g); springsShown = ent;
+          }).catch(function (e) { springsState = "fail"; layerFail("Springs", e); });
+      }
     }
     if (pipesOn) {
       track("gas pipelines", getJSON(URL_PIPES, Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: z >= 13 ? 0.00005 : 0.0002 })))
@@ -3750,6 +3764,45 @@
       go(URL_WATER);
       t2 = setTimeout(function () { if (!done && started < 2) go(URL_WATER2); }, 10000);
     });
+  }
+  // The USGS springs service is often slow. Ask once, and if it has not answered in 12 seconds (or fails sooner)
+  // send a second identical request. Whichever answers first is used. A failure reports how long we waited.
+  var springsState = "none", springsShown = null, springsCache = [];
+  function springsAsk(pr) {
+    return new Promise(function (resolve, reject) {
+      var done = false, started = 0, failed = 0, t2 = null, t0 = Date.now();
+      function go() {
+        started++;
+        getJSON(URL_SPRINGS, pr).then(function (g) { if (done) return; done = true; clearTimeout(t2); resolve(g); }, function (e) {
+          failed++;
+          if (done) return;
+          if (started < 2) { clearTimeout(t2); go(); return; }
+          if (failed >= started) {
+            done = true;
+            var er = new Error((e && e.message) || "Service error");
+            er.waitedS = Math.round((Date.now() - t0) / 1000);
+            reject(er);
+          }
+        });
+      }
+      go();
+      t2 = setTimeout(function () { if (!done && started < 2) go(); }, 12000);
+    });
+  }
+  // Springs already loaded this visit. A saved area is used when the whole screen sits inside it.
+  function springsRemember(b, g) {
+    if (!g || g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)) return null;
+    var ent = { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth(), g: g };
+    springsCache.unshift(ent);
+    if (springsCache.length > 6) springsCache.pop();
+    return ent;
+  }
+  function springsFind(v) {
+    for (var i = 0; i < springsCache.length; i++) {
+      var c = springsCache[i];
+      if (v.getWest() >= c.w && v.getEast() <= c.e && v.getSouth() >= c.s && v.getNorth() <= c.n) return c;
+    }
+    return null;
   }
   var failedLayers = {};
   function layerFail(name, e) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load: " + reasonOf(e) + ". Tap the message at the top to retry."); }
@@ -4720,7 +4773,7 @@
   };
   $("lySprings").onchange = function () {
     springsOn = this.checked; lsSet("ms_springs", springsOn ? "1" : "0");
-    if (springsOn) { springsLayer.addTo(map); reloadData(); } else { map.removeLayer(springsLayer); springsLayer.clearLayers(); }
+    if (springsOn) { springsLayer.addTo(map); reloadData(); } else { map.removeLayer(springsLayer); springsLayer.clearLayers(); springsShown = null; }
   };
   $("lyWater").onchange = function () {
     waterOn = this.checked; lsSet("ms_water", waterOn ? "1" : "0");

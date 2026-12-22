@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.12 (2026-12-22)
+- Change: the springs layer now sends a second identical request if the first has not answered in 12 seconds, or fails sooner, and uses whichever answers first. The federal service that holds the springs has been timing out often.
+- Change: springs already loaded in this visit are remembered. Panning or zooming to a spot that sits inside an area already loaded shows the dots again without asking the server.
+- Change: when springs do not load, the notice now says how long the app waited, such as "timed out after 42 s", so a slow service can be told apart from a dead one.
+- Fix: the report and parcel card said "Springs and seeps: 0 within 500 ft" when the springs had not loaded. They now say the layer did not load, so it was not checked.
+- Not fixed: if the federal service is slow for everyone, this only reduces how often the notice appears. A saved copy of the springs inside the app would end the dependence and is not built.
+
 ## Build 5.17.11 (2026-12-22)
 - Fix: the state quarry and mine operation records were being picked by the word "quarry" in the site name. The state keeps several records per site, such as discharge points and stormwater permits, so a discharge point at a quarry could show as a quarry. The type now comes from the state's own type column, and only surface and underground mine records are kept.
 - Fix: underground mine records were being skipped because the state calls them "Underground Mine". They are now kept.
