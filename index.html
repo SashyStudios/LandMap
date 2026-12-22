@@ -299,8 +299,8 @@
   <p class="ctitle" id="cardTitle"></p>
   <p class="csub" id="cardSub"></p>
   <div id="cardChips"></div>
-  <div id="cardRadRow" style="display:none;margin:2px 0 8px"><div class="mute" style="font-size:12px;margin-bottom:4px">How much ground the report covers around the spot</div><select id="cardRad"><option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option></select></div>
-  <button class="btn" id="cardMore">Learn everything about this parcel</button>
+  <div id="cardRadRow" style="display:none;margin:2px 0 8px"><div class="mute" style="font-size:12px;margin-bottom:4px">What the report covers</div><select id="cardRad"><option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option></select></div>
+  <button class="btn" id="cardMore">Learn about this property</button>
   <div class="btns"><button class="btn alt" id="cardUg">Underground report here</button><button class="btn alt" id="cardPin">Drop a pin here</button></div>
 </div>
 
@@ -453,7 +453,7 @@
     <p>Tap Rocks and turn it on, and the map shows where you have a good chance of finding something, with no choosing and no reports. Shaded areas are rock of the right kind: garnet rock (schist, gneiss and similar) and plant fossil rock (coal age shale). Markers are old mineral records from a federal USGS database for garnet, quartz and pyrite. Tap a shaded area or a marker for what to look for. Each find has its own color and you can switch any of them off in the Rocks window. The map key lists only the ones on your screen. The records come from old reports, so a spot may be closed, built over or on private land. The state rock map is drawn at a very coarse scale and only some of a rock unit holds the mineral, so shading means the right kind of rock is somewhere nearby, not that the mineral is at your feet. When Rocks is on, the press and hold report gets a section with the rock at that spot, which finds it suits, how shallow solid rock may be, and the nearest recorded spots. The shaded areas are requested from the state when you zoom in, using the area on your screen, the same as the other layers. Always get permission on private land and stay out of open pits, highwalls and shafts.</p>
 
     <h4>Press and hold the map</h4>
-    <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
+    <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn about this property (or area, or spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
     <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The list on the card lets you choose what the report covers: the property, an area you drew and saved if you are inside one, or a circle of 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
 
     <h4>Pink dashed property lines</h4>
@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.20.0 (report picker on property lines)";
+  var BUILD = "build 5.20.1 (picker label and button names)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1837,9 +1837,11 @@
     sl.value = t.pick || String(radFt);
   }
   function moreLabel(t) {
-    if (t.area) return "Learn everything about this area";
-    if (t.hit) return t.pick === "parcel" || t.pick === undefined ? "Learn everything about this parcel" : "Learn about this area";
-    return t.pick && String(t.pick).indexOf("pin:") === 0 ? "Learn about this area" : "Learn about this spot";
+    if (t.area) return "Learn about this area";
+    var pk = t.pick && String(t.pick).indexOf("pin:") === 0 ? byId(String(t.pick).slice(4)) : null;
+    if (pk) { var nm = String(pk.title || "").trim(); if (nm.length > 26) nm = nm.slice(0, 25) + "..."; return nm ? "Learn about " + nm : "Learn about this area"; }
+    if (t.hit && (t.pick === "parcel" || t.pick === undefined)) return "Learn about this property";
+    return "Learn about this spot (" + radText(radFt) + ")";
   }
   // A dashed circle on the map shows how much ground a spot report will cover
   function showRadius() {
