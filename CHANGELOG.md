@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.16 (2026-12-22)
+- Fix: state forest land in the Public land layer showed as "NA, State park". The state fills the park name with the text "NA" on land that is not a park, and the app took it as a real name. "NA" and similar placeholders are now treated as blank.
+- Fix: a piece with no name that the Bureau of Forestry manages now shows as "State forest land", with the forest district and the manager. "BOF" is spelled out as Bureau of Forestry. Pieces with no name and no such manager, such as private land inside a forest, are still left out.
+- The same placeholder fix applies to the protected land popups.
+
 ## Build 5.17.15 (2026-12-22)
 - Change: the Public land layer now loads from about the 10 mile map scale instead of the 1 mile scale, so you can scan a county for state forests, parks and game lands and zoom into them. The other layers keep their closer cutoffs.
 - Change: farther out, the outlines are simplified so they load faster. Zoomed in close they are drawn in full detail.

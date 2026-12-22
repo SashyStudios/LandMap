@@ -650,7 +650,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.15 (public land farther out)";
+  var BUILD = "build 5.17.16 (public land NA fix)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3918,7 +3918,7 @@
   // ---------- Protected land: conservation easements (WeConservePA, through PASDA) ----------
   var CONS_FIELDS = "sitename,esmthldr,eholdtype,purpose,pub_access,duration,est_year,acres_gis,Eval_Cat";
   var CONS_TEXT = "Land under a conservation easement, a deed restriction held by a land trust or a government that limits uses such as building, subdividing or clearing. The land stays private, and the easement does not let the public in unless the deed says so. What is actually allowed is written in the recorded deed, which this map does not show. Outlines come from land trust and government records and can be approximate.";
-  function consNice(s) { var t = String(s == null ? "" : s).trim(); return /^(null|none|n\/a|unknown|<null>)$/i.test(t) ? "" : t; }
+  function consNice(s) { var t = String(s == null ? "" : s).trim(); return /^(null|none|n\/a|na|n a|unknown|<null>|-+)$/i.test(t) ? "" : t; }
   function consInfo(p) {
     p = p || {};
     var ac = pickCI(p, "acres_gis"), yr = pickCI(p, "est_year");
@@ -4002,7 +4002,11 @@
     else if (sp) { kind = "State park"; name = sp; }
     else if (sf) { kind = "State forest"; name = sf; }
     else if (wn) { kind = "Wild or natural area"; name = wn; }
-    return { kind: kind, name: name, district: consNice(pickCI(p, "districtname")), manager: consNice(pickCI(p, "landmanager")), wild: wn ? (wt ? wt + ": " : "") + wn : "", acres: isNum(ac) && ac > 0 ? ac : 0 };
+    var district = consNice(pickCI(p, "districtname")), manager = consNice(pickCI(p, "landmanager"));
+    // A piece with no name that the Bureau of Forestry manages is state forest land. Pieces with no name and no such manager (private land inside a forest) stay out.
+    if (!kind && /^bof$|forestry/i.test(manager)) { kind = "State forest"; name = "State forest land"; }
+    if (/^bof$/i.test(manager)) manager = "Bureau of Forestry (BOF)";
+    return { kind: kind, name: name, district: district, manager: manager, wild: wn ? (wt ? wt + ": " : "") + wn : "", acres: isNum(ac) && ac > 0 ? ac : 0 };
   }
   function pubRows(i) {
     var rows = ["Kind: " + esc(i.kind)];
