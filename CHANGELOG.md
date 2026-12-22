@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.13 (2026-12-22)
+- New: a Protected land layer showing conservation easements, held by land trusts and by governments (including farmland preservation easements), from WeConservePA through PASDA. Green dashed outlines; tap one for the name, who holds it, the purpose, whether the public has access, how long it lasts and the year it was set up. Press and hold on a spot or parcel and the card shows a protected land chip. The report has a Protected land section. A switch in Layers turns it off.
+- The wording says plainly what an easement is and is not: the land stays private, the easement does not let the public in unless the deed says so, what is allowed is in the recorded deed, and no outline does not mean unprotected.
+- Not included yet: public parks, state game lands, state forests and local parks. The layers that hold them were not checked for terms. One WeConservePA layer, the private conserved land layer, says its data may not be used to make products sold for a profit without The Nature Conservancy's consent, so it is not used.
+- Only the two easement layers are read, and those pages state no use restrictions and no credit requirement; the app credits WeConservePA in the popup, report and About page anyway.
+- Not yet tested on a phone: I could not query the state service from here. If no green outlines appear in an area you know has an easement, or the report says the list did not load, tell me.
+
 ## Build 5.17.12 (2026-12-22)
 - Change: the springs layer now sends a second identical request if the first has not answered in 12 seconds, or fails sooner, and uses whichever answers first. The federal service that holds the springs has been timing out often.
 - Change: springs already loaded in this visit are remembered. Panning or zooming to a spot that sits inside an area already loaded shows the dots again without asking the server.

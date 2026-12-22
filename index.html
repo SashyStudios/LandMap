@@ -216,6 +216,7 @@
   <div><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
   <div><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
   <div><i style="background:#ede7f6;border:2px solid #7c4dff;border-radius:50%"></i>State record of a quarry or mine operation (tap for details)</div>
+  <div><i style="background:rgba(76,175,80,.25);border:1px dashed #1b8a3a"></i>Protected land under a conservation easement (tap for details)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
   <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
@@ -371,6 +372,7 @@
     <label class="chk"><input type="checkbox" id="lyTrails"> Show my recorded trails</label>
     <label class="chk"><input type="checkbox" id="lyTrailLabels"> Show trail names on the map (zoomed in)</label>
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
+    <label class="chk"><input type="checkbox" id="lyCons"> Show protected land (conservation easements)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
@@ -420,6 +422,9 @@
     <h4>Quarries</h4>
     <p><span class="sw" style="background:rgba(179,136,255,.3);border:1px solid #b388ff"></span>Violet outlines are state permit areas for non-coal mining, which is where quarries show up. Tap one for the name, company, permit number and the material the state has on record, such as sandstone or limestone. Older outlines came from scanned paper maps, so the edge can be off, the list includes closed quarries, and the material can be blank. Press and hold inside one and the card shows a quarry chip. Light dots with a violet edge are the state's records of quarry and other non-coal mine operations. A quarry that is working today can have a dot and no outline. The dot marks where the state has the site on file, not the edge of the pit.</p>
 
+    <h4>Protected land</h4>
+    <p><span class="sw" style="background:rgba(76,175,80,.3);border:1px dashed #1b8a3a"></span>Green dashed outlines are land under a conservation easement, held by a land trust or a government. An easement is a deed restriction that limits things like building, subdividing or clearing, and it usually stays with the land when it is sold. The land stays private, and an easement does not let the public in unless the deed says so. What is actually allowed is written in the recorded deed, which this map does not show. Outlines are drawn from land trust and government records and can be approximate. No outline does not mean unprotected, because public parks, game lands and forests are not in this layer yet.</p>
+
     <h4>Rock key and the center label</h4>
     <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from its own button on the map, right under the Key button. A Rock color key or Soil color key button appears there whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
 
@@ -448,10 +453,10 @@
     <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
 
     <h4>When nothing shows up</h4>
-    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
+    <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale, and gas pipelines load from farther out. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells and bedrock geology), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells and bedrock geology), WeConservePA through PASDA (conservation easements), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -640,7 +645,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.12 (springs loading)";
+  var BUILD = "build 5.17.13 (protected land layer)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -663,6 +668,7 @@
   var URL_BEDMODEL = "https://apps.pasda.psu.edu/arcgis/rest/services/DCNR_BedrockElevation/MapServer";   // state model of the bedrock surface (100 m grid)
   var URL_SOILWMS  = "https://sdmdataaccess.sc.egov.usda.gov/Spatial2/service.ows";   // federal soil survey map units (picture)
   var URL_SDA      = "https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest";   // federal soil survey tables (tap lookup)
+  var URL_CONS     = "https://imagery.pasda.psu.edu/server/rest/services/pasda/WeConservePA/MapServer/";   // layer 0 conservation easements, layer 1 farm easements (layer names carry a date, ids could renumber)
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
@@ -857,6 +863,7 @@
   var springsOn = lsGet("ms_springs", "1") !== "0";
   var waterOn = lsGet("ms_water", "1") !== "0";
   var quarryOn = lsGet("ms_quarry", "1") !== "0";
+  var consOn = lsGet("ms_cons", "1") !== "0";
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
   var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
@@ -942,6 +949,8 @@
   var springsLayer = L.layerGroup();
   var waterLayer = L.layerGroup();
   var quarryLayer = L.layerGroup();
+  var consLayer = L.layerGroup();
+  var consData = [], consState = "none";   // consState: none, ok, part (one of two lists missing) or fail
   var quarryData = [], quarryOps = [], opsState = "none";   // opsState: none, ok or fail for the state operations list
   var parcelLayer = L.layerGroup();
   var pipesLayer = L.layerGroup();
@@ -950,6 +959,7 @@
   if (springsOn) springsLayer.addTo(map);
   if (waterOn) waterLayer.addTo(map);
   if (quarryOn) quarryLayer.addTo(map);
+  if (consOn) consLayer.addTo(map);
   if (parcelsOn) parcelLayer.addTo(map);
   if (pipesOn) pipesLayer.addTo(map);
 
@@ -1779,12 +1789,12 @@
       $("cardTitle").textContent = titleCase(t.pr.MUNICIPA_1 || "Property");
       $("cardSub").textContent = "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
       var m = parcelMines(t.hit); t.mines = m;
-      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t);
+      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t) + consChips(t);
       if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
     } else {
       $("cardTitle").textContent = "Selected spot";
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
-      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t);
+      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t);
     }
     $("cardMore").textContent = t.hit ? "Learn everything about this parcel" : "Learn about this spot";
   }
@@ -1948,6 +1958,7 @@
       }
       rep.secs.push({ id: "spot", title: t.hit ? "At the spot you pressed" : "At this spot", open: !t.hit, html: spotBody(parts) });
       rep.secs.push({ id: "quarry", title: "Quarries", open: quarryHits(t).length > 0 || opsNear(t).length > 0, html: quarryBody(t) });
+      rep.secs.push({ id: "cons", title: "Protected land", open: consHits(t).length > 0, html: consBody(t) });
       if (findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: waterBody(t) });
       rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit, false) });
@@ -3653,6 +3664,7 @@
       if (springsOn) need.push("springs");
       if (waterOn) need.push("water wells");
       if (quarryOn) need.push("quarries");
+      if (consOn) need.push("protected land");
     }
     return "Zoom in closer to load " + need.join(", ") + ". Tap here to zoom in.";
   }
@@ -3668,7 +3680,7 @@
     var z = map.getZoom(), mineOk = z >= MIN_ZOOM_POLY, ptsOk = z >= ZOOM_PTS, pipeOk = z >= ZOOM_PIPES;
     updateZoomHint();
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
-    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }
+    if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
@@ -3725,6 +3737,12 @@
         .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarries(g); }).catch(function (e) { layerFail("Quarries", e); });
       track("quarry operations", getJSON(URL_OPS, Object.assign({}, plain, { outFields: OPS_FIELDS })))
         .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarryOps(g); }).catch(function () { if (tok === viewTok) opsState = "fail"; });
+    }
+    if (consOn && ptsOk) {
+      var consPr = Object.assign({}, plain, { outFields: CONS_FIELDS, maxAllowableOffset: 0.00001 });
+      var one = function (id) { return getJSON(URL_CONS + id + "/query", consPr).catch(function (e) { return { __err: e }; }); };
+      track("protected land", Promise.all([one(0), one(1)]).then(function (r) { if (r[0].__err && r[1].__err) throw r[0].__err; return r; }))
+        .then(function (r) { if (tok !== viewTok) return; fresh(consLayer); addCons(r); }).catch(function (e) { if (tok === viewTok) consState = "fail"; layerFail("Protected land", e); });
     }
     if (springsOn && ptsOk) {
       var sHit = springsFind(map.getBounds());
@@ -3877,6 +3895,82 @@
       }
     }).addTo(amlLayer);
     layer.bringToBack();   // keeps dots above the area so they stay tappable
+  }
+  // ---------- Protected land: conservation easements (WeConservePA, through PASDA) ----------
+  var CONS_FIELDS = "sitename,esmthldr,eholdtype,purpose,pub_access,duration,est_year,acres_gis,Eval_Cat";
+  var CONS_TEXT = "Land under a conservation easement, a deed restriction held by a land trust or a government that limits uses such as building, subdividing or clearing. The land stays private, and the easement does not let the public in unless the deed says so. What is actually allowed is written in the recorded deed, which this map does not show. Outlines come from land trust and government records and can be approximate.";
+  function consNice(s) { var t = String(s == null ? "" : s).trim(); return /^(null|none|n\/a|unknown|<null>)$/i.test(t) ? "" : t; }
+  function consInfo(p) {
+    p = p || {};
+    var ac = pickCI(p, "acres_gis"), yr = pickCI(p, "est_year");
+    return { name: consNice(pickCI(p, "sitename")), holder: consNice(pickCI(p, "esmthldr")), htype: consNice(pickCI(p, "eholdtype")), purpose: consNice(pickCI(p, "purpose")), access: consNice(pickCI(p, "pub_access")),
+      duration: consNice(pickCI(p, "duration")), year: isNum(yr) && yr > 1800 ? String(yr) : "", cat: consNice(pickCI(p, "eval_cat")), acres: isNum(ac) && ac > 0 ? ac : 0 };
+  }
+  function consRows(i) {
+    var rows = [];
+    if (i.cat) rows.push("Kind: " + esc(i.cat));
+    if (i.holder) rows.push("Held by: " + esc(i.holder) + (i.htype ? " (" + esc(i.htype) + ")" : ""));
+    if (i.purpose) rows.push("Purpose: " + esc(i.purpose));
+    rows.push("Public access: " + (i.access ? esc(i.access) : "not recorded"));
+    if (i.duration) rows.push("Length: " + esc(i.duration));
+    if (i.year) rows.push("Year set up: " + esc(i.year));
+    if (i.acres) rows.push("About " + fmtAcres(i.acres) + " acres in the record");
+    return rows;
+  }
+  function consHtml(p, ll) {
+    var i = consInfo(p);
+    return "<b>" + esc(i.name || "Protected land (conservation easement)") + "</b><br>" + consRows(i).join("<br>") + "<br><i>" + esc(CONS_TEXT) + "</i><br><span class=\"mute\">Source: WeConservePA, through PASDA, updated quarterly.</span>" + coordLinks(ll.lat, ll.lng);
+  }
+  function addCons(res) {
+    var feats = [], seen = {}, cut = false;
+    res.forEach(function (g) {
+      if (!g || g.__err) return;
+      if (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)) cut = true;
+      (g.features || []).forEach(function (f) {
+        if (!f || !f.geometry) return;
+        var i = consInfo(f.properties), key = i.name + "|" + i.holder + "|" + Math.round(i.acres * 10);
+        if (seen[key]) return;
+        seen[key] = 1;
+        feats.push(f);
+      });
+    });
+    if (cut) tooMany({ exceededTransferLimit: true }, "Protected land");
+    consData = feats.map(function (f) { return { geometry: f.geometry, properties: f.properties || {} }; });
+    consState = res.some(function (g) { return g && g.__err; }) ? "part" : "ok";
+    var layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
+      style: function () { return { color: "#1b8a3a", weight: 2, dashArray: "8 5", fillColor: "#4caf50", fillOpacity: 0.14 }; },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(consHtml(f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(consLayer);
+    layer.bringToBack();
+  }
+  function consHits(t) {
+    if (!consOn) return [];
+    return t.hit ? consData.filter(function (q) { return quarryTouches(q.geometry, t.hit.geometry); }) : consData.filter(function (q) { return geomHas(q.geometry, t.ll.lng, t.ll.lat); });
+  }
+  function consChips(t) {
+    var hits = consHits(t), h = "";
+    hits.slice(0, 2).forEach(function (q) { var i = consInfo(q.properties); h += '<span class="cchip">Protected land: ' + esc(i.name || "conservation easement") + (i.holder ? ", held by " + esc(i.holder) : "") + "</span>"; });
+    if (hits.length > 2) h += '<span class="cchip">and ' + (hits.length - 2) + " more protected areas</span>";
+    return h;
+  }
+  function consBody(t) {
+    if (!consOn) return "The Protected land layer is switched off. Turn it on in Layers.";
+    var hits = consHits(t), h;
+    if (hits.length) {
+      h = hits.slice(0, 4).map(function (q) { var i = consInfo(q.properties); return "<b>" + esc(i.name || "Protected land (conservation easement)") + "</b><br>" + consRows(i).join("<br>"); }).join("<br><br>") + (hits.length > 4 ? "<br><br>and " + (hits.length - 4) + " more" : "");
+      h += "<br><br>An easement limits what can be done with the land, as written in the recorded deed. Check the deed or ask the holder before you buy, build or clear.";
+    } else if (consState === "fail") h = "The protected land list did not load, so it was not checked here.";
+    else if (consState === "none") h = "Protected land has not loaded for this view. Zoom in to about the 1 mile map scale and try again.";
+    else {
+      h = (t.hit ? "No conservation easement outline in the data that has loaded touches this parcel." : "This spot is not inside a conservation easement outline in the data that has loaded.") + " That does not prove the land is unprotected. This layer holds easements only. Public parks, game lands and forests are not in it yet, and an easement can be missing from the records.";
+      if (consState === "part") h += " One of the two lists did not load, so this check may be incomplete.";
+    }
+    return h + '<br><span class="mute">Source: WeConservePA, through PASDA, updated quarterly. Outlines can be approximate. Protected land loads from about the 1 mile map scale.</span>';
   }
   // ---------- Quarries: state permit outlines for non-coal (industrial mineral) surface mines ----------
   var QUARRY_TEXT = "A violet outline like this is a state permit area for mining stone, sand, clay or other non-coal minerals. Older outlines were traced from scanned paper permit maps, so the edge can sit off from the real pit, and the list includes closed operations. The material comes from the state record and may be blank or general.";
@@ -4279,7 +4373,7 @@
   }
   map.on("moveend", scheduleView);
   function refreshOverlay() {
-    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
+    polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
     if (lastQ) inspect(lastQ.lat, lastQ.lon, lastQ.src);
   }
@@ -4758,7 +4852,7 @@
   $("btnLayers").onclick = function () {
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyTrails").checked = trailsOn; $("lyTrailLabels").checked = trailLabelsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyTrails").checked = trailsOn; $("lyTrailLabels").checked = trailLabelsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
@@ -4788,6 +4882,10 @@
   $("lyQuarry").onchange = function () {
     quarryOn = this.checked; lsSet("ms_quarry", quarryOn ? "1" : "0");
     if (quarryOn) { quarryLayer.addTo(map); reloadData(); } else { map.removeLayer(quarryLayer); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; }
+  };
+  $("lyCons").onchange = function () {
+    consOn = this.checked; lsSet("ms_cons", consOn ? "1" : "0");
+    if (consOn) { consLayer.addTo(map); reloadData(); } else { map.removeLayer(consLayer); consLayer.clearLayers(); consData = []; consState = "none"; }
   };
   $("lyCross").onchange = function () { crossOn = this.checked; lsSet("ms_cross", crossOn ? "1" : "0"); crossKey = ""; updateCross(); };
   $("lyParcels").onchange = function () {
