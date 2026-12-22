@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.20.3 (2026-12-22)
+- When a report finds no wetland, the Wetlands section now also says that ponds and open water you can see on the base map may be missing from the data, so check the map and look on the ground.
+
 ## Build 5.20.2 (2026-12-22)
 - Reports now list lakes and rivers in the Wetlands section, as "Lake (open water)" or "Riverine (open water)", so a pond or lake on a property is no longer left out. The map layer still leaves them off, since the base map already draws them. The report no longer says lakes and rivers are left out.
 
