@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.14 (2026-12-22)
+- New: a Public land layer showing state forests (including Pinchot State Forest), state parks and state game lands, from the Pennsylvania DCNR Bureau of Forestry. Blue-green outlines; tap one for the name, the kind of land, who manages it, the forest district and the acres. Press and hold on a spot or parcel and the card shows a public land chip. The report has a Public land section. A switch in Layers turns it off.
+- The wording says that public land is not open every day everywhere: closures, hunting seasons and rules are set and posted by the state, and private land can sit inside an outline. Federal land and county or town parks are not in this layer yet.
+- Terms: the service shows a state disclaimer (for demonstration, education, planning and monitoring; no warranty; users hold the Commonwealth harmless) with no use restriction and no credit requirement. The app credits PA DCNR, Bureau of Forestry in the popup, report and About page.
+- The kind of land is worked out from which name fields are filled in (game land number, state park name, state forest name, natural area name). Pieces with none of these, such as private land inside a forest, are not drawn. I could not query the live service from here, so the real data is not yet checked.
+
 ## Build 5.17.13 (2026-12-22)
 - New: a Protected land layer showing conservation easements, held by land trusts and by governments (including farmland preservation easements), from WeConservePA through PASDA. Green dashed outlines; tap one for the name, who holds it, the purpose, whether the public has access, how long it lasts and the year it was set up. Press and hold on a spot or parcel and the card shows a protected land chip. The report has a Protected land section. A switch in Layers turns it off.
 - The wording says plainly what an easement is and is not: the land stays private, the easement does not let the public in unless the deed says so, what is allowed is in the recorded deed, and no outline does not mean unprotected.
