@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.20.0 (2026-12-22)
+- The report picker on the card now also shows on a selected Luzerne property. The list reads: This property (inside the property lines), selected by default, then your saved drawn area if you pressed inside one, then 500 ft, a quarter mile, a half mile or a mile around the spot. Choosing the property gives the same whole-property report as before. Choosing a drawn area or a size gives the area report for that ground, so you can check the land next to a property, or a drawn area that overlaps it, from the same spot. The button reads "Learn everything about this parcel" when the property is chosen and "Learn about this area" otherwise, and the dashed circle shows only when a size is chosen. An area you traced with the Draw bar's Report on this area button still has no picker. Help text updated.
+
 ## Build 5.19.5 (2026-12-22)
 - The soils list now says "and 1 smaller soil area" when there is one, instead of "1 smaller soil areas".
 

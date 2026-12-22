@@ -454,7 +454,7 @@
 
     <h4>Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn everything about this parcel (or this spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
-    <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The card lets you pick 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
+    <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The list on the card lets you choose what the report covers: the property, an area you drew and saved if you are inside one, or a circle of 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
 
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
@@ -664,7 +664,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.19.5 (soil list plural)";
+  var BUILD = "build 5.20.0 (report picker on property lines)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1827,24 +1827,31 @@
     return pins.filter(function (p) { return p.kind === "area" && Array.isArray(p.pts) && p.pts.length >= 3 && geomHas({ type: "Polygon", coordinates: [pinRing(p)] }, ll.lng, ll.lat); });
   }
   function fillPicker(t) {
-    var ap = areaPinsAt(t.ll), sl = $("cardRad");
-    if (t.pick === undefined) t.pick = ap.length ? "pin:" + ap[0].id : null;
-    if (t.pick && !ap.some(function (p) { return "pin:" + p.id === t.pick; })) t.pick = null;
-    var opts = ap.map(function (p) { return '<option value="pin:' + esc(p.id) + '">Your drawn area: ' + esc(p.title || "Area") + "</option>"; }).join("") + RAD_OPTS;
+    var isParcel = !!t.hit && !t.area, ap = areaPinsAt(t.ll), sl = $("cardRad");
+    if (t.pick === undefined) t.pick = isParcel ? "parcel" : (ap.length ? "pin:" + ap[0].id : null);
+    if (t.pick === "parcel" && !isParcel) t.pick = null;
+    if (t.pick && t.pick !== "parcel" && !ap.some(function (p) { return "pin:" + p.id === t.pick; })) t.pick = isParcel ? "parcel" : null;
+    var opts = (isParcel ? '<option value="parcel">This property (inside the property lines)</option>' : "") +
+      ap.map(function (p) { return '<option value="pin:' + esc(p.id) + '">Your drawn area: ' + esc(p.title || "Area") + "</option>"; }).join("") + RAD_OPTS;
     if (radSig !== opts) { sl.innerHTML = opts; radSig = opts; }
     sl.value = t.pick || String(radFt);
+  }
+  function moreLabel(t) {
+    if (t.area) return "Learn everything about this area";
+    if (t.hit) return t.pick === "parcel" || t.pick === undefined ? "Learn everything about this parcel" : "Learn about this area";
+    return t.pick && String(t.pick).indexOf("pin:") === 0 ? "Learn about this area" : "Learn about this spot";
   }
   // A dashed circle on the map shows how much ground a spot report will cover
   function showRadius() {
     if (!sel) return;
     if (sel.radCircle) { selLayer.removeLayer(sel.radCircle); sel.radCircle = null; }
-    if (sel.hit || sel.pick) return;
+    if (sel.area || sel.pick) return;
     sel.radCircle = L.polygon(circleRing(sel.ll, radFt).map(function (v) { return [v[1], v[0]]; }), { interactive: false, color: "#ff9100", weight: 2, dashArray: "6 6", fillColor: "#ffb74d", fillOpacity: 0.06 }).addTo(selLayer);
   }
   function refreshCard() {
     var t = sel; if (!t) return;
-    $("cardRadRow").style.display = t.hit ? "none" : "block";
-    if (!t.hit) fillPicker(t);
+    $("cardRadRow").style.display = t.area ? "none" : "block";
+    if (!t.area) fillPicker(t);
     showRadius();
     if (t.hit) {
       $("cardTitle").textContent = t.area ? "Hand-drawn area" : titleCase(t.pr.MUNICIPA_1 || "Property");
@@ -1857,7 +1864,7 @@
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
       $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
     }
-    $("cardMore").textContent = t.hit ? "Learn everything about this " + (t.area ? "area" : "parcel") : "Learn about this spot";
+    $("cardMore").textContent = moreLabel(t);
   }
   function panForCard() {
     if (!sel) return;
@@ -2114,10 +2121,10 @@
   function openReport() {
     if (!sel) return;
     var t = sel;
-    if (!t.hit) {
-      var pk = sel.pick ? byId(String(sel.pick).slice(4)) : null;
-      if (pk && pk.kind === "area" && Array.isArray(pk.pts) && pk.pts.length >= 3) t = Object.assign({}, sel, makeArea(pinRing(pk), "drawn"), { pinned: pk });
-      else t = Object.assign({}, sel, makeArea(circleRing(sel.ll, radFt), "circle"));
+    if (!t.area && !(t.hit && (sel.pick === "parcel" || sel.pick === undefined))) {
+      var pk = sel.pick && String(sel.pick).indexOf("pin:") === 0 ? byId(String(sel.pick).slice(4)) : null;
+      if (pk && pk.kind === "area" && Array.isArray(pk.pts) && pk.pts.length >= 3) t = Object.assign({}, sel, makeArea(pinRing(pk), "drawn"), { pinned: pk, mines: null });
+      else t = Object.assign({}, sel, makeArea(circleRing(sel.ll, radFt), "circle"), { mines: null });
     }
     var tok = t.tok, key = tok + "|" + (t.area || "") + "|" + (t.area === "circle" ? radFt : 0) + "|" + (t.pinned ? t.pinned.id + ":" + t.pinned.pts.length : "");
     if (!rep || rep.key !== key) {
@@ -2181,9 +2188,10 @@
   $("cardMore").onclick = openReport;
   $("cardRad").onchange = function () {
     var raw = String(this.value);
-    if (raw.indexOf("pin:") === 0) { if (sel) sel.pick = raw; showRadius(); return; }
+    if (raw === "parcel" || raw.indexOf("pin:") === 0) { if (sel) { sel.pick = raw; $("cardMore").textContent = moreLabel(sel); } showRadius(); return; }
     if (sel) sel.pick = null;
     var v = Number(raw); radFt = v === 1320 || v === 2640 || v === 5280 ? v : 500; lsSet("ms_rad", String(radFt)); showRadius();
+    if (sel) $("cardMore").textContent = moreLabel(sel);
   };
   $("cardUg").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); probeAt(ll); };
   $("cardPin").onclick = function () { if (!sel) return; var ll = sel.ll; clearSel(); openForm(null, ll.lat, ll.lng, null); };
