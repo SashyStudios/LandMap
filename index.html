@@ -650,7 +650,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.17.16 (public land NA fix)";
+  var BUILD = "build 5.17.17 (state forest camping note)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4000,7 +4000,7 @@
     var kind = "", name = "";
     if (isNum(sgl) && sgl > 0) { kind = "State game land"; name = "State Game Lands " + sgl; }
     else if (sp) { kind = "State park"; name = sp; }
-    else if (sf) { kind = "State forest"; name = sf; }
+    else if (sf) { kind = "State forest"; name = /forest/i.test(sf) ? sf : sf + " State Forest"; }
     else if (wn) { kind = "Wild or natural area"; name = wn; }
     var district = consNice(pickCI(p, "districtname")), manager = consNice(pickCI(p, "landmanager"));
     // A piece with no name that the Bureau of Forestry manages is state forest land. Pieces with no name and no such manager (private land inside a forest) stay out.
@@ -4008,12 +4008,20 @@
     if (/^bof$/i.test(manager)) manager = "Bureau of Forestry (BOF)";
     return { kind: kind, name: name, district: district, manager: manager, wild: wn ? (wt ? wt + ": " : "") + wn : "", acres: isNum(ac) && ac > 0 ? ac : 0 };
   }
+  // Camping note for state forest land only. Pinchot is described from the state's Pinchot camping and primitive camping pages. Other forests have their own rules, so they are only pointed to the district office. Fires are deliberately not mentioned.
+  function pubCamp(i) {
+    if (i.kind !== "State forest") return "";
+    if (/pinchot/i.test(i.name + " " + i.district)) return "Backpack camping with a tent is allowed in most areas of Pinchot State Forest without a permit for one night in one spot, except in designated Natural Areas. A free permit is needed to stay longer, and camping with a vehicle is only at designated sites, which are reserved through the state. Check with the forest district office before you go.";
+    return "Camping rules differ from one state forest to another. Check with the forest district office before you go.";
+  }
   function pubRows(i) {
     var rows = ["Kind: " + esc(i.kind)];
     if (i.district && i.kind === "State forest") rows.push("Forest district: " + esc(i.district));
     if (i.manager) rows.push("Managed by: " + esc(i.manager));
     if (i.wild && i.wild !== i.name) rows.push("Inside: " + esc(i.wild));
     if (i.acres) rows.push("About " + fmtAcres(i.acres) + " acres in the record");
+    var camp = pubCamp(i);
+    if (camp) rows.push("Camping: " + esc(camp));
     return rows;
   }
   function pubHtml(p, ll) {

@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.17.17 (2026-12-22)
+- New: state forest popups and the Public land section of the report now have a Camping line. For Pinchot State Forest it says that backpack camping with a tent is allowed in most areas without a permit for one night in one spot, except in designated Natural Areas, that a free permit is needed to stay longer, and that camping with a vehicle is only at designated sites reserved through the state. Other state forests say rules differ and to ask the forest district office. Parks and game lands get no camping line.
+- Fires are left out on purpose, so the app never suggests a fire is allowed on a dry day. The existing line that closures and rules are set and posted by the state still shows.
+- Change: a state forest named just "Pinchot" in the state record now shows as "Pinchot State Forest".
+
 ## Build 5.17.16 (2026-12-22)
 - Fix: state forest land in the Public land layer showed as "NA, State park". The state fills the park name with the text "NA" on land that is not a park, and the app took it as a real name. "NA" and similar placeholders are now treated as blank.
 - Fix: a piece with no name that the Bureau of Forestry manages now shows as "State forest land", with the forest district and the manager. "BOF" is spelled out as Bureau of Forestry. Pieces with no name and no such manager, such as private land inside a forest, are still left out.
