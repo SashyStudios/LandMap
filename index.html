@@ -710,7 +710,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.23.1 (Show on saved areas)";
+  var BUILD = "build 5.23.2 (Show jumps to the saved area)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5907,11 +5907,17 @@
     var a = offAreas.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
     if (act === "show") {
-      // Stop following the phone's location, or the next GPS reading pulls the map straight back. Leave room for this panel at the bottom.
+      // Jump to the box. Follow is turned off, or the next GPS reading pulls the map back. The panel closes so it cannot cover the map.
+      // The box stays outlined for a few seconds so you can see it.
       try {
         if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
-        var cd = document.querySelector("#pOffline .card"), ph = cd ? cd.offsetHeight : 0;
-        map.fitBounds([[a.box[1], a.box[0]], [a.box[3], a.box[2]]], { paddingTopLeft: [12, 70], paddingBottomRight: [12, ph + 12], maxZoom: 17 });
+        show("pOffline", false); offClear();
+        var bb = [[a.box[1], a.box[0]], [a.box[3], a.box[2]]];
+        map.fitBounds(bb, { padding: [24, 24], maxZoom: 17, animate: false });
+        var rc = L.rectangle(bb, { color: "#f5a524", weight: 3, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
+        offRects.push(rc);
+        setTimeout(function () { try { map.removeLayer(rc); } catch (e2) {} }, 8000);
+        toast("Showing saved area: " + a.name);
       } catch (e) {}
       return;
     }

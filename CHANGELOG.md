@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.23.2 (2026-12-23)
+- The Show button on a saved area now jumps straight to it. The previous fix left room for the Saved areas panel, which left so little visible map that the view zoomed far out instead. Now Show closes the panel, turns Follow off, jumps to the box with no animation, and outlines the box for a few seconds.
+
 ## Build 5.23.1 (2026-12-23)
 - The Show button on a saved area now takes you to it. It turns off Follow first, because Follow pulled the map straight back to your location after the jump, and it leaves room for the Saved areas panel so the whole box is visible above it.
 
