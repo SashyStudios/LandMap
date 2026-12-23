@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.24.0 (2026-12-23)
+- Saved areas can be renamed. Each one in the Saved areas list has a Rename button.
+- Search finds saved areas. Typing part of a saved area's name, or the words "saved area", lists it under "Your saved areas", and tapping it jumps the map to it, the same as Show.
+- Jumping to a pin from the Pins list or from Search now goes straight there with no slow pan, and a drawn area or line pin fits on the screen instead of zooming in on its middle.
+
 ## Build 5.23.2 (2026-12-23)
 - The Show button on a saved area now jumps straight to it. The previous fix left room for the Saved areas panel, which left so little visible map that the view zoomed far out instead. Now Show closes the panel, turns Follow off, jumps to the box with no animation, and outlines the box for a few seconds.
 

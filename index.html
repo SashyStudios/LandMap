@@ -420,7 +420,7 @@
     <p style="margin:0 0 6px"><b>+ Pin:</b> save your spot with a category, a note and a photo.</p>
     <p style="margin:0 0 6px"><b>Pins:</b> your saved pins and drawn areas, with export and sharing.</p>
     <p style="margin:0 0 6px"><b>Draw:</b> trace an area or a line, and get a report on an area.</p>
-    <p style="margin:0 0 6px"><b>Search:</b> find an address, a place, coordinates or one of your pins.</p>
+    <p style="margin:0 0 6px"><b>Search:</b> find an address, a place, coordinates, one of your pins or a saved area.</p>
     <p style="margin:0 0 6px"><b>Rocks:</b> shows where you may find garnet rock, plant fossil rock and old mineral records.</p>
     <p style="margin:0 0 6px"><b>Trails:</b> record a walk, then name it, export it as a GPX file or share it.</p>
     <p style="margin:0 0 6px"><b>Layers:</b> turn map layers on and off, and line up the old mine maps.</p>
@@ -485,7 +485,7 @@
     <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The list on the card lets you choose what the report covers: the property, an area you drew and saved if you are inside one, or a circle of 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
 
     <h4>Saved areas</h4>
-    <p>In Layers, Saved areas keeps a copy of the map data for the part of the map on your screen, up to about 10 by 10 miles, on your phone. Press and hold reports and the layers use that copy only when a state or federal server does not answer or you have no signal, and the screen says so with the date. With signal the app always asks the live servers first, so a saved copy never hides newer data. Saved copies do not update by themselves. Tap Refresh on a saved area to download it again, and the app reminds you when one is over 30 days old. The map pictures themselves are not saved yet, so with no signal the background is blank. Your location still works with no signal.</p>
+    <p>In Layers, Saved areas keeps a copy of the map data for the part of the map on your screen, up to about 10 by 10 miles, on your phone. Press and hold reports and the layers use that copy only when a state or federal server does not answer or you have no signal, and the screen says so with the date. With signal the app always asks the live servers first, so a saved copy never hides newer data. Saved copies do not update by themselves. Tap Refresh on a saved area to download it again, and the app reminds you when one is over 30 days old. Show jumps the map to a saved area, Rename changes its name, and typing its name in Search takes you there too. The map pictures themselves are not saved yet, so with no signal the background is blank. Your location still works with no signal.</p>
 
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
@@ -710,7 +710,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.23.2 (Show jumps to the saved area)";
+  var BUILD = "build 5.24.0 (name and find saved areas)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3428,7 +3428,7 @@
       el.onclick = function () {
         var id = el.getAttribute("data-id"), p = byId(id); if (!p) return;
         show("pList", false); follow = false; $("btnFollow").classList.remove("on");
-        map.setView([p.lat, p.lon], 18); openDetail(id);
+        goPin(p); openDetail(id);
       };
     });
   }
@@ -3849,13 +3849,13 @@
     return { kind: "place", lat: la, lon: lo, title: title, sub: (ty ? ty + (sub ? ", " : "") : "") + sub, bb: bb };
   }
   function searchRender(msg) {
-    var h = "", groups = [["pin", "Your pins"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
+    var h = "", groups = [["pin", "Your pins"], ["area", "Your saved areas"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
     groups.forEach(function (g) {
       var any = false;
       searchRes.forEach(function (r, i) {
         if (r.kind !== g[0]) return;
         if (!any) { h += "<h4>" + g[1] + "</h4>"; any = true; }
-        var ic = r.kind === "pin" ? (r.icon || "\ud83d\udccd") : (r.kind === "coord" ? "\ud83c\udfaf" : "\ud83d\udd0e");
+        var ic = (r.kind === "pin" || r.kind === "area") ? (r.icon || "\ud83d\udccd") : (r.kind === "coord" ? "\ud83c\udfaf" : "\ud83d\udd0e");
         h += '<div class="prow" data-i="' + i + '"><div class="ic">' + ic + '</div><div class="mid"><b>' + esc(r.title) + '</b><small style="color:var(--mute)">' + esc(r.sub) + "</small></div></div>";
       });
     });
@@ -3870,13 +3870,26 @@
       if (n < 3) reselectLater(ll, tok, n + 1);
     }, 2500);
   }
+  // Jump to a pin. A drawn area or line fits on the screen, a point zooms in close.
+  function goPin(p) {
+    try {
+      if ((p.kind === "area" || p.kind === "line") && Array.isArray(p.pts) && p.pts.length >= 2) { map.fitBounds(L.latLngBounds(p.pts), { padding: [30, 30], maxZoom: 18, animate: false }); return; }
+    } catch (e) {}
+    map.setView([p.lat, p.lon], 18, { animate: false });
+  }
   function searchGo(r) {
+    if (r.kind === "area") {
+      show("pSearch", false);
+      var sa = offAreas.filter(function (x) { return x.id === r.id; })[0];
+      if (sa) offJump(sa);
+      return;
+    }
     show("pSearch", false);
     follow = false; $("btnFollow").classList.remove("on");
     inspectMode = true; $("btnPin").classList.add("on"); goHold = true;
     setStatus("Tap anywhere to check what is under that spot");
     var ll = L.latLng(r.lat, r.lon);
-    if (r.kind === "pin") { map.setView(ll, 18); openDetail(r.id); return; }
+    if (r.kind === "pin") { goPin(byId(r.id) || { lat: r.lat, lon: r.lon }); openDetail(r.id); return; }
     if (r.bb) map.fitBounds(r.bb, { maxZoom: 17, padding: [30, 30], animate: false }); else map.setView(ll, 17, { animate: false });
     selectAt(ll);
     reselectLater(ll, sel ? sel.tok : 0, 0);
@@ -3895,6 +3908,10 @@
     searchPins(q).forEach(function (p) {
       var c = CATS[p.cat] || CATS.other;
       searchRes.push({ kind: "pin", id: p.id, lat: p.lat, lon: p.lon, title: p.title || c.label, sub: c.label, icon: c.icon });
+    });
+    searchAreas(q).forEach(function (a) {
+      var dd = offDims(a.box);
+      searchRes.push({ kind: "area", id: a.id, lat: (a.box[1] + a.box[3]) / 2, lon: (a.box[0] + a.box[2]) / 2, title: a.name, sub: "Saved area, about " + dd.w.toFixed(1) + " by " + dd.h.toFixed(1) + " miles, saved " + offDate(a.ts), icon: "\ud83d\uddfa\ufe0f" });
     });
     if (q.length < 3) { searchRender(searchRes.length ? "Tap a result to go there. Type at least 3 characters to search addresses and places." : "Type at least 3 characters to search addresses and places."); return; }
     if (searchBusy) return;
@@ -5865,7 +5882,7 @@
       if (age >= OFF_STALE_DAYS) h += '<br><span style="font-size:12px;color:var(--accent)">This copy is over ' + OFF_STALE_DAYS + ' days old. Tap Refresh.</span>';
       if (a.failed && a.failed.length) h += '<br><span style="font-size:12px;color:var(--accent)">Did not save: ' + esc(a.failed.join(", ")) + '. Tap Refresh to try again.</span>';
       if (part.length) h += '<br><span class="mute" style="font-size:12px">May be incomplete (too many records for the service to hand over): ' + esc(part.join(", ")) + '.</span>';
-      h += '<div class="btns" style="margin-top:8px"><button class="btn alt" data-act="show" data-id="' + esc(a.id) + '">Show</button><button class="btn alt" data-act="refresh" data-id="' + esc(a.id) + '">Refresh</button><button class="btn del" data-act="del" data-id="' + esc(a.id) + '">' + (offArm === a.id ? "Tap again" : "Delete") + '</button></div></div>';
+      h += '<div class="btns wrap" style="margin-top:8px"><button class="btn alt" data-act="show" data-id="' + esc(a.id) + '">Show</button><button class="btn alt" data-act="rename" data-id="' + esc(a.id) + '">Rename</button><button class="btn alt" data-act="refresh" data-id="' + esc(a.id) + '">Refresh</button><button class="btn del" data-act="del" data-id="' + esc(a.id) + '">' + (offArm === a.id ? "Tap again" : "Delete") + '</button></div></div>';
     });
     $("offList").innerHTML = h;
     offClear();
@@ -5874,6 +5891,40 @@
     });
   }
   function offOpen() { show("pLayers", false); show("pOffline", true); offArm = null; offRender(); }
+  // Jump to a saved box. Follow is turned off, or the next GPS reading pulls the map back. The panel closes so it cannot cover the map.
+  // The box stays outlined for a few seconds so you can see it.
+  function offJump(a) {
+    try {
+      if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
+      show("pOffline", false); offClear();
+      var bb = [[a.box[1], a.box[0]], [a.box[3], a.box[2]]];
+      map.fitBounds(bb, { padding: [24, 24], maxZoom: 17, animate: false });
+      var rc = L.rectangle(bb, { color: "#f5a524", weight: 3, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
+      offRects.push(rc);
+      setTimeout(function () { try { map.removeLayer(rc); } catch (e2) {} }, 8000);
+      toast("Showing saved area: " + a.name);
+    } catch (e) {}
+  }
+  function offRename(id, name) {
+    var a = offAreas.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    var nm = String(name || "").trim().slice(0, 40);
+    if (!nm) return;
+    var rec = Object.assign({}, a, { name: nm });
+    offReq("areas", "readwrite", function (st) { return st.put(rec); }).then(function () {
+      offAreas = offAreas.map(function (x) { return x.id === id ? rec : x; });
+      offRender();
+    }).catch(function () { toast("Could not rename"); });
+  }
+  // Saved areas for Search: matches the name, or the words "saved area"
+  function searchAreas(q) {
+    var words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return offAreas.filter(function (a) {
+      var hay = (a.name + " saved area").toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).slice(0, 6);
+  }
   function offRun(name, box, existing) {
     if (offSaving) return;
     offProg("Starting..."); offRender();
@@ -5906,19 +5957,9 @@
     if (!act) return;
     var a = offAreas.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
-    if (act === "show") {
-      // Jump to the box. Follow is turned off, or the next GPS reading pulls the map back. The panel closes so it cannot cover the map.
-      // The box stays outlined for a few seconds so you can see it.
-      try {
-        if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
-        show("pOffline", false); offClear();
-        var bb = [[a.box[1], a.box[0]], [a.box[3], a.box[2]]];
-        map.fitBounds(bb, { padding: [24, 24], maxZoom: 17, animate: false });
-        var rc = L.rectangle(bb, { color: "#f5a524", weight: 3, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
-        offRects.push(rc);
-        setTimeout(function () { try { map.removeLayer(rc); } catch (e2) {} }, 8000);
-        toast("Showing saved area: " + a.name);
-      } catch (e) {}
+    if (act === "show") { offJump(a); return; }
+    if (act === "rename") {
+      ask({ title: "Rename saved area", input: a.name, ok: "Save", onOk: function (v) { offRename(a.id, v); } });
       return;
     }
     if (act === "refresh") { offArm = null; if (!offSaving) offRun(a.name, a.box, a); return; }
