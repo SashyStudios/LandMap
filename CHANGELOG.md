@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.22.1 (2026-12-22)
+- Trail recording keeps up better. A point is now saved after about 6 ft of movement instead of 16 ft, and the green line is drawn out to your current position so it no longer trails behind the blue dot. The phone is asked for fresh GPS readings only, not readings up to 2 seconds old. The saved trail is still smoothed and thinned when you stop, as before.
+
 ## Build 5.22.0 (2026-12-22)
 - Backup sources for two layers, used only when the main PASDA copy fails. Gas and oil wells fall back to DEP's own server (Oil and Gas Wells All layer), and protected land falls back to DCNR's Conservation Explorer (easements and farm easements only). The map and reports use them the same way, and the protected land source line names the one that answered. If both the main and the backup fail, the "did not load" notice shows as before. Quarry operations have no backup yet. Help text names the backup for protected land.
 

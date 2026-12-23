@@ -690,7 +690,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.22.0 (backup sources for wells and protected land)";
+  var BUILD = "build 5.22.1 (trail recording keeps up)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1410,9 +1410,9 @@
 
   // ---------- Trails: record a drive, name it, show it, export GPX, share by link ----------
   var TRAIL_KEY = "ms_trails", TRAIL_LIVE = "ms_trail_live";
-  var TRAIL_COLOR = "#76ff03", MAX_ACC_M = 30, MIN_STEP_M = 5, MAX_SPEED_MS = 45;
+  var TRAIL_COLOR = "#76ff03", MAX_ACC_M = 30, MIN_STEP_M = 2, MAX_SPEED_MS = 45;
   var trails = [], trailsOn = lsGet("ms_trailson", "1") !== "0", trailLabelsOn = true;
-  var trailLayer = L.layerGroup(), trailLabelLayer = L.layerGroup(), liveLine = null, rec = null, recTimer = null, wakeLock = null;
+  var trailLayer = L.layerGroup(), trailLabelLayer = L.layerGroup(), liveLine = null, liveTail = null, rec = null, recTimer = null, wakeLock = null;
   map.createPane("trails").style.zIndex = 430;
   if (trailsOn) trailLayer.addTo(map);
 
@@ -1764,6 +1764,7 @@
     follow = true; $("btnFollow").classList.add("on");
     if (myPos) map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 17));
     liveLine = L.polyline([], { pane: "trails", color: TRAIL_COLOR, weight: 6, opacity: 1, interactive: false, lineJoin: "round" }).addTo(map);
+    liveTail = L.polyline([], { pane: "trails", color: TRAIL_COLOR, weight: 6, opacity: 1, interactive: false, lineJoin: "round" }).addTo(map);
     wakeOn(); clearInterval(recTimer); recTimer = setInterval(updateRecUI, 1000); updateRecUI();
     if (!myPos) toast("Waiting for GPS. Recording starts at the first good fix.");
   }
@@ -1772,7 +1773,10 @@
     var fix = { lat: lat, lon: lon, acc: acc, t: Date.now() }, last = rec.pts[rec.pts.length - 1];
     var r = trailAccept(last, fix, rec.rej);
     if (r === "spike") { rec.rej++; return; }
+    // A good reading too close to the last kept point is not saved, but the line is drawn out to it so the line stays with the blue dot
+    if (r === "near" && last && liveTail) { liveTail.setLatLngs([[last[0], last[1]], [lat, lon]]); return; }
     if (r !== "ok") return;
+    if (liveTail) liveTail.setLatLngs([]);
     rec.rej = 0;
     if (last) { rec.dist += dist(last[0], last[1], lat, lon); if (fix.t - last[2] > 60000) rec.gaps++; }
     rec.pts.push([round6(lat), round6(lon), fix.t]);
@@ -1789,6 +1793,7 @@
   function recEnd() {
     clearInterval(recTimer); recTimer = null; wakeOff();
     if (liveLine) { map.removeLayer(liveLine); liveLine = null; }
+    if (liveTail) { map.removeLayer(liveTail); liveTail = null; }
     $("recBar").style.display = "none"; $("btnTrails").classList.remove("rec"); $("btnTrails").textContent = "Trails";
     rec = null;
   }
@@ -5302,7 +5307,7 @@
     clearTimeout(gpsRetryT);
     if (!navigator.geolocation) { onErr({ code: 0 }); return; }
     try { if (gpsWatch !== null) navigator.geolocation.clearWatch(gpsWatch); } catch (e) {}
-    gpsWatch = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+    gpsWatch = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   }
   function retryGpsNow() { if (gpsPerm === "denied") return false; startGps(); return true; }
   try {
