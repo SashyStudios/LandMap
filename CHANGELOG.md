@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.24.3 (2026-12-23)
+- The orange saved copy chip now says why it appeared and which layers are using saved data. When you have a connection it says a data server is not answering and that your connection is fine, for example "A data server is not answering (your connection is fine). Using your saved copy from Dec 23, 2026 for mine outlines, gas and oil wells. Tap to try again." With no connection it starts with "No connection."
+
 ## Build 5.24.2 (2026-12-23)
 - The USGS satellite choice no longer goes black when zoomed in close. USGS has no photo tiles past about the 500 ft scale, so the photos now stop there and are stretched when you zoom further, the same way the USGS topo map already does, with the "map picture ends at this zoom" message.
 

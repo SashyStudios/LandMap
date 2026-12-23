@@ -711,7 +711,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.24.2 (USGS satellite stops at zoom 16)";
+  var BUILD = "build 5.24.3 (saved copy chip says why and which layers)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -850,7 +850,7 @@
   // A saved area keeps the state and federal data layers for one box on the phone. A live request always goes first.
   // Only when it fails (no signal, server down) is the saved copy used, and the screen says so.
   var OFF_MAX_MI = 10, OFF_STALE_DAYS = 30, OFF_PAGE_MAX = 80;
-  var offAreas = [], offDbP = null, offCache = {}, savedUsed = null, offSaving = false, offCancel = false, offListLoaded = false;
+  var offAreas = [], offDbP = null, offCache = {}, savedUsed = null, savedLayers = [], offSaving = false, offCancel = false, offListLoaded = false;
   function wellFix(list) {
     (list || []).forEach(function (f) {
       var q = f.properties || (f.properties = {});
@@ -1048,7 +1048,7 @@
       });
       var newest = hit.reduce(function (m, a) { return a.ts > m.ts ? a : m; }, hit[0]);
       var res = esri ? { features: out } : { type: "FeatureCollection", features: out };
-      res.__saved = { name: newest.name, ts: newest.ts };
+      res.__saved = { name: newest.name, ts: newest.ts, layer: L1.label };
       return res;
     });
   }
@@ -1075,11 +1075,17 @@
   function offChipUpdate() {
     var c = $("offChip"); if (!c) return;
     var t = "";
-    if (savedUsed) t = "Using your saved copy from " + offDate(savedUsed.ts) + ". Tap to try live data.";
+    if (savedUsed) {
+      var ls = savedLayers.slice(0, 3).join(", ") + (savedLayers.length > 3 ? " and " + (savedLayers.length - 3) + " more" : "");
+      var off = navigator.onLine === false;
+      t = (off ? "No connection. " : "A data server is not answering (your connection is fine). ") + "Using your saved copy from " + offDate(savedUsed.ts) + (ls ? " for " + ls : "") + ". Tap to try again.";
+    }
     else if (offStale) t = offStale;
     c.textContent = t; c.style.display = t ? "block" : "none";
   }
+  function clearSaved() { savedUsed = null; savedLayers = []; }
   function markSaved(s) {
+    if (s && s.layer && savedLayers.indexOf(s.layer) < 0) savedLayers.push(s.layer);
     savedUsed = s || null;
     offChipUpdate();
     try {
@@ -4353,7 +4359,7 @@
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
-    if (savedUsed) { savedUsed = null; offChipUpdate(); }
+    if (savedUsed) { clearSaved(); offChipUpdate(); }
     var tok = ++viewTok, cleared = {};
     // Old dots stay on screen until the first new result for that layer arrives
     function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
@@ -5973,7 +5979,7 @@
       offDelete(id).then(function () { offProg("Deleted."); offStaleCheck(); offRender(); }).catch(function () { offProg("Could not delete."); });
     }
   };
-  $("offChip").onclick = function () { if (savedUsed) { savedUsed = null; offChipUpdate(); reloadData(); } else offOpen(); };
+  $("offChip").onclick = function () { if (savedUsed) { clearSaved(); offChipUpdate(); reloadData(); } else offOpen(); };
   map.on("moveend", offRender);
   window.addEventListener("online", function () { offStaleCheck(); if (savedUsed) reloadData(); });
   window.addEventListener("offline", offStaleCheck);
