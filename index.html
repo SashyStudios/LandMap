@@ -192,6 +192,7 @@
   <div class="chip" id="status">Starting GPS...</div>
   <div class="chip" id="loadChip"></div>
   <div class="chip" id="zoomChip"></div>
+  <button class="chip" id="offChip" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
 </div>
 
 <div id="drawBar">
@@ -308,7 +309,7 @@
 </div>
 
 <div id="pRep">
-  <div id="repHead"><h2 id="repTitle">Parcel report</h2><p id="repSub"></p><p style="margin-top:4px"><a class="how" id="repHow">How to read this report</a></p><button class="bigx" id="repX" aria-label="Close report">&times;</button></div>
+  <div id="repHead"><h2 id="repTitle">Parcel report</h2><p id="repSub"></p><p id="repSaved" style="display:none;margin-top:4px;font-size:12px;color:var(--accent)"></p><p style="margin-top:4px"><a class="how" id="repHow">How to read this report</a></p><button class="bigx" id="repX" aria-label="Close report">&times;</button></div>
   <div id="repBody"></div>
   <div id="repFoot"><div class="btns"><button class="btn alt" id="prCopy">Copy report</button><button class="btn" id="repShare">Share</button></div></div>
 </div>
@@ -391,6 +392,7 @@
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
     <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, press and hold for info)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
+    <button class="btn alt" id="lyOffline" style="width:100%;margin:6px 0 8px">Saved areas (for use with no signal)</button>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
 </div>
@@ -481,6 +483,9 @@
     <h4 id="abHold">Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn about this property (or area, or spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
     <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The list on the card lets you choose what the report covers: the property, an area you drew and saved if you are inside one, or a circle of 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
+
+    <h4>Saved areas</h4>
+    <p>In Layers, Saved areas keeps a copy of the map data for the part of the map on your screen, up to about 10 by 10 miles, on your phone. Press and hold reports and the layers use that copy only when a state or federal server does not answer or you have no signal, and the screen says so with the date. With signal the app always asks the live servers first, so a saved copy never hides newer data. Saved copies do not update by themselves. Tap Refresh on a saved area to download it again, and the app reminds you when one is over 30 days old. The map pictures themselves are not saved yet, so with no signal the background is blank. Your location still works with no signal.</p>
 
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
@@ -647,6 +652,21 @@
   </div>
 </div>
 
+<!-- Saved areas -->
+<div class="overlay" id="pOffline" style="display:none; align-items:flex-end; background:transparent; pointer-events:none;">
+  <div class="card" style="pointer-events:auto; max-height:72vh">
+    <h2>Saved areas</h2>
+    <p style="font-size:13px;color:var(--mute)">Save the map data for the part of the map on your screen, up to about 10 by 10 miles. When a state or federal server does not answer, or you have no signal, the app uses your saved copy and says so. With signal it always asks the live servers first. The map pictures are not saved yet, so with no signal the background is blank, but your location, mine outlines, wells, flood zones and the other data layers still show.</p>
+    <div id="offBox" style="font-size:13px;margin:8px 0"></div>
+    <label>Name for this area</label>
+    <input id="offName" type="text" maxlength="40" placeholder="Example: North hollow">
+    <div id="offProg" style="font-size:13px;margin:8px 0;color:var(--accent);display:none"></div>
+    <div class="btns"><button class="btn" id="offSave">Save what is on screen</button></div>
+    <div id="offList"></div>
+    <div class="btns"><button class="btn alt" id="offClose">Close</button></div>
+  </div>
+</div>
+
 <!-- Share panel -->
 <div class="overlay" id="pShare" style="display:none">
   <div class="card">
@@ -690,7 +710,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.22.1 (trail recording keeps up)";
+  var BUILD = "build 5.23.0 (saved areas for no signal)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -701,11 +721,15 @@
   var URL_EPQS    = "https://epqs.nationalmap.gov/v1/json";
   var URL_AML_PTS  = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/0/query";
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
+  var URL_AML_PTS2  = "https://services.pasda.psu.edu/server/rest/services/pasda/DEP/MapServer/0/query";   // backup: PASDA copy of DEP's abandoned mine land points (lowercase field names)
+  var URL_AML_POLY2 = "https://services.pasda.psu.edu/server/rest/services/pasda/DEP/MapServer/1/query";   // backup: PASDA copy of DEP's abandoned mine land areas
   var URL_WELLS    = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";
   var URL_WATER    = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWellsLocated/MapServer/0/query";
   // Same state well records, a second copy on the same server. Used only if the first is slow or fails.
   var URL_WATER2   = "https://maps.dcnr.pa.gov/agsprod/rest/services/GeologicalSurvey/BGS_PAGWISWells/MapServer/0/query";
   var URL_QUARRY   = DEP + "DMO_MiningPermitsIndustrialMineralsSurfaceHistoric/MapServer/0/query";   // state non-coal surface mine permit outlines (quarries)
+  var URL_OPS_B    = "https://maps.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/15/query";   // same list on PASDA's other host name
+  var URL_WELLS_B  = "https://maps.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";   // same list on PASDA's other host name
   var URL_OPS      = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/15/query";   // state non-coal mining operations (dots), the list that holds current quarries
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
@@ -804,7 +828,7 @@
   function norm(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
   function qs(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(o[k]); }).join("&"); }
   // post = true sends the parameters in the request body, for long queries that a server may refuse as a long web address
-  function getJSON(url, params, post) {
+  function getLive(url, params, post) {
     var ctl = window.AbortController ? new AbortController() : null, t = null;
     if (ctl) t = setTimeout(function () { ctl.abort(); }, 30000);
     var opts = ctl ? { signal: ctl.signal } : {};
@@ -821,27 +845,358 @@
       throw (e && e.name === "AbortError") ? new Error("Timed out") : e;
     });
   }
+  // ---------- Saved areas: offline copies of the data layers ----------
+  // A saved area keeps the state and federal data layers for one box on the phone. A live request always goes first.
+  // Only when it fails (no signal, server down) is the saved copy used, and the screen says so.
+  var OFF_MAX_MI = 10, OFF_STALE_DAYS = 30, OFF_PAGE_MAX = 80;
+  var offAreas = [], offDbP = null, offCache = {}, savedUsed = null, offSaving = false, offCancel = false, offListLoaded = false;
+  function wellFix(list) {
+    (list || []).forEach(function (f) {
+      var q = f.properties || (f.properties = {});
+      if (q.WELL_STATUS != null && q.WELL_STATU == null) q.WELL_STATU = q.WELL_STATUS;
+      if (q.PERMIT_NUMBER != null && q.PERMIT_NUM == null) q.PERMIT_NUM = q.PERMIT_NUMBER;
+      if (q.MUNICIPALITY != null && q.MUNICIPALI == null) q.MUNICIPALI = q.MUNICIPALITY;
+    });
+  }
+  // The PASDA copy of the abandoned mine land lists writes its field names in lowercase. Copy them to the capitals the popups read.
+  function amlFix(list) {
+    (list || []).forEach(function (f) {
+      var q = f.properties || (f.properties = {});
+      Object.keys(q).forEach(function (k) { var u = k.toUpperCase(); if (u !== k && q[u] == null) q[u] = q[k]; });
+    });
+  }
+  // Abandoned mine land: DCNR's list first, then PASDA's copy of the same DEP list, then the saved copy.
+  function amlAsk(u1, u2, pr) {
+    return getLive(u1, pr).catch(function (e) {
+      return getLive(u2, pr).then(function (g) { amlFix(g && g.features); return g; }, function () { throw e; });
+    }).catch(function (e) { return offFallback(u1, pr, e); });
+  }
+  // Quarry and mine operations: PASDA's two host names, then the saved copy.
+  function opsAsk(pr) {
+    return getLive(URL_OPS, pr).catch(function (e) {
+      return getLive(URL_OPS_B, pr).catch(function () { throw e; });
+    }).catch(function (e) { return offFallback(URL_OPS, pr, e); });
+  }
+  var offLayerList = null;
+  function offLayers() {
+    if (offLayerList) return offLayerList;
+    offLayerList = [
+      { key: "moa", label: "mine outlines", urls: [URL_MOA], fields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE,OPERATION_STATUS", off: 0.00001 },
+      { key: "shafts", label: "mine shafts", urls: [URL_SHAFTS], fields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" },
+      { key: "portals", label: "mine portals", urls: [URL_PORTALS], fields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" },
+      { key: "seamelv", label: "coal seam heights", urls: [URL_SEAMELV], fields: "COAL_SEAM,COAL_ELEVATION,MAP_SOURCE" },
+      { key: "amlpts", label: "abandoned mine land dots", urls: [URL_AML_PTS, URL_AML_PTS2], fields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1", fix: amlFix },
+      { key: "amlpoly", label: "abandoned mine land areas", urls: [URL_AML_POLY, URL_AML_POLY2], fields: "*", off: 0.00001, fix: amlFix },
+      { key: "wells", label: "gas and oil wells", urls: [URL_WELLS, URL_WELLS_B, URL_WELLS2], fields: "*", fix: wellFix },
+      { key: "water", label: "water wells", urls: [URL_WATER, URL_WATER2], fields: WATER_FIELDS },
+      { key: "quarry", label: "quarry outlines", urls: [URL_QUARRY], fields: "*", off: 0.00001 },
+      { key: "ops", label: "quarry operations", urls: [URL_OPS, URL_OPS_B], fields: OPS_FIELDS },
+      { key: "cons0", label: "protected land", urls: [URL_CONS + "0/query"], fields: CONS_FIELDS, off: 0.00001 },
+      { key: "cons1", label: "protected farmland", urls: [URL_CONS + "1/query"], fields: CONS_FIELDS, off: 0.00001 },
+      { key: "pub", label: "public land", urls: [URL_PUB], fields: PUB_FIELDS, off: 0.00001 },
+      { key: "flood", label: "flood zones", urls: [URL_FLOOD], fields: FLOOD_FIELDS, off: 0.00001, where: FLOOD_WHERE },
+      { key: "wet", label: "wetlands", urls: [URL_WET], fields: WET_FIELDS, off: 0.00001, where: "1=1" },
+      { key: "springs", label: "springs", urls: [URL_SPRINGS], fields: "GNIS_NAME,FCODE,FDATE", where: "FTYPE=458", fixed: true },
+      { key: "pipes", label: "gas pipelines", urls: [URL_PIPES], fields: "*", off: 0.00005, where: "1=1", fixed: true },
+      { key: "parcels", label: "property lines", urls: [URL_PARCELS], fields: "PIN,MUNICIPA_1", off: 0.000003, luz: true }
+    ];
+    return offLayerList;
+  }
+  function offKeyFor(url) {
+    var L1 = offLayers();
+    for (var i = 0; i < L1.length; i++) if (L1[i].urls.indexOf(url) >= 0) return L1[i];
+    return null;
+  }
+  function offTouchesLuz(b) { return b[0] < LUZ_BOX[2] && b[2] > LUZ_BOX[0] && b[1] < LUZ_BOX[3] && b[3] > LUZ_BOX[1]; }
+  function offDb() {
+    if (offDbP) return offDbP;
+    offDbP = new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error("No IndexedDB"));
+      var rq = indexedDB.open("mineseeker_offline", 1);
+      rq.onupgradeneeded = function () {
+        var d = rq.result;
+        if (!d.objectStoreNames.contains("areas")) d.createObjectStore("areas", { keyPath: "id" });
+        if (!d.objectStoreNames.contains("pages")) d.createObjectStore("pages");
+      };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error || new Error("Storage blocked")); };
+    });
+    offDbP.catch(function () { offDbP = null; });
+    return offDbP;
+  }
+  function offReq(store, mode, fn) {
+    return offDb().then(function (d) {
+      return new Promise(function (res, rej) {
+        var tx, rq;
+        try { tx = d.transaction(store, mode); rq = fn(tx.objectStore(store)); } catch (e) { rej(e); return; }
+        tx.oncomplete = function () { res(rq && rq.result); };
+        tx.onerror = tx.onabort = function () { rej(tx.error || new Error("Storage error")); };
+      });
+    });
+  }
+  function offRange(prefix) { return IDBKeyRange.bound(prefix, prefix + "\uffff"); }
+  function offLoad() {
+    return offReq("areas", "readonly", function (s) { return s.getAll(); }).then(function (list) {
+      offAreas = (list || []).sort(function (a, b) { return b.ts - a.ts; });
+      offListLoaded = true;
+    });
+  }
+  function offBbox(g) {
+    if (!g || !g.coordinates) return null;
+    var b = [180, 90, -180, -90];
+    (function walk(c) {
+      if (typeof c[0] === "number") { if (c[0] < b[0]) b[0] = c[0]; if (c[0] > b[2]) b[2] = c[0]; if (c[1] < b[1]) b[1] = c[1]; if (c[1] > b[3]) b[3] = c[1]; }
+      else for (var i = 0; i < c.length; i++) walk(c[i]);
+    })(g.coordinates);
+    return b;
+  }
+  // Meters from a point to a shape (0 when the point is inside a polygon)
+  function offDistM(g, x, y) {
+    var ky = 110540, kx = 111320 * Math.cos(y * Math.PI / 180);
+    function seg(a, b) {
+      var ax = (a[0] - x) * kx, ay = (a[1] - y) * ky, bx = (b[0] - x) * kx, by = (b[1] - y) * ky, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      var t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0, px = ax + t * dx, py = ay + t * dy;
+      return Math.sqrt(px * px + py * py);
+    }
+    function inRing(r) {
+      var c = false;
+      for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+        var xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    }
+    function lineD(ln) { var m = Infinity; for (var i = 0; i + 1 < ln.length; i++) m = Math.min(m, seg(ln[i], ln[i + 1])); return m; }
+    function polyD(rings) {
+      if (!rings.length) return Infinity;
+      if (inRing(rings[0])) { var hole = false; for (var h = 1; h < rings.length; h++) if (inRing(rings[h])) hole = true; if (!hole) return 0; }
+      var m = Infinity; for (var k = 0; k < rings.length; k++) m = Math.min(m, lineD(rings[k]));
+      return m;
+    }
+    function ptD(c) { var dx = (c[0] - x) * kx, dy = (c[1] - y) * ky; return Math.sqrt(dx * dx + dy * dy); }
+    var t = g && g.type, c = g && g.coordinates, m = Infinity, i;
+    if (t === "Point") return ptD(c);
+    if (t === "MultiPoint") { for (i = 0; i < c.length; i++) m = Math.min(m, ptD(c[i])); return m; }
+    if (t === "LineString") return lineD(c);
+    if (t === "MultiLineString") { for (i = 0; i < c.length; i++) m = Math.min(m, lineD(c[i])); return m; }
+    if (t === "Polygon") return polyD(c);
+    if (t === "MultiPolygon") { for (i = 0; i < c.length; i++) m = Math.min(m, polyD(c[i])); return m; }
+    return Infinity;
+  }
+  function offEsri(f, withGeom) {
+    var o = { attributes: f.properties || {} }, g = f.geometry;
+    if (withGeom && g && g.coordinates) {
+      if (g.type === "Point") o.geometry = { x: g.coordinates[0], y: g.coordinates[1] };
+      else if (g.type === "Polygon") o.geometry = { rings: g.coordinates };
+      else if (g.type === "MultiPolygon") o.geometry = { rings: [].concat.apply([], g.coordinates) };
+      else if (g.type === "LineString") o.geometry = { paths: [g.coordinates] };
+      else if (g.type === "MultiLineString") o.geometry = { paths: g.coordinates };
+    }
+    return o;
+  }
+  // The box a live request asked about: a screen box, or a point with a distance
+  function offReqBox(pr) {
+    var gt = pr && pr.geometryType, g = pr && pr.geometry, v;
+    if (g == null || typeof g !== "string") return null;
+    if (gt === "esriGeometryEnvelope") {
+      v = g.split(",").map(parseFloat);
+      if (v.length !== 4 || v.some(isNaN)) return null;
+      return { b: v, pt: null, d: 0 };
+    }
+    if (gt === "esriGeometryPoint") {
+      v = g.split(",").map(parseFloat);
+      if (v.length !== 2 || v.some(isNaN)) return null;
+      var d = pr.distance ? parseFloat(pr.distance) || 0 : 0, dy = d / 110540, dx = d / (111320 * Math.cos(v[1] * Math.PI / 180));
+      return { b: [v[0] - dx, v[1] - dy, v[0] + dx, v[1] + dy], pt: v, d: d };
+    }
+    return null;
+  }
+  function offRead(a, key) {
+    var info = a.layers && a.layers[key];
+    if (!info || !info.ver) return Promise.resolve([]);
+    var ck = a.id + "|" + key + "|" + info.ver;
+    if (!offCache[ck]) {
+      offCache[ck] = offReq("pages", "readonly", function (s) { return s.getAll(offRange(ck + "|")); }).then(function (pgs) {
+        var out = [];
+        (pgs || []).forEach(function (pg) { (pg.features || []).forEach(function (f) { f.__b = offBbox(f.geometry); out.push(f); }); });
+        return out;
+      });
+      offCache[ck].catch(function () { delete offCache[ck]; });
+    }
+    return offCache[ck];
+  }
+  // Answer a live request from saved copies. Resolves to the same shape the service gives, or null when nothing saved covers it.
+  function offQuery(url, pr) {
+    var L1 = offKeyFor(url), rb = offReqBox(pr);
+    if (!L1 || !rb || !offAreas.length) return Promise.resolve(null);
+    var hit = offAreas.filter(function (a) {
+      var i = a.layers && a.layers[L1.key];
+      return i && i.ver && a.box[0] <= rb.b[2] && a.box[2] >= rb.b[0] && a.box[1] <= rb.b[3] && a.box[3] >= rb.b[1];
+    });
+    if (!hit.length) return Promise.resolve(null);
+    return Promise.all(hit.map(function (a) { return offRead(a, L1.key); })).then(function (lists) {
+      var out = [], seen = hit.length > 1 ? {} : null, geom = String(pr.returnGeometry) !== "false", esri = /^p?json$/.test(String(pr.f || ""));
+      lists.forEach(function (list) {
+        list.forEach(function (f) {
+          var b = f.__b;
+          if (!b || b[0] > rb.b[2] || b[2] < rb.b[0] || b[1] > rb.b[3] || b[3] < rb.b[1]) return;
+          if (rb.pt && offDistM(f.geometry, rb.pt[0], rb.pt[1]) > rb.d) return;
+          if (seen) { var k = b.join(",") + JSON.stringify(f.properties); if (seen[k]) return; seen[k] = 1; }
+          out.push(esri ? offEsri(f, geom) : { type: "Feature", geometry: geom ? f.geometry : null, properties: f.properties });
+        });
+      });
+      var newest = hit.reduce(function (m, a) { return a.ts > m.ts ? a : m; }, hit[0]);
+      var res = esri ? { features: out } : { type: "FeatureCollection", features: out };
+      res.__saved = { name: newest.name, ts: newest.ts };
+      return res;
+    });
+  }
+  // Used when a live request failed. Gives the saved answer if there is one, otherwise raises the original error.
+  function offFallback(url, pr, e) {
+    if (!offAreas.length) return Promise.reject(e);
+    return offQuery(url, pr).then(function (g) {
+      if (!g) throw e;
+      markSaved(g.__saved);
+      return g;
+    }, function () { throw e; });
+  }
+  function getJSON(url, params, post) {
+    return getLive(url, params, post).catch(function (e) { return post ? Promise.reject(e) : offFallback(url, params, e); });
+  }
+  function offDate(ts) { try { return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); } catch (e) { return ""; } }
+  function offDays(ts) { return Math.floor((Date.now() - ts) / 86400000); }
+  function offMB(b) { var m = b / 1048576; return m < 0.1 ? "under 0.1 MB" : (m < 10 ? m.toFixed(1) : String(Math.round(m))) + " MB"; }
+  function offDims(box) {
+    var cy = (box[1] + box[3]) / 2;
+    return { w: (box[2] - box[0]) * 69.17 * Math.cos(cy * Math.PI / 180), h: (box[3] - box[1]) * 69.05 };
+  }
+  var offStale = "";
+  function offChipUpdate() {
+    var c = $("offChip"); if (!c) return;
+    var t = "";
+    if (savedUsed) t = "Using your saved copy from " + offDate(savedUsed.ts) + ". Tap to try live data.";
+    else if (offStale) t = offStale;
+    c.textContent = t; c.style.display = t ? "block" : "none";
+  }
+  function markSaved(s) {
+    savedUsed = s || null;
+    offChipUpdate();
+    try {
+      if (s && rep && $("repSaved")) { $("repSaved").textContent = "Some of this report came from your saved copy dated " + offDate(s.ts) + ", because a server did not answer."; $("repSaved").style.display = "block"; }
+    } catch (e) {}
+  }
+  function offStaleCheck() {
+    offStale = "";
+    if (navigator.onLine === false) return;
+    var old = offAreas.filter(function (a) { return offDays(a.ts) >= OFF_STALE_DAYS; })[0];
+    if (old) offStale = "Saved area " + old.name + " is " + offDays(old.ts) + " days old. Tap to refresh.";
+    offChipUpdate();
+  }
+  function offSig(f) {
+    try { return JSON.stringify(f.properties) + (f.geometry && f.geometry.coordinates ? JSON.stringify(f.geometry.coordinates).slice(0, 80) : ""); } catch (e) { return ""; }
+  }
+  // Download one layer for the box, a page at a time, and store each page
+  function offFetchLayer(areaId, L1, box, onCount) {
+    var ver = Date.now(), urls = L1.urls.slice(), n = 0, raw = 0, kept = 0, bytes = 0, first = null, partial = false;
+    var base = { geometry: box.join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", outFields: L1.fields };
+    if (L1.off) base.maxAllowableOffset = L1.off;
+    function one(u, p) {
+      if (!L1.where) return getLive(u, p);
+      return getLive(u, Object.assign({}, p, { where: L1.where })).catch(function (e) {
+        if (L1.fixed || /timed out/i.test(String((e && e.message) || ""))) throw e;
+        return getLive(u, Object.assign({}, p, { where: "1=1" }));
+      });
+    }
+    function ask(p) {
+      var i = 0, firstErr = null;
+      function next() {
+        if (i >= urls.length) return Promise.reject(firstErr);
+        var u = urls[i++];
+        return one(u, p).then(function (g) { urls = [u]; return g; }, function (e) { firstErr = firstErr || e; return next(); });
+      }
+      return next();
+    }
+    function page() {
+      if (offCancel) return Promise.reject(new Error("cancelled"));
+      var p = n ? Object.assign({}, base, { resultOffset: raw }) : base;
+      return ask(p).then(function (g) {
+        var all = (g && g.features) || [];
+        var fs = all.filter(function (f) { return f && f.geometry; }).map(function (f) { return { type: "Feature", geometry: f.geometry, properties: f.properties || {} }; });
+        var cut = !!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)));
+        if (L1.fix) L1.fix(fs);
+        if (n > 0 && fs.length && offSig(fs[0]) === first) { partial = true; return; }
+        if (n === 0 && fs.length) first = offSig(fs[0]);
+        if (!all.length) return;
+        raw += all.length; kept += fs.length; bytes += JSON.stringify(fs).length;
+        return offReq("pages", "readwrite", function (s) { return s.put({ features: fs }, areaId + "|" + L1.key + "|" + ver + "|" + n); }).then(function () {
+          onCount(kept); n++;
+          if (cut) { if (n >= OFF_PAGE_MAX) { partial = true; return; } return page(); }
+        });
+      });
+    }
+    return page().catch(function (e) {
+      if (n > 0 && !(e && e.message === "cancelled")) { partial = true; return; }
+      throw e;
+    }).then(function () { return { ver: ver, count: kept, partial: partial, bytes: bytes }; }, function (e) {
+      return offReq("pages", "readwrite", function (s) { return s.delete(offRange(areaId + "|" + L1.key + "|" + ver + "|")); }).catch(function () {}).then(function () { throw e; });
+    });
+  }
+  // Save (or refresh) an area. ui = { layer(label, i, n), count(k) }. Resolves to { rec, failed, cancelled }.
+  function offSave(name, box, existing, ui) {
+    var id = existing ? existing.id : "a" + Date.now().toString(36);
+    var layers = offLayers().filter(function (L1) { return !L1.luz || offTouchesLuz(box); });
+    var rec = existing ? Object.assign({}, existing, { layers: Object.assign({}, existing.layers) }) : { id: id, name: name, box: box, ts: 0, bytes: 0, layers: {} };
+    var failed = [], idx = 0, okN = 0;
+    offCancel = false; offSaving = true;
+    function nextLayer() {
+      if (idx >= layers.length || offCancel) return Promise.resolve();
+      var L1 = layers[idx++];
+      ui.layer(L1.label, idx, layers.length);
+      return offFetchLayer(id, L1, box, ui.count).then(function (r) {
+        var old = rec.layers[L1.key];
+        rec.layers[L1.key] = { ver: r.ver, count: r.count, partial: r.partial, bytes: r.bytes };
+        okN++;
+        if (old && old.ver) return offReq("pages", "readwrite", function (s) { return s.delete(offRange(id + "|" + L1.key + "|" + old.ver + "|")); }).catch(function () {});
+      }, function (e) { if (!offCancel) failed.push(L1.label); }).then(nextLayer);
+    }
+    return nextLayer().then(function () {
+      offSaving = false;
+      var cancelled = offCancel; offCancel = false;
+      if (cancelled && !existing) return offReq("pages", "readwrite", function (s) { return s.delete(offRange(id + "|")); }).catch(function () {}).then(function () { return { rec: null, failed: failed, cancelled: true }; });
+      if (!okN && !existing) return { rec: null, failed: failed, cancelled: false };
+      if (!cancelled && okN) rec.ts = Date.now();
+      rec.failed = failed;
+      rec.bytes = Object.keys(rec.layers).reduce(function (s, k) { return s + (rec.layers[k].bytes || 0); }, 0);
+      return offReq("areas", "readwrite", function (s) { return s.put(rec); }).then(function () {
+        offAreas = offAreas.filter(function (a) { return a.id !== id; }).concat([rec]).sort(function (a, b) { return b.ts - a.ts; });
+        offCache = {};
+        return { rec: rec, failed: failed, cancelled: cancelled };
+      });
+    }, function (e) { offSaving = false; offCancel = false; throw e; });
+  }
+  function offDelete(id) {
+    return offReq("pages", "readwrite", function (s) { return s.delete(offRange(id + "|")); }).then(function () {
+      return offReq("areas", "readwrite", function (s) { return s.delete(id); });
+    }).then(function () { offAreas = offAreas.filter(function (a) { return a.id !== id; }); offCache = {}; });
+  }
   // Gas and oil wells: the PASDA copy first, then DEP's own server. The backup uses full field names, so a few are copied to the short names the popups read.
   function wellsAsk(pr) {
-    return getJSON(URL_WELLS, pr).catch(function (e) {
-      return getJSON(URL_WELLS2, pr).then(function (g) {
-        (g && g.features || []).forEach(function (f) {
-          var q = f.properties || (f.properties = {});
-          if (q.WELL_STATUS != null && q.WELL_STATU == null) q.WELL_STATU = q.WELL_STATUS;
-          if (q.PERMIT_NUMBER != null && q.PERMIT_NUM == null) q.PERMIT_NUM = q.PERMIT_NUMBER;
-          if (q.MUNICIPALITY != null && q.MUNICIPALI == null) q.MUNICIPALI = q.MUNICIPALITY;
-        });
-        return g;
-      }, function () { throw e; });
-    });
+    return getLive(URL_WELLS, pr).catch(function (e) {
+      return getLive(URL_WELLS_B, pr).catch(function () {
+        return getLive(URL_WELLS2, pr).then(function (g) {
+          wellFix(g && g.features);
+          return g;
+        }, function () { throw e; });
+      });
+    }).catch(function (e) { return offFallback(URL_WELLS, pr, e); });
   }
   // Protected land: the two PASDA lists first, then DCNR's Conservation Explorer. Easements only (the backup also holds public and private land). Returns the same list shape either way, with .from set when the backup answered.
   function consAsk(pr) {
-    var one = function (id) { return getJSON(URL_CONS + id + "/query", pr).catch(function (e) { return { __err: e }; }); };
+    var one = function (id) { return getLive(URL_CONS + id + "/query", pr).catch(function (e) { return { __err: e }; }); };
     return Promise.all([one(0), one(1)]).then(function (r) {
       if (!(r[0].__err && r[1].__err)) return r;
       var e0 = r[0].__err, bp = Object.assign({}, pr, { outFields: "*" });
-      return getJSON(URL_CONS2, Object.assign({}, bp, { where: "Type IN ('Conservation Easement','Farm Easement')" })).catch(function () { return getJSON(URL_CONS2, Object.assign({}, bp, { where: "1=1" })); }).then(function (g) {
+      return getLive(URL_CONS2, Object.assign({}, bp, { where: "Type IN ('Conservation Easement','Farm Easement')" })).catch(function () { return getLive(URL_CONS2, Object.assign({}, bp, { where: "1=1" })); }).then(function (g) {
         var feats = [];
         ((g && g.features) || []).forEach(function (f) {
           var q = f.properties || {}, ty = String(q.Type == null ? "" : q.Type);
@@ -851,7 +1206,14 @@
         var out = [{ type: "FeatureCollection", features: feats, exceededTransferLimit: !!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))) }];
         out.from = "dcnr";
         return out;
-      }, function () { throw e0; });
+      }, function () {
+        // Neither live source answered: use the saved copies of the two lists, if the area is saved
+        return Promise.all([offQuery(URL_CONS + "0/query", pr), offQuery(URL_CONS + "1/query", pr)]).then(function (sv) {
+          if (!sv[0] && !sv[1]) throw e0;
+          markSaved((sv[0] || sv[1]).__saved);
+          return [sv[0] || { __err: e0 }, sv[1] || { __err: e0 }];
+        }, function () { throw e0; });
+      });
     });
   }
   function lastMinedYear(v) {
@@ -2168,7 +2530,7 @@
       rd.wet = { data: feats(g).map(keepF), state: "ok" };
     }).catch(function () { rd.wet = { data: [], state: "fail" }; }).then(function () { put("wet", function () { return wetBody(t); }, function () { return wetHits(t); }, wCut); });
     var qp = getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })).then(function (g) { return { data: feats(g).map(keepF), cut: cutOf(g) }; }, function () { return null; });
-    var qo = getJSON(URL_OPS, Object.assign({}, wide, { outFields: OPS_FIELDS })).then(function (g) { return { ops: opsKeep(g), cut: cutOf(g) }; }, function () { return null; });
+    var qo = opsAsk(Object.assign({}, wide, { outFields: OPS_FIELDS })).then(function (g) { return { ops: opsKeep(g), cut: cutOf(g) }; }, function () { return null; });
     Promise.all([qp, qo]).then(function (r) {
       rd.quarry = { data: r[0] ? r[0].data : [], ops: r[1] ? r[1].ops : [], opsState: r[1] ? "ok" : "fail" };
       var cut = !!((r[0] && r[0].cut) || (r[1] && r[1].cut));
@@ -2223,7 +2585,7 @@
       if (findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: chk });
       rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit && !t.area, false, t.area) });
-      $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub;
+      $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub; $("repSaved").style.display = "none";
       renderReport();
       var live = function () { return rep && rep.key === key; };
       reportFetch(t, live);
@@ -3971,6 +4333,7 @@
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
+    if (savedUsed) { savedUsed = null; offChipUpdate(); }
     var tok = ++viewTok, cleared = {};
     // Old dots stay on screen until the first new result for that layer arrives
     function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
@@ -3998,9 +4361,9 @@
     // Other state layers use their own published positions, so the mine alignment is not applied to them
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
     if (amlOn && ptsOk) {
-      track("abandoned mine land", getJSON(URL_AML_PTS, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" })))
+      track("abandoned mine land", amlAsk(URL_AML_PTS, URL_AML_PTS2, Object.assign({}, plain, { outFields: "SF_NAME,SF_TYPE,SF_STATUS,SF_PRIOR_1,SF_PROBL_1" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAml(g); }).catch(function (e) { layerFail("Abandoned mine land points", e); });
-      track("abandoned mine land", getJSON(URL_AML_POLY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })))
+      track("abandoned mine land", amlAsk(URL_AML_POLY, URL_AML_POLY2, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })))
         .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAmlAreas(g); }).catch(function (e) { layerFail("Abandoned mine land areas", e); });
     }
     if (wellsOn && ptsOk) {
@@ -4018,7 +4381,7 @@
     if (quarryOn && ptsOk) {
       track("quarries", getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })))
         .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarries(g); }).catch(function (e) { layerFail("Quarries", e); });
-      track("quarry operations", getJSON(URL_OPS, Object.assign({}, plain, { outFields: OPS_FIELDS })))
+      track("quarry operations", opsAsk(Object.assign({}, plain, { outFields: OPS_FIELDS })))
         .then(function (g) { if (tok !== viewTok) return; fresh(quarryLayer); addQuarryOps(g); }).catch(function () { if (tok === viewTok) opsState = "fail"; });
     }
     if (consOn && ptsOk) {
@@ -4069,11 +4432,11 @@
       var done = false, started = 0, failed = 0, t2 = null, lastErr = null;
       function go(u) {
         started++;
-        getJSON(u, pr).then(function (g) { if (done) return; done = true; clearTimeout(t2); resolve(g); }, function (e) {
+        getLive(u, pr).then(function (g) { if (done) return; done = true; clearTimeout(t2); resolve(g); }, function (e) {
           failed++; lastErr = e;
           if (done) return;
           if (started < 2) { clearTimeout(t2); go(URL_WATER2); return; }
-          if (failed >= started) { done = true; reject(lastErr); }
+          if (failed >= started) { done = true; offFallback(URL_WATER, pr, lastErr).then(resolve, reject); }
         });
       }
       go(URL_WATER);
@@ -4088,7 +4451,7 @@
       var done = false, started = 0, failed = 0, t2 = null, t0 = Date.now();
       function go() {
         started++;
-        getJSON(URL_SPRINGS, pr).then(function (g) { if (done) return; done = true; clearTimeout(t2); resolve(g); }, function (e) {
+        getLive(URL_SPRINGS, pr).then(function (g) { if (done) return; done = true; clearTimeout(t2); resolve(g); }, function (e) {
           failed++;
           if (done) return;
           if (started < 2) { clearTimeout(t2); go(); return; }
@@ -4096,7 +4459,7 @@
             done = true;
             var er = new Error((e && e.message) || "Service error");
             er.waitedS = Math.round((Date.now() - t0) / 1000);
-            reject(er);
+            offFallback(URL_SPRINGS, pr, er).then(resolve, reject);
           }
         });
       }
@@ -4106,7 +4469,7 @@
   }
   // Springs already loaded this visit. A saved area is used when the whole screen sits inside it.
   function springsRemember(b, g) {
-    if (!g || g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)) return null;
+    if (!g || g.__saved || g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)) return null;
     var ent = { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth(), g: g };
     springsCache.unshift(ent);
     if (springsCache.length > 6) springsCache.pop();
@@ -4279,10 +4642,10 @@
   // ---------- Flood zones (FEMA) and wetlands (US Fish and Wildlife) ----------
   // Ask with a server filter, and if the server refuses the filter (not a timeout) ask again without it. The pieces are filtered again here either way.
   function askFiltered(url, pr, where) {
-    return getJSON(url, Object.assign({}, pr, { where: where })).catch(function (e) {
+    return getLive(url, Object.assign({}, pr, { where: where })).catch(function (e) {
       if (/timed out/i.test(String((e && e.message) || ""))) throw e;
-      return getJSON(url, Object.assign({}, pr, { where: "1=1" }));
-    });
+      return getLive(url, Object.assign({}, pr, { where: "1=1" }));
+    }).catch(function (e) { return offFallback(url, pr, e); });
   }
   // Two lines cross when each separates the ends of the other
   function segCross(a, b, c, d) {
@@ -5474,6 +5837,90 @@
       else if (c) c.scrollTop = 0;
     } catch (e) {}
   }
+  // ---------- Saved areas screen ----------
+  var offRects = [], offArm = null, offCur = { lab: "", i: 0, n: 0 };
+  function offClear() { offRects.forEach(function (r) { try { map.removeLayer(r); } catch (e) {} }); offRects = []; }
+  function offBoxNow() { var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
+  function offProg(t) { var e = $("offProg"); e.textContent = t; e.style.display = t ? "block" : "none"; }
+  function offPanelOpen() { return $("pOffline").style.display !== "none"; }
+  function offLabelsPartial(a) {
+    var out = [];
+    offLayers().forEach(function (L1) { var i = a.layers && a.layers[L1.key]; if (i && i.partial) out.push(L1.label); });
+    return out;
+  }
+  function offRender() {
+    if (!offPanelOpen()) return;
+    var box = offBoxNow(), d = offDims(box), big = d.w > OFF_MAX_MI + 0.3 || d.h > OFF_MAX_MI + 0.3;
+    var dims = d.w.toFixed(1) + " by " + d.h.toFixed(1) + " miles";
+    $("offBox").innerHTML = "On screen now: about " + dims + ". " + (big ? "<b>That is too big.</b> The limit is about " + OFF_MAX_MI + " by " + OFF_MAX_MI + " miles. Zoom in a step or two and try again." : "That fits.") + (offTouchesLuz(box) ? " Property lines for Luzerne County are included." : "");
+    var sb = $("offSave");
+    sb.textContent = offSaving ? "Stop" : "Save what is on screen";
+    sb.disabled = !offSaving && (big || !window.indexedDB);
+    sb.style.opacity = sb.disabled ? "0.5" : "1";
+    var h = "";
+    if (!offAreas.length) h = '<p style="font-size:13px;color:var(--mute)">Nothing saved yet.</p>';
+    offAreas.forEach(function (a) {
+      var dd = offDims(a.box), age = offDays(a.ts), part = offLabelsPartial(a);
+      h += '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><b>' + esc(a.name) + '</b><br><span class="mute" style="font-size:12px">Saved ' + esc(offDate(a.ts)) + ' (' + (age <= 0 ? "today" : age + (age === 1 ? " day" : " days") + " ago") + '), ' + offMB(a.bytes || 0) + ', about ' + dd.w.toFixed(1) + ' by ' + dd.h.toFixed(1) + ' miles</span>';
+      if (age >= OFF_STALE_DAYS) h += '<br><span style="font-size:12px;color:var(--accent)">This copy is over ' + OFF_STALE_DAYS + ' days old. Tap Refresh.</span>';
+      if (a.failed && a.failed.length) h += '<br><span style="font-size:12px;color:var(--accent)">Did not save: ' + esc(a.failed.join(", ")) + '. Tap Refresh to try again.</span>';
+      if (part.length) h += '<br><span class="mute" style="font-size:12px">May be incomplete (too many records for the service to hand over): ' + esc(part.join(", ")) + '.</span>';
+      h += '<div class="btns" style="margin-top:8px"><button class="btn alt" data-act="show" data-id="' + esc(a.id) + '">Show</button><button class="btn alt" data-act="refresh" data-id="' + esc(a.id) + '">Refresh</button><button class="btn del" data-act="del" data-id="' + esc(a.id) + '">' + (offArm === a.id ? "Tap again" : "Delete") + '</button></div></div>';
+    });
+    $("offList").innerHTML = h;
+    offClear();
+    offAreas.forEach(function (a) {
+      try { offRects.push(L.rectangle([[a.box[1], a.box[0]], [a.box[3], a.box[2]]], { color: "#f5a524", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map)); } catch (e) {}
+    });
+  }
+  function offOpen() { show("pLayers", false); show("pOffline", true); offArm = null; offRender(); }
+  function offRun(name, box, existing) {
+    if (offSaving) return;
+    offProg("Starting..."); offRender();
+    var ui = {
+      layer: function (lab, i, n) { offCur = { lab: lab, i: i, n: n }; offProg("Saving " + lab + " (" + i + " of " + n + ")..."); },
+      count: function (k) { offProg("Saving " + offCur.lab + " (" + offCur.i + " of " + offCur.n + "): " + k + " saved"); }
+    };
+    offRender();
+    offSave(name, box, existing, ui).then(function (r) {
+      var msg;
+      if (r.cancelled) msg = "Stopped. " + (existing ? "Layers already refreshed were kept." : "Nothing was saved.");
+      else if (!r.rec) msg = "Nothing was saved. The servers did not answer. Try again when you have signal.";
+      else msg = "Saved, " + offMB(r.rec.bytes) + "." + (r.failed.length ? " Did not save: " + r.failed.join(", ") + ". Tap Refresh to try those again." : "");
+      offProg(msg); offStaleCheck(); offRender();
+    }).catch(function (e) { offProg("Could not save: " + ((e && e.message) || "storage problem")); offRender(); });
+    offRender();
+  }
+  $("lyOffline").onclick = offOpen;
+  $("offClose").onclick = function () { show("pOffline", false); offClear(); };
+  $("offSave").onclick = function () {
+    if (offSaving) { offCancel = true; offProg("Stopping..."); return; }
+    var box = offBoxNow(), d = offDims(box);
+    if (d.w > OFF_MAX_MI + 0.3 || d.h > OFF_MAX_MI + 0.3) { offRender(); return; }
+    var nm = ($("offName").value || "").trim() || "Area " + (offAreas.length + 1);
+    $("offName").value = "";
+    offRun(nm, box, null);
+  };
+  $("offList").onclick = function (ev) {
+    var t = ev.target, act = t && t.getAttribute && t.getAttribute("data-act"), id = t && t.getAttribute && t.getAttribute("data-id");
+    if (!act) return;
+    var a = offAreas.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    if (act === "show") { try { map.fitBounds([[a.box[1], a.box[0]], [a.box[3], a.box[2]]]); } catch (e) {} return; }
+    if (act === "refresh") { offArm = null; if (!offSaving) offRun(a.name, a.box, a); return; }
+    if (act === "del") {
+      if (offSaving) return;
+      if (offArm !== id) { offArm = id; offRender(); setTimeout(function () { if (offArm === id) { offArm = null; offRender(); } }, 4000); return; }
+      offArm = null;
+      offDelete(id).then(function () { offProg("Deleted."); offStaleCheck(); offRender(); }).catch(function () { offProg("Could not delete."); });
+    }
+  };
+  $("offChip").onclick = function () { if (savedUsed) { savedUsed = null; offChipUpdate(); reloadData(); } else offOpen(); };
+  map.on("moveend", offRender);
+  window.addEventListener("online", function () { offStaleCheck(); if (savedUsed) reloadData(); });
+  window.addEventListener("offline", offStaleCheck);
+  if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {} }
+
   $("lyAbout").onclick = function () { show("pLayers", false); openAbout(false); };
   $("helpBtn").onclick = function () { openAbout(false); };
   $("cardHow").onclick = function () { openAbout(true); };
@@ -5581,6 +6028,7 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   }).catch(function () { toast("Pin storage is blocked in this browser, so pins will not be saved."); });
   setT();
+  offLoad().then(offStaleCheck).catch(function () {});
   loadView();
   if (lsGet("ms_lphint", "") !== "1") setTimeout(function () { toast("Tip: press and hold the map to learn about a spot or a property."); lsSet("ms_lphint", "1"); }, 6000);
 })();

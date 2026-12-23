@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.23.0 (2026-12-23)
+- Saved areas for use with no signal. Layers now has a Saved areas screen. "Save what is on screen" downloads the map data for the box you are looking at (up to about 10 by 10 miles) and keeps it on the phone: mine outlines, shafts and portals, coal seam heights, abandoned mine land, gas and oil wells, water wells, quarry outlines and operations, protected land, public land, flood zones, wetlands, springs, gas pipelines, and Luzerne County property lines (outlines and parcel ID only, no owner or value fields). Each area lists its date, size and age, with Show, Refresh and Delete.
+- A live request always goes first. The saved copy is only used when a server does not answer or there is no signal. When it is used, a chip at the top says so with the date, and an open report says so too. Tap the chip to try live data again.
+- Saved copies do not update by themselves. Refresh downloads an area again, keeping the old copy of any layer that fails to download. A chip reminds you when a saved area is over 30 days old.
+- The app page itself is now kept on the phone (a small service worker, sw.js), so it opens with no signal after one visit. With signal the page always comes from the network first, so new builds arrive as before. Map pictures are not saved yet, so the background is blank with no signal.
+- More backups used with signal: quarry operations and gas and oil wells now also try PASDA's second host name, and abandoned mine land falls back to PASDA's copy of the same DEP list if DCNR's server fails.
+
 ## Build 5.22.1 (2026-12-22)
 - Trail recording keeps up better. A point is now saved after about 6 ft of movement instead of 16 ft, and the green line is drawn out to your current position so it no longer trails behind the blue dot. The phone is asked for fresh GPS readings only, not readings up to 2 seconds old. The saved trail is still smoothed and thinned when you stop, as before.
 
