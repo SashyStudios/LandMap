@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.24.1 (2026-12-23)
+- New base map choice in Layers: "Satellite, USGS (to compare)". It shows the public domain USGS aerial photos, so they can be compared with the Esri satellite view. Nothing else changes; Auto still uses the Esri satellite when zoomed in. USGS photos are the only satellite source that can be saved for use with no signal.
+
 ## Build 5.24.0 (2026-12-23)
 - Saved areas can be renamed. Each one in the Saved areas list has a Rename button.
 - Search finds saved areas. Typing part of a saved area's name, or the words "saved area", lists it under "Your saved areas", and tapping it jumps the map to it, the same as Show.

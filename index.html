@@ -356,6 +356,7 @@
       <option value="auto">Auto (topo, satellite when zoomed in)</option>
       <option value="topo">Topo only</option>
       <option value="sat">Satellite only</option>
+      <option value="usat">Satellite, USGS (to compare)</option>
       <option value="osm">Street only</option>
     </select>
     <label>Mine area fill</label>
@@ -710,7 +711,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.24.0 (name and find saved areas)";
+  var BUILD = "build 5.24.1 (USGS satellite to compare)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1297,7 +1298,7 @@
 
   // ---------- State that the map setup needs ----------
   var fillLevel = parseInt(lsGet("ms_fill", "1"), 10); if (!(fillLevel >= 0 && fillLevel <= 2)) fillLevel = 1;
-  var baseMode = lsGet("ms_base", "auto"); if (["auto", "topo", "sat", "osm"].indexOf(baseMode) < 0) baseMode = "auto";
+  var baseMode = lsGet("ms_base", "auto"); if (["auto", "topo", "sat", "usat", "osm"].indexOf(baseMode) < 0) baseMode = "auto";
   // Everything starts on. A one-time reset turns the data layers and the key on for phones that saved older choices.
   // After that, whatever a person switches off in Layers stays off.
   var defVer = lsGet("ms_defaults", "");
@@ -1345,7 +1346,9 @@
   var topo = L.tileLayer(URL_TOPO, { maxZoom: MAX_ZOOM, maxNativeZoom: 16, attribution: "USGS The National Map" });
   var sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: MAX_ZOOM, maxNativeZoom: 19, attribution: "Imagery &copy; Esri" });
   var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: MAX_ZOOM, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap" });
-  var BASES = { topo: topo, sat: sat, osm: osm };
+  // USGS aerial photos (public domain), for comparing with the Esri satellite view
+  var usat = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}", { maxZoom: MAX_ZOOM, maxNativeZoom: 19, attribution: "USDA, USGS The National Map: Orthoimagery" });
+  var BASES = { topo: topo, sat: sat, usat: usat, osm: osm };
   var curBase = null, topoWarned = false, overShown = false;
   topo.on("tileerror", function () { if (!topoWarned) { topoWarned = true; toast("Some topo tiles did not load. Try Satellite or Street if the map looks blank."); } });
 
