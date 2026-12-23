@@ -710,7 +710,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.23.0 (saved areas for no signal)";
+  var BUILD = "build 5.23.1 (Show on saved areas)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5906,7 +5906,15 @@
     if (!act) return;
     var a = offAreas.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
-    if (act === "show") { try { map.fitBounds([[a.box[1], a.box[0]], [a.box[3], a.box[2]]]); } catch (e) {} return; }
+    if (act === "show") {
+      // Stop following the phone's location, or the next GPS reading pulls the map straight back. Leave room for this panel at the bottom.
+      try {
+        if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
+        var cd = document.querySelector("#pOffline .card"), ph = cd ? cd.offsetHeight : 0;
+        map.fitBounds([[a.box[1], a.box[0]], [a.box[3], a.box[2]]], { paddingTopLeft: [12, 70], paddingBottomRight: [12, ph + 12], maxZoom: 17 });
+      } catch (e) {}
+      return;
+    }
     if (act === "refresh") { offArm = null; if (!offSaving) offRun(a.name, a.box, a); return; }
     if (act === "del") {
       if (offSaving) return;

@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.23.1 (2026-12-23)
+- The Show button on a saved area now takes you to it. It turns off Follow first, because Follow pulled the map straight back to your location after the jump, and it leaves room for the Saved areas panel so the whole box is visible above it.
+
 ## Build 5.23.0 (2026-12-23)
 - Saved areas for use with no signal. Layers now has a Saved areas screen. "Save what is on screen" downloads the map data for the box you are looking at (up to about 10 by 10 miles) and keeps it on the phone: mine outlines, shafts and portals, coal seam heights, abandoned mine land, gas and oil wells, water wells, quarry outlines and operations, protected land, public land, flood zones, wetlands, springs, gas pipelines, and Luzerne County property lines (outlines and parcel ID only, no owner or value fields). Each area lists its date, size and age, with Show, Refresh and Delete.
 - A live request always goes first. The saved copy is only used when a server does not answer or there is no signal. When it is used, a chip at the top says so with the date, and an open report says so too. Tap the chip to try live data again.
