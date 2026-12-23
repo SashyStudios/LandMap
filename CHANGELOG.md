@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.22.0 (2026-12-22)
+- Backup sources for two layers, used only when the main PASDA copy fails. Gas and oil wells fall back to DEP's own server (Oil and Gas Wells All layer), and protected land falls back to DCNR's Conservation Explorer (easements and farm easements only). The map and reports use them the same way, and the protected land source line names the one that answered. If both the main and the backup fail, the "did not load" notice shows as before. Quarry operations have no backup yet. Help text names the backup for protected land.
+
 ## Build 5.21.2 (2026-12-22)
 - Reports no longer call a river or lake a wetland. When only open water is found the Wetlands section says "Mapped open water that touches..." and gives a short note about asking the township and DEP before building near it. A mix says "Mapped wetlands and open water". Wetlands alone read as before.
 

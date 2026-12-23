@@ -501,7 +501,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -690,7 +690,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.21.2 (open water wording in reports)";
+  var BUILD = "build 5.22.0 (backup sources for wells and protected land)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -714,6 +714,9 @@
   var URL_SOILWMS  = "https://sdmdataaccess.sc.egov.usda.gov/Spatial2/service.ows";   // federal soil survey map units (picture)
   var URL_SDA      = "https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest";   // federal soil survey tables (tap lookup)
   var URL_CONS     = "https://imagery.pasda.psu.edu/server/rest/services/pasda/WeConservePA/MapServer/";   // layer 0 conservation easements, layer 1 farm easements (layer names carry a date, ids could renumber)
+  // Backups, tried only when the main PASDA copy fails. Same state data from the agencies' own servers.
+  var URL_WELLS2   = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGas/MapServer/3/query";   // DEP's own Oil and Gas Wells All layer
+  var URL_CONS2    = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/PA_Conserved_Lands/MapServer/0/query";   // DCNR Conservation Explorer, PA Conserved Lands
   var URL_PUB      = "https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/StateForests/FeatureServer/0/query";   // DCNR Bureau of Forestry: state forest, state park and state game land polygons
   var URL_FLOOD    = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query";   // FEMA National Flood Hazard Layer, Flood Hazard Zones
   var URL_WET      = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0/query";   // US Fish and Wildlife Service National Wetlands Inventory
@@ -816,6 +819,39 @@
     }, function (e) {
       clearTimeout(t);
       throw (e && e.name === "AbortError") ? new Error("Timed out") : e;
+    });
+  }
+  // Gas and oil wells: the PASDA copy first, then DEP's own server. The backup uses full field names, so a few are copied to the short names the popups read.
+  function wellsAsk(pr) {
+    return getJSON(URL_WELLS, pr).catch(function (e) {
+      return getJSON(URL_WELLS2, pr).then(function (g) {
+        (g && g.features || []).forEach(function (f) {
+          var q = f.properties || (f.properties = {});
+          if (q.WELL_STATUS != null && q.WELL_STATU == null) q.WELL_STATU = q.WELL_STATUS;
+          if (q.PERMIT_NUMBER != null && q.PERMIT_NUM == null) q.PERMIT_NUM = q.PERMIT_NUMBER;
+          if (q.MUNICIPALITY != null && q.MUNICIPALI == null) q.MUNICIPALI = q.MUNICIPALITY;
+        });
+        return g;
+      }, function () { throw e; });
+    });
+  }
+  // Protected land: the two PASDA lists first, then DCNR's Conservation Explorer. Easements only (the backup also holds public and private land). Returns the same list shape either way, with .from set when the backup answered.
+  function consAsk(pr) {
+    var one = function (id) { return getJSON(URL_CONS + id + "/query", pr).catch(function (e) { return { __err: e }; }); };
+    return Promise.all([one(0), one(1)]).then(function (r) {
+      if (!(r[0].__err && r[1].__err)) return r;
+      var e0 = r[0].__err, bp = Object.assign({}, pr, { outFields: "*" });
+      return getJSON(URL_CONS2, Object.assign({}, bp, { where: "Type IN ('Conservation Easement','Farm Easement')" })).catch(function () { return getJSON(URL_CONS2, Object.assign({}, bp, { where: "1=1" })); }).then(function (g) {
+        var feats = [];
+        ((g && g.features) || []).forEach(function (f) {
+          var q = f.properties || {}, ty = String(q.Type == null ? "" : q.Type);
+          if (!/easement/i.test(ty)) return;
+          feats.push({ type: "Feature", geometry: f.geometry, properties: { sitename: q.Name, esmthldr: q.Holder, purpose: q.Purpose, pub_access: q.Access, duration: q.Duration, est_year: q.Year_Est, eval_cat: ty, acres_gis: q.Acres } });
+        });
+        var out = [{ type: "FeatureCollection", features: feats, exceededTransferLimit: !!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))) }];
+        out.from = "dcnr";
+        return out;
+      }, function () { throw e0; });
     });
   }
   function lastMinedYear(v) {
@@ -2109,11 +2145,10 @@
       repShow(name, repClean(t.area ? areaWords(html) : html) + (cut ? CUT : ""), n > 0);
     }
     var consPr = Object.assign({}, plain, { outFields: CONS_FIELDS, maxAllowableOffset: 0.00001 }), cCut = false, pCut = false, fCut = false, wCut = false;
-    var one = function (id) { return getJSON(URL_CONS + id + "/query", consPr).catch(function (e) { return { __err: e }; }); };
-    Promise.all([one(0), one(1)]).then(function (r) {
-      if (r[0].__err && r[1].__err) throw r[0].__err;
+    consAsk(consPr).then(function (r) {
       var c = consFeats(r); cCut = c.cut;
-      rd.cons = { data: c.feats.map(keepF), state: r.some(function (g) { return g && g.__err; }) ? "part" : "ok" };
+      var cd = c.feats.map(keepF); cd.from = c.from;
+      rd.cons = { data: cd, state: r.some(function (g) { return g && g.__err; }) ? "part" : "ok" };
     }).catch(function () { rd.cons = { data: [], state: "fail" }; }).then(function () { put("cons", function () { return consBody(t); }, function () { return consHits(t); }, cCut); });
     getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00003 })).then(function (g) {
       pCut = cutOf(g);
@@ -2140,7 +2175,7 @@
     Promise.all([
       asDots("water", waterAsk(Object.assign({}, plain, { outFields: WATER_FIELDS }))),
       asDots("springs", springsAsk(Object.assign({}, plain, { where: "FTYPE=458", outFields: "GNIS_NAME,FCODE,FDATE" }))),
-      asDots("wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
+      asDots("wells", wellsAsk(Object.assign({}, plain, { outFields: "*" })))
     ]).then(function () {
       rd.water = wq.water; rd.springs = wq.springs; rd.wells = wq.wells;
       put("water", function () { return waterBody(t); }, null, wq.water.cut || wq.springs.cut || wq.wells.cut);
@@ -3964,7 +3999,7 @@
         .then(function (g) { if (tok !== viewTok) return; fresh(amlLayer); addAmlAreas(g); }).catch(function (e) { layerFail("Abandoned mine land areas", e); });
     }
     if (wellsOn && ptsOk) {
-      track("gas and oil wells", getJSON(URL_WELLS, Object.assign({}, plain, { outFields: "*" })))
+      track("gas and oil wells", wellsAsk(Object.assign({}, plain, { outFields: "*" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(wellsLayer); addWells(g); }).catch(function (e) { layerFail("Gas and oil wells", e); });
     }
     if (parcelsOn && z >= ZOOM_PARCELS && b.getWest() < LUZ_BOX[2] && b.getEast() > LUZ_BOX[0] && b.getSouth() < LUZ_BOX[3] && b.getNorth() > LUZ_BOX[1]) {
@@ -3983,8 +4018,7 @@
     }
     if (consOn && ptsOk) {
       var consPr = Object.assign({}, plain, { outFields: CONS_FIELDS, maxAllowableOffset: 0.00001 });
-      var one = function (id) { return getJSON(URL_CONS + id + "/query", consPr).catch(function (e) { return { __err: e }; }); };
-      track("protected land", Promise.all([one(0), one(1)]).then(function (r) { if (r[0].__err && r[1].__err) throw r[0].__err; return r; }))
+      track("protected land", consAsk(consPr))
         .then(function (r) { if (tok !== viewTok) return; fresh(consLayer); addCons(r); }).catch(function (e) { if (tok === viewTok) consState = "fail"; layerFail("Protected land", e); });
     }
     if (pubOn && z >= ZOOM_PUB) {
@@ -4175,9 +4209,10 @@
     if (i.acres) rows.push("About " + fmtAcres(i.acres) + " acres in the record");
     return rows;
   }
-  function consHtml(p, ll) {
+  function consSrc(from) { return from === "dcnr" ? "PA DCNR Conservation Explorer (Pennsylvania Land Trust Association data)." : "WeConservePA, through PASDA, updated quarterly."; }
+  function consHtml(p, ll, from) {
     var i = consInfo(p);
-    return "<b>" + esc(i.name || "Protected land (conservation easement)") + "</b><br>" + consRows(i).join("<br>") + "<br><i>" + esc(CONS_TEXT) + "</i><br><span class=\"mute\">Source: WeConservePA, through PASDA, updated quarterly.</span>" + coordLinks(ll.lat, ll.lng);
+    return "<b>" + esc(i.name || "Protected land (conservation easement)") + "</b><br>" + consRows(i).join("<br>") + "<br><i>" + esc(CONS_TEXT) + "</i><br><span class=\"mute\">Source: " + consSrc(from) + "</span>" + coordLinks(ll.lat, ll.lng);
   }
   function consFeats(res) {
     var feats = [], seen = {}, cut = false;
@@ -4192,19 +4227,21 @@
         feats.push(f);
       });
     });
-    return { feats: feats, cut: cut };
+    return { feats: feats, cut: cut, from: res.from || "" };
   }
   function addCons(res) {
     var cf = consFeats(res), feats = cf.feats;
     if (cf.cut) tooMany({ exceededTransferLimit: true }, "Protected land");
     consData = feats.map(function (f) { return { geometry: f.geometry, properties: f.properties || {} }; });
+    consData.from = cf.from;
+    var consFrom = cf.from;
     consState = res.some(function (g) { return g && g.__err; }) ? "part" : "ok";
     var layer = L.geoJSON({ type: "FeatureCollection", features: feats }, {
       style: function () { return { color: "#1b8a3a", weight: 2, dashArray: "8 5", fillColor: "#4caf50", fillOpacity: 0.14 }; },
       onEachFeature: function (f, l) {
         l.on("click", function (e) {
           if (drawing || pickingOnMap || inspectMode || aPicking) return;
-          L.popup().setLatLng(e.latlng).setContent(consHtml(f.properties || {}, e.latlng)).openOn(map);
+          L.popup().setLatLng(e.latlng).setContent(consHtml(f.properties || {}, e.latlng, consFrom)).openOn(map);
         });
       }
     }).addTo(consLayer);
@@ -4232,7 +4269,7 @@
       h = (t.hit ? "No conservation easement outline in the data that has loaded touches this parcel." : "This spot is not inside a conservation easement outline in the data that has loaded.") + " That does not prove the land is unprotected. This layer holds easements only. Public parks, game lands and forests are not in it yet, and an easement can be missing from the records.";
       if (consState === "part") h += " One of the two lists did not load, so this check may be incomplete.";
     }
-    return h + '<br><span class="mute">Source: WeConservePA, through PASDA, updated quarterly. Outlines can be approximate. Protected land loads from about the 1 mile map scale.</span>';
+    return h + '<br><span class="mute">Source: ' + consSrc(consData && consData.from) + ' Outlines can be approximate. Protected land loads from about the 1 mile map scale.</span>';
   }
   // ---------- Flood zones (FEMA) and wetlands (US Fish and Wildlife) ----------
   // Ask with a server filter, and if the server refuses the filter (not a timeout) ask again without it. The pieces are filtered again here either way.
