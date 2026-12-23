@@ -188,7 +188,6 @@
   <button class="chip" id="btnSearch">Search</button>
   <button class="chip" id="btnFind">Rocks</button>
   <button class="chip" id="btnTrails">Trails</button>
-  <button class="chip" id="btnAlign">Align</button>
   <button class="chip" id="btnLayers">Layers</button>
   <div class="chip" id="status">Starting GPS...</div>
   <div class="chip" id="loadChip"></div>
@@ -380,6 +379,7 @@
     <label class="chk"><input type="checkbox" id="lyCross"> Show the rock name under the center of the screen (uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
+    <button class="btn alt" id="lyAlign" style="width:100%;margin:6px 0 8px">Align the mine map</button>
     <label class="chk"><input type="checkbox" id="lyTrails"> Show my recorded trails (names show when zoomed in)</label>
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
     <label class="chk"><input type="checkbox" id="lyCons"> Show protected land (conservation easements)</label>
@@ -410,8 +410,19 @@
   <div class="card">
     <h2>Welcome</h2>
     <p>This map shows land information for any spot you choose in Pennsylvania: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
-    <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe.</p>
-    <p>Press and hold the map to learn about a spot or a property. Call 811 before digging.</p>
+    <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe. Call 811 before digging.</p>
+    <p>Press and hold the map to learn about a spot or a property.</p>
+    <p style="margin-bottom:4px"><b>What the buttons do</b></p>
+    <p style="margin:0 0 6px"><b>Follow:</b> the map follows your phone's location, and the panel at the bottom shows what is under you.</p>
+    <p style="margin:0 0 6px"><b>Inspect:</b> tap any spot on the map to check what is under it.</p>
+    <p style="margin:0 0 6px"><b>+ Pin:</b> save your spot with a category, a note and a photo.</p>
+    <p style="margin:0 0 6px"><b>Pins:</b> your saved pins and drawn areas, with export and sharing.</p>
+    <p style="margin:0 0 6px"><b>Draw:</b> trace an area or a line, and get a report on an area.</p>
+    <p style="margin:0 0 6px"><b>Search:</b> find an address, a place, coordinates or one of your pins.</p>
+    <p style="margin:0 0 6px"><b>Rocks:</b> shows where you may find garnet rock, plant fossil rock and old mineral records.</p>
+    <p style="margin:0 0 6px"><b>Trails:</b> record a walk, then name it, export it as a GPX file or share it.</p>
+    <p style="margin:0 0 6px"><b>Layers:</b> turn map layers on and off, and line up the old mine maps.</p>
+    <p style="margin:0 0 10px"><b>Key:</b> the colors and symbols.</p>
     <div class="btns"><button class="btn alt" id="wlGuide">Read the full guide</button><button class="btn" id="wlOk">Got it</button></div>
   </div>
 </div>
@@ -420,7 +431,7 @@
 <div class="overlay" id="pAbout" style="display:none; align-items:flex-end; z-index:3600;">
   <div class="card abt" style="max-height:88vh">
     <h2>About the map</h2>
-    <p>A quick guide to what you are looking at. The Key button in the top right shows the colors and symbols, and the ? button next to it opens this guide any time. Every layer here is approximate, so use it as a clue and not as proof.</p>
+    <p>A quick guide to what you are looking at. The Key button in the top right shows the colors and symbols, and the ? button next to it opens this guide any time. The Align tool is in Layers. Every layer here is approximate, so use it as a clue and not as proof.</p>
 
     <h4>Dashed orange areas</h4>
     <p>These are abandoned mine problem areas listed by the state. They mark hazards left from old coal mining that are too big to show as a single dot, such as dangerous highwalls. The outline is approximate. Tap one for details. Stay out and stay back.</p>
@@ -484,7 +495,7 @@
     <p>A depth is the ground height at your spot minus an old seam reading from a nearby map. Those readings come from many different maps, so think shallow, medium, or deep and not exact feet. Sometimes the readings put a seam above today's ground. The old maps do not all start counting from sea level, so their zero point can differ from the ground map. The app then gives no depth and says the levels do not match.</p>
 
     <h4>Why there is an Align tool</h4>
-    <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. Align lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
+    <p>The old mine maps were scanned from paper and placed on the earth by state staff, so they can sit away from where the mine really is. The Align the mine map button in Layers lets you match a real mine opening to its official dot and slide the mine overlay to fit. It is trustworthy only near the openings you matched. Your phone's GPS is itself only good to roughly 15 to 30 feet.</p>
 
     <h4>When nothing shows up</h4>
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
@@ -679,7 +690,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.21.0 (help button, welcome card, guide links)";
+  var BUILD = "build 5.21.1 (full welcome card, Align moved to Layers)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5312,7 +5323,7 @@
     }
     $("aSummary").textContent = s;
   }
-  $("btnAlign").onclick = function () { renderAlign(); show("pAlign", true); };
+  $("lyAlign").onclick = function () { show("pLayers", false); renderAlign(); show("pAlign", true); };
   $("aDone").onclick = function () { aPicking = null; show("pAlign", false); };
   $("aNear").onclick = function () {
     var p = byId($("aPin").value);

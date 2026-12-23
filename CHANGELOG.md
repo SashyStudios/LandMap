@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.21.1 (2026-12-22)
+- The Welcome card now explains what each button does (Follow, Inspect, + Pin, Pins, Draw, Search, Rocks, Trails, Layers, Key), and puts the not a survey and call 811 notice first. It scrolls on a small screen.
+- The Align button moved off the main screen into Layers, as Align the mine map under the mine checkboxes. It opens the same panel, and saved alignments are unchanged. The guide text was updated to match.
+
 ## Build 5.21.0 (2026-12-22)
 - A small ? button next to Key opens the About the map guide from anywhere on the map. The guide now opens above the report screen too.
 - A short Welcome card appears the first time the app is opened, after the Read this first notice. It says what the map shows, that it is rough clues and not a survey, how to press and hold, and to call 811. It offers Got it or Read the full guide, and does not come back.
