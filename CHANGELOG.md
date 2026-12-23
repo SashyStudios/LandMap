@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.21.2 (2026-12-22)
+- Reports no longer call a river or lake a wetland. When only open water is found the Wetlands section says "Mapped open water that touches..." and gives a short note about asking the township and DEP before building near it. A mix says "Mapped wetlands and open water". Wetlands alone read as before.
+
 ## Build 5.21.1 (2026-12-22)
 - The Welcome card now explains what each button does (Follow, Inspect, + Pin, Pins, Draw, Search, Rocks, Trails, Layers, Key), and puts the not a survey and call 811 notice first. It scrolls on a small screen.
 - The Align button moved off the main screen into Layers, as Align the mine map under the mine checkboxes. It opens the same panel, and saved alignments are unchanged. The guide text was updated to match.

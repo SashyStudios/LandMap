@@ -690,7 +690,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.21.1 (full welcome card, Align moved to Layers)";
+  var BUILD = "build 5.21.2 (open water wording in reports)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4393,8 +4393,9 @@
     if (hits.length) {
       var by = {};
       hits.forEach(function (q) { var i = wetInfo(q.properties), k = i.type || "Wetland"; if (WET_DROP.test(k)) k = k + " (open water)"; by[k] = by[k] || { n: 0, ac: 0 }; by[k].n++; by[k].ac += i.acres; });
-      h = (t.hit ? "Mapped wetlands that touch this parcel, in whole or in part. The acres are for the whole mapped wetland, not only the part on this parcel.<br><br>" : "") + Object.keys(by).map(function (k) { return "<b>" + esc(k) + "</b>: " + by[k].n + " mapped" + (by[k].ac ? ", about " + fmtAcres(by[k].ac) + " acres in the records" : ""); }).join("<br>");
-      h += "<br><br>A decision about building, clearing or filling needs a field survey, and wetlands can bring state and federal permit rules.";
+      var nOpen = hits.filter(function (q) { return WET_DROP.test(wetInfo(q.properties).type); }).length, onlyOpen = nOpen === hits.length;
+      h = (t.hit ? (onlyOpen ? "Mapped open water that touches this parcel, in whole or in part. The acres are for the whole mapped water body, not only the part on this parcel." : nOpen ? "Mapped wetlands and open water that touch this parcel, in whole or in part. The acres are for the whole mapped area, not only the part on this parcel." : "Mapped wetlands that touch this parcel, in whole or in part. The acres are for the whole mapped wetland, not only the part on this parcel.") + "<br><br>" : "") + Object.keys(by).map(function (k) { return "<b>" + esc(k) + "</b>: " + by[k].n + " mapped" + (by[k].ac ? ", about " + fmtAcres(by[k].ac) + " acres in the records" : ""); }).join("<br>");
+      h += onlyOpen ? "<br><br>Building near a river or lake can bring state permit rules. Ask the township and the state DEP before you build." : "<br><br>A decision about building, clearing or filling needs a field survey, and wetlands can bring state and federal permit rules.";
     } else if (wetState === "fail") h = "The wetlands list did not load, so it was not checked here.";
     else if (wetState === "none") h = "Wetlands have not loaded for this view. Zoom in to about the half mile map scale and try again.";
     else h = (t.hit ? "No mapped wetland in the data that has loaded touches this parcel." : "This spot is not inside a mapped wetland in the data that has loaded.") + " That does not mean there is no wetland. Small and some farmed wetlands are missing from the map." + (inRep ? " Ponds and open water you can see on the base map may be missing from this data too, so check the map and look on the ground." : " Lakes and rivers are left out here.");
