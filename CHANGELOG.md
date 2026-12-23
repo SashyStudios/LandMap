@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.21.0 (2026-12-22)
+- A small ? button next to Key opens the About the map guide from anywhere on the map. The guide now opens above the report screen too.
+- A short Welcome card appears the first time the app is opened, after the Read this first notice. It says what the map shows, that it is rough clues and not a survey, how to press and hold, and to call 811. It offers Got it or Read the full guide, and does not come back.
+- A How to read this report link sits on the report screen and at the bottom of the card that opens when you press and hold the map. It opens the guide at the Press and hold the map section.
+
 ## Build 5.20.3 (2026-12-22)
 - When a report finds no wetland, the Wetlands section now also says that ponds and open water you can see on the base map may be missing from the data, so check the map and look on the ground.
 

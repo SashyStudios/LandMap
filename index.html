@@ -72,6 +72,8 @@
   #fPhotoPrev { width:100%; border-radius:8px; margin-top:8px; display:none; }
   .legend { display:none; position:absolute; right:8px; top:150px; max-width:66vw; max-height:44vh; overflow-y:auto; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
   #keyBtn { position:absolute; right:8px; top:112px; z-index:1001; }
+  #helpBtn { position:absolute; right:66px; top:112px; z-index:1001; font-weight:700; padding:7px 14px; }
+  a.how { color:var(--accent); text-decoration:underline; font-size:13px; cursor:pointer; }
   #geoKeyBtn { position:absolute; right:8px; top:148px; z-index:1001; }
   .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
   .leaflet-container { background:#222; }
@@ -206,6 +208,7 @@
 </div>
 
 <button class="chip" id="keyBtn">Key</button>
+<button class="chip" id="helpBtn" aria-label="About the map">?</button>
 <button class="chip" id="geoKeyBtn" style="display:none">Rock color key</button>
 <div class="legend" id="legend">
   <div><i style="background:#8d6e63"></i>Mined, last worked before 1930</div>
@@ -302,10 +305,11 @@
   <div id="cardRadRow" style="display:none;margin:2px 0 8px"><div class="mute" style="font-size:12px;margin-bottom:4px">What the report covers</div><select id="cardRad"><option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option></select></div>
   <button class="btn" id="cardMore">Learn about this property</button>
   <div class="btns"><button class="btn alt" id="cardUg">Underground report here</button><button class="btn alt" id="cardPin">Drop a pin here</button></div>
+  <div style="text-align:center;margin-top:10px"><a class="how" id="cardHow">How to read this report</a></div>
 </div>
 
 <div id="pRep">
-  <div id="repHead"><h2 id="repTitle">Parcel report</h2><p id="repSub"></p><button class="bigx" id="repX" aria-label="Close report">&times;</button></div>
+  <div id="repHead"><h2 id="repTitle">Parcel report</h2><p id="repSub"></p><p style="margin-top:4px"><a class="how" id="repHow">How to read this report</a></p><button class="bigx" id="repX" aria-label="Close report">&times;</button></div>
   <div id="repBody"></div>
   <div id="repFoot"><div class="btns"><button class="btn alt" id="prCopy">Copy report</button><button class="btn" id="repShare">Share</button></div></div>
 </div>
@@ -401,11 +405,22 @@
   </div>
 </div>
 
+<!-- Welcome (first visit only) -->
+<div class="overlay top" id="pWelcome" style="display:none">
+  <div class="card">
+    <h2>Welcome</h2>
+    <p>This map shows land information for any spot you choose in Pennsylvania: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
+    <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe.</p>
+    <p>Press and hold the map to learn about a spot or a property. Call 811 before digging.</p>
+    <div class="btns"><button class="btn alt" id="wlGuide">Read the full guide</button><button class="btn" id="wlOk">Got it</button></div>
+  </div>
+</div>
+
 <!-- About the map -->
-<div class="overlay" id="pAbout" style="display:none; align-items:flex-end;">
+<div class="overlay" id="pAbout" style="display:none; align-items:flex-end; z-index:3600;">
   <div class="card abt" style="max-height:88vh">
     <h2>About the map</h2>
-    <p>A quick guide to what you are looking at. The Key button in the top right shows the colors and symbols. Every layer here is approximate, so use it as a clue and not as proof.</p>
+    <p>A quick guide to what you are looking at. The Key button in the top right shows the colors and symbols, and the ? button next to it opens this guide any time. Every layer here is approximate, so use it as a clue and not as proof.</p>
 
     <h4>Dashed orange areas</h4>
     <p>These are abandoned mine problem areas listed by the state. They mark hazards left from old coal mining that are too big to show as a single dot, such as dangerous highwalls. The outline is approximate. Tap one for details. Stay out and stay back.</p>
@@ -452,7 +467,7 @@
     <h4>Rocks and gems</h4>
     <p>Tap Rocks and turn it on, and the map shows where you have a good chance of finding something, with no choosing and no reports. Shaded areas are rock of the right kind: garnet rock (schist, gneiss and similar) and plant fossil rock (coal age shale). Markers are old mineral records from a federal USGS database for garnet, quartz and pyrite. Tap a shaded area or a marker for what to look for. Each find has its own color and you can switch any of them off in the Rocks window. The map key lists only the ones on your screen. The records come from old reports, so a spot may be closed, built over or on private land. The state rock map is drawn at a very coarse scale and only some of a rock unit holds the mineral, so shading means the right kind of rock is somewhere nearby, not that the mineral is at your feet. When Rocks is on, the press and hold report gets a section with the rock at that spot, which finds it suits, how shallow solid rock may be, and the nearest recorded spots. The shaded areas are requested from the state when you zoom in, using the area on your screen, the same as the other layers. Always get permission on private land and stay out of open pits, highwalls and shafts.</p>
 
-    <h4>Press and hold the map</h4>
+    <h4 id="abHold">Press and hold the map</h4>
     <p>A plain tap on bare map does nothing, so you can scroll without popups. Press and hold a spot, or inside a pink property outline, to select it. A card slides up with the basics and three buttons: Learn about this property (or area, or spot), an underground report at that spot, and drop a pin there. The full report has sections you can open and close, and a Copy and Share button. Tapping a dot or a mine outline still opens its own details.</p>
     <p><b>What a report covers.</b> Inside a Luzerne County property outline it covers the whole property. Anywhere else it covers a circle around the spot you pressed. The list on the card lets you choose what the report covers: the property, an area you drew and saved if you are inside one, or a circle of 500 ft, a quarter mile, a half mile or a mile. If you know where a property ends, tap Draw, choose Area, trace the boundary and tap Report on this area, and the report covers what you traced. The report looks up every layer for that ground, even the ones you have switched off in Layers. It only shows what is in the data, and a drawn boundary or a circle is not a survey.</p>
 
@@ -664,7 +679,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.20.3 (pond note in reports)";
+  var BUILD = "build 5.21.0 (help button, welcome card, guide links)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5397,7 +5412,20 @@
   $("geoKeyBtn").onclick = function () { if (groundMode === 2) showSoilKey(); else showGeoKey(); };
   $("geoKeyClose").onclick = function () { show("pGeoKey", false); };
   $("lyClose").onclick = function () { show("pLayers", false); };
-  $("lyAbout").onclick = function () { show("pLayers", false); show("pAbout", true); };
+  function openAbout(toHold) {
+    show("pAbout", true);
+    try {
+      var c = document.querySelector("#pAbout .card");
+      if (toHold && $("abHold") && $("abHold").scrollIntoView) $("abHold").scrollIntoView({ block: "start" });
+      else if (c) c.scrollTop = 0;
+    } catch (e) {}
+  }
+  $("lyAbout").onclick = function () { show("pLayers", false); openAbout(false); };
+  $("helpBtn").onclick = function () { openAbout(false); };
+  $("cardHow").onclick = function () { openAbout(true); };
+  $("repHow").onclick = function () { openAbout(true); };
+  $("wlOk").onclick = function () { show("pWelcome", false); };
+  $("wlGuide").onclick = function () { show("pWelcome", false); openAbout(false); };
   $("abClose").onclick = function () { show("pAbout", false); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
   $("lyFill").onchange = function () { fillLevel = parseInt(this.value, 10) || 0; lsSet("ms_fill", String(fillLevel)); restyle(); };
@@ -5429,6 +5457,7 @@
     show("modal", false);
     if (pendingToast) { var pt = pendingToast; pendingToast = null; toast(pt); }
     if (pendingShare) showShareIn();
+    else if (lsGet("ms_welcome", "") !== "1") { lsSet("ms_welcome", "1"); show("pWelcome", true); }
   };
   function recenter() {
     if (!myPos) { if (retryGpsNow()) toast("No GPS fix yet. Looking again..."); else toast("No GPS fix. Location is blocked for this site."); return; }
