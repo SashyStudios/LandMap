@@ -711,7 +711,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.1 (name search knows D and H, number words)";
+  var BUILD = "build 5.25.2 (name search fixes typos, hides unnamed outlines)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3910,10 +3910,26 @@
       .replace(/\bdl\.?\s*(&|and|n|\/)?\s*w\.?(?![a-z])/gi, " Delaware Lackawanna Western ")
       .replace(/\bp\.?\s*(&|and|n|\/)?\s*r\.?(?![a-z])/gi, " Philadelphia Reading ");
   }
-  function mineTokens(s) {
+  // Words typed wrong are corrected only toward this short list of common mining words, within one or two letters
+  var MINE_DICT = ["COLLIERY", "COLLIERIES", "SHAFT", "SLOPE", "MINE", "COMPANY", "COAL", "NUMBER", "DELAWARE", "HUDSON", "LACKAWANNA", "WESTERN", "PHILADELPHIA", "READING", "LEHIGH", "VALLEY", "QUARRY", "CORPORATION", "ANTHRACITE", "NORTHERN", "SUSQUEHANNA", "WILKES", "BARRE", "SCRANTON", "PITTSTON", "PLYMOUTH", "NANTICOKE", "HAZLETON"];
+  function mineDist(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+    return d[m][n];
+  }
+  function mineFix(w) {
+    if (w.length < 5 || MINE_DICT.indexOf(w) >= 0) return w;
+    var lim = w.length >= 7 ? 2 : 1, best = w, bd = lim + 1;
+    MINE_DICT.forEach(function (x) { if (Math.abs(x.length - w.length) <= lim) { var dd = mineDist(w, x); if (dd < bd) { bd = dd; best = x; } } });
+    return best;
+  }
+  function mineTokens(s, fix) {
     return norm(mineAlias(s)).split(" ").filter(function (w) { return w && !MINE_STOP[w]; }).map(function (w) {
-      return (w === "NUMBER" || w === "NUM" || w === "NR") ? "NO" : (MINE_NUMS[w] || w);
-    });
+      w = (w === "NUMBER" || w === "NUM" || w === "NR") ? "NO" : (MINE_NUMS[w] || w);
+      return fix ? mineFix(w) : w;
+    }).map(function (w) { return w === "NUMBER" ? "NO" : w; });
   }
   function mineReq(qt) {
     var r = qt.filter(function (w) { return !MINE_GENERIC[w]; });
@@ -3971,8 +3987,10 @@
         var p = f.properties || {}, k0 = pt.src.t[0], k1 = pt.src.t[1];
         var title = String(pickCI(p, k0) || (k1 ? pickCI(p, k1) : "") || "").trim();
         if (!title) return;
-        var key = pt.src.g + "|" + norm(title), r = by[key];
-        if (!r) { r = by[key] = { kind: "mine", title: title, labels: [], op: "", bb: null, geoms: [], n: 0, g: pt.src.g }; order.push(key); }
+        var weak = /^(UNDETERMINED|UNKNOWN|UNNAMED|NONE|NA|N A|NOT AVAILABLE)$/.test(norm(title)), opw = "";
+        if (weak && pt.src.o) opw = String(pickCI(p, pt.src.o) || "").trim();
+        var key = pt.src.g + "|" + norm(title) + (weak ? "|" + norm(opw) : ""), r = by[key];
+        if (!r) { r = by[key] = { kind: "mine", title: weak ? "Name not recorded" : title, labels: [], op: "", bb: null, geoms: [], n: 0, g: pt.src.g, weak: weak }; order.push(key); }
         r.n++;
         if (r.labels.indexOf(pt.src.label) < 0) r.labels.push(pt.src.label);
         r.score = Math.max(r.score || 0, mineScore(qt, mineHay(pt.src, p)));
@@ -3987,7 +4005,7 @@
     var rows = order.map(function (k) { return by[k]; }).filter(function (r) { return r.bb; });
     rows.sort(function (a, b) {
       var ea = norm(a.title) === qn ? 0 : (norm(a.title).indexOf(qn) === 0 ? 1 : 2), eb = norm(b.title) === qn ? 0 : (norm(b.title).indexOf(qn) === 0 ? 1 : 2);
-      return ea - eb || (b.score || 0) - (a.score || 0) || b.n - a.n;
+      return (a.weak ? 1 : 0) - (b.weak ? 1 : 0) || ea - eb || (b.score || 0) - (a.score || 0) || b.n - a.n;
     });
     return rows.slice(0, 8).map(function (r) {
       var lab = r.labels.join(", "); lab = lab.charAt(0).toUpperCase() + lab.slice(1);
@@ -3997,7 +4015,7 @@
     });
   }
   function startMineSearch(q) {
-    var qt = mineTokens(q), tok = ++mineTok;
+    var qt = mineTokens(q, true), tok = ++mineTok;
     searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; });
     if (!mineUsable(qt)) return;
     Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {

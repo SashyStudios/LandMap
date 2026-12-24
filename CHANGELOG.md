@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.2 (2026-12-24)
+- Mine name search now corrects common typos in the usual mining words, so "callery" is read as "colliery" and "Hudsen" as "Hudson". Only a short list of common words (colliery, shaft, slope, company, Delaware, Hudson, Lackawanna and similar) is corrected. Specific mine names are never changed.
+- Outlines the state list marks as "Undetermined" or "Unknown" no longer show that as the name or rank first. They appear at the bottom as "Name not recorded", with the operator listed.
+
 ## Build 5.25.1 (2026-12-24)
 - Mine name search fix. The state mine list writes the company as "Delaware and Hudson Coal Company", so typing "D. & H." found nothing. Search now reads D&H, D and H, DNH, DL&W and P&R as the spelled out company names, and number words such as "three" as digits. Common words (No, colliery, mine, coal, company) no longer have to match, they only move better matches to the top, because many outline names do not contain them.
 
