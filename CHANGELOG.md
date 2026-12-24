@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.0 (2026-12-24)
+- Search now finds mines and quarries by name. Type something like "No. 3 Colliery" or part of a mine name and a "Mines and quarries" group appears with matches from the state lists of mine outlines, shaft entries, mine portals, abandoned mine land and quarry permits. Tapping a result jumps to the mine and outlines it for a few seconds. Matching ignores punctuation and capital letters, treats "number" as "No", and needs every word you typed. If a state list does not answer, the saved areas are searched instead. Only names are searched. Owner names and permit holders are never asked for.
+
 ## Build 5.24.3 (2026-12-23)
 - The orange saved copy chip now says why it appeared and which layers are using saved data. When you have a connection it says a data server is not answering and that your connection is fine, for example "A data server is not answering (your connection is fine). Using your saved copy from Dec 23, 2026 for mine outlines, gas and oil wells. Tap to try again." With no connection it starts with "No connection."
 

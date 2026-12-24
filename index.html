@@ -277,12 +277,12 @@
 <div class="overlay top" id="pSearch" style="display:none;align-items:flex-start">
   <div class="card" style="max-height:80vh">
     <h2>Search</h2>
-    <input id="seInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Address, place, coordinates, or one of your pins">
+    <input id="seInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Address, place, mine name, coordinates, or a pin">
     <div class="btns"><button class="btn" id="seGo">Search</button></div>
-    <p id="seMsg" style="font-size:13px;color:var(--mute)">Try a street address, a place like a golf course or a park, coordinates like 41.25, -75.88, or the name of one of your pins.</p>
+    <p id="seMsg" style="font-size:13px;color:var(--mute)">Try a street address, a place like a golf course or a park, the name of a mine or quarry, coordinates like 41.25, -75.88, or the name of one of your pins.</p>
     <div id="seRows"></div>
     <div class="btns"><button class="btn alt" id="seWide" style="display:none">Search everywhere instead</button></div>
-    <p style="font-size:11px;color:var(--mute)">Address and place searches are sent to the free OpenStreetMap lookup service. Place data from OpenStreetMap contributors. Coordinates and your own pins are searched on this phone only.</p>
+    <p style="font-size:11px;color:var(--mute)">Mine and quarry names are searched on the state mining lists, and in your saved areas when a list does not answer. Address and place searches are sent to the free OpenStreetMap lookup service. Place data from OpenStreetMap contributors. Coordinates and your own pins are searched on this phone only.</p>
     <div class="btns"><button class="btn alt" id="seClose">Close</button></div>
   </div>
 </div>
@@ -711,7 +711,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.24.3 (saved copy chip says why and which layers)";
+  var BUILD = "build 5.25.0 (search mines and quarries by name)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3858,13 +3858,13 @@
     return { kind: "place", lat: la, lon: lo, title: title, sub: (ty ? ty + (sub ? ", " : "") : "") + sub, bb: bb };
   }
   function searchRender(msg) {
-    var h = "", groups = [["pin", "Your pins"], ["area", "Your saved areas"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
+    var h = "", groups = [["pin", "Your pins"], ["area", "Your saved areas"], ["mine", "Mines and quarries"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
     groups.forEach(function (g) {
       var any = false;
       searchRes.forEach(function (r, i) {
         if (r.kind !== g[0]) return;
         if (!any) { h += "<h4>" + g[1] + "</h4>"; any = true; }
-        var ic = (r.kind === "pin" || r.kind === "area") ? (r.icon || "\ud83d\udccd") : (r.kind === "coord" ? "\ud83c\udfaf" : "\ud83d\udd0e");
+        var ic = (r.kind === "pin" || r.kind === "area") ? (r.icon || "\ud83d\udccd") : (r.kind === "mine" ? "\u26cf" : r.kind === "coord" ? "\ud83c\udfaf" : "\ud83d\udd0e");
         h += '<div class="prow" data-i="' + i + '"><div class="ic">' + ic + '</div><div class="mid"><b>' + esc(r.title) + '</b><small style="color:var(--mute)">' + esc(r.sub) + "</small></div></div>";
       });
     });
@@ -3886,7 +3886,128 @@
     } catch (e) {}
     map.setView([p.lat, p.lon], 18, { animate: false });
   }
+  // ---------- Search mines and quarries by name ----------
+  // Asks the state mining lists for names that match what was typed, one request per list. A list that does not answer
+  // in time is read from the saved areas instead. Names only: owner names and permit holders are never asked for.
+  var mineTok = 0, mineHL = null, mineHLT = null;
+  var MINE_STOP = { OF: 1, THE: 1, AND: 1, A: 1, AT: 1, IN: 1 };
+  var MINE_SRC = [
+    { key: "moa", g: "c", label: "mine outline", urls: [URL_MOA], f: ["OPERATION", "OPERATOR"], out: "OPERATION,OPERATOR", t: ["operation", "operator"], o: "operator", poly: true },
+    { key: "shafts", g: "c", label: "shaft entries", urls: [URL_SHAFTS], f: ["OPERATION", "OPERATOR"], out: "OPERATION,OPERATOR", t: ["operation", "operator"], o: "operator" },
+    { key: "portals", g: "c", label: "mine portals", urls: [URL_PORTALS], f: ["MINE_NAME"], out: "MINE_NAME", t: ["mine_name"], o: null },
+    { key: "amlpts", g: "a", label: "abandoned mine land", urls: [URL_AML_PTS, URL_AML_PTS2], f: ["SF_NAME"], out: "SF_NAME", t: ["sf_name"], o: null },
+    { key: "amlpoly", g: "a", label: "abandoned mine land", urls: [URL_AML_POLY, URL_AML_POLY2], f: ["SF_NAME"], out: "SF_NAME", t: ["sf_name"], o: null, poly: true },
+    { key: "quarry", g: "q", label: "quarry permit area", urls: [URL_QUARRY], f: ["MINE_NAME"], out: "MINE_NAME", t: ["mine_name"], o: null, poly: true },
+    { key: "ops", g: "q", label: "quarry or mine record", urls: [URL_OPS, URL_OPS_B], f: ["SITE_NAME"], out: "SITE_NAME", t: ["site_name"], o: null }
+  ];
+  function mineTokens(s) {
+    return norm(s).split(" ").filter(function (w) { return w && !MINE_STOP[w]; }).map(function (w) { return (w === "NUMBER" || w === "NUM" || w === "NR") ? "NO" : w; });
+  }
+  // Every typed word must start a word in the name. Short words such as D, H or NO must match a whole word.
+  function mineMatch(qt, hay) {
+    var ht = mineTokens(hay);
+    return qt.every(function (w) { return ht.some(function (h) { return w.length <= 2 ? h === w : h.indexOf(w) === 0; }); });
+  }
+  function mineUsable(qt) { return qt.some(function (w) { return w.length >= 3 || /^\d+$/.test(w); }); }
+  function mineWhere(qt, fields) {
+    var ws = qt.filter(function (w) { return w.length >= 3 || /^\d+$/.test(w); }).sort(function (a, b) { return b.length - a.length; }).slice(0, 4);
+    if (!ws.length) return null;
+    return ws.map(function (w) { return "(" + fields.map(function (f) { return "UPPER(" + f + ") LIKE '%" + w + "%'"; }).join(" OR ") + ")"; }).join(" AND ");
+  }
+  function mineHay(src, p) { return src.t.map(function (k) { return pickCI(p || {}, k); }).filter(Boolean).join(" "); }
+  function mineSaved(src, qt) {
+    if (!offAreas.length) return Promise.resolve(null);
+    return Promise.all(offAreas.map(function (a) { return offRead(a, src.key); })).then(function (lists) {
+      var out = [];
+      lists.forEach(function (list) { list.forEach(function (f) { if (mineMatch(qt, mineHay(src, f.properties))) out.push({ type: "Feature", geometry: f.geometry, properties: f.properties }); }); });
+      return out;
+    }, function () { return null; });
+  }
+  // Resolves to { src, feats, saved, failed }. It never rejects.
+  function mineAsk(src, qt) {
+    var wh = mineWhere(qt, src.f);
+    if (!wh) return Promise.resolve({ src: src, feats: [], saved: false, failed: false });
+    var pr = { where: wh, outFields: src.out, returnGeometry: "true", outSR: 4326, f: "geojson", resultRecordCount: 60 };
+    if (src.poly) pr.maxAllowableOffset = 0.0005;
+    return new Promise(function (res) {
+      var done = false;
+      function fin(v) { if (!done) { done = true; res(v); } }
+      function fall() {
+        mineSaved(src, qt).then(function (f) { fin(f ? { src: src, feats: f, saved: true, failed: false } : { src: src, feats: [], saved: false, failed: true }); });
+      }
+      var tm = setTimeout(fall, 15000);
+      var live = null;
+      src.urls.forEach(function (u) { live = live ? live.catch(function (e) { return getLive(u, pr).catch(function () { throw e; }); }) : getLive(u, pr); });
+      live.then(function (g) {
+        clearTimeout(tm);
+        fin({ src: src, feats: ((g && g.features) || []).filter(function (f) { return mineMatch(qt, mineHay(src, f.properties)); }), saved: false, failed: false });
+      }, function () { clearTimeout(tm); fall(); });
+    });
+  }
+  function mineRows(parts, q) {
+    var by = {}, order = [], qn = norm(q);
+    parts.forEach(function (pt) {
+      pt.feats.forEach(function (f) {
+        var p = f.properties || {}, k0 = pt.src.t[0], k1 = pt.src.t[1];
+        var title = String(pickCI(p, k0) || (k1 ? pickCI(p, k1) : "") || "").trim();
+        if (!title) return;
+        var key = pt.src.g + "|" + norm(title), r = by[key];
+        if (!r) { r = by[key] = { kind: "mine", title: title, labels: [], op: "", bb: null, geoms: [], n: 0, g: pt.src.g }; order.push(key); }
+        r.n++;
+        if (r.labels.indexOf(pt.src.label) < 0) r.labels.push(pt.src.label);
+        if (pt.src.o) { var op = String(pickCI(p, pt.src.o) || "").trim(); if (op && norm(op) !== norm(title) && !r.op) r.op = op; }
+        var b = offBbox(f.geometry);
+        if (b) {
+          r.bb = r.bb ? [Math.min(r.bb[0], b[0]), Math.min(r.bb[1], b[1]), Math.max(r.bb[2], b[2]), Math.max(r.bb[3], b[3])] : b;
+          if (r.geoms.length < 40) r.geoms.push(f.geometry);
+        }
+      });
+    });
+    var rows = order.map(function (k) { return by[k]; }).filter(function (r) { return r.bb; });
+    rows.sort(function (a, b) {
+      var ea = norm(a.title) === qn ? 0 : (norm(a.title).indexOf(qn) === 0 ? 1 : 2), eb = norm(b.title) === qn ? 0 : (norm(b.title).indexOf(qn) === 0 ? 1 : 2);
+      return ea - eb || b.n - a.n;
+    });
+    return rows.slice(0, 8).map(function (r) {
+      var lab = r.labels.join(", "); lab = lab.charAt(0).toUpperCase() + lab.slice(1);
+      r.sub = lab + (r.op ? ". Operator: " + r.op : "");
+      r.lat = (r.bb[1] + r.bb[3]) / 2; r.lon = (r.bb[0] + r.bb[2]) / 2;
+      return r;
+    });
+  }
+  function startMineSearch(q) {
+    var qt = mineTokens(q), tok = ++mineTok;
+    searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; });
+    if (!mineUsable(qt)) return;
+    Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {
+      if (tok !== mineTok || $("pSearch").style.display === "none") return;
+      var rows = mineRows(parts, q), failed = parts.filter(function (x) { return x.failed; }).length, fromSaved = parts.some(function (x) { return x.saved && x.feats.length; });
+      searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; }).concat(rows);
+      var note = (failed ? " " + (failed === parts.length ? "The state mining lists did not answer, so mine names could not be searched." : "Some mining lists did not answer, so a few names may be missing.") : "") + (fromSaved ? " Some names came from your saved areas." : "");
+      searchRender(rows.length || note ? (rows.length ? "Tap a result to go there." : "No mine or quarry name matched.") + note : null);
+    });
+  }
+  function mineGo(r) {
+    show("pSearch", false);
+    if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
+    try {
+      if (mineHL) { map.removeLayer(mineHL); mineHL = null; }
+      clearTimeout(mineHLT);
+      var bb = [[r.bb[1], r.bb[0]], [r.bb[3], r.bb[2]]];
+      map.fitBounds(bb, { padding: [24, 24], maxZoom: 17, animate: false });
+      var gj = { type: "FeatureCollection", features: r.geoms.map(function (g) { return { type: "Feature", properties: {}, geometry: g }; }) };
+      mineHL = L.geoJSON(gj, {
+        style: function () { return { color: "#f5a524", weight: 3, dashArray: "6 6", fill: false }; },
+        pointToLayer: function (f, ll) { return L.circleMarker(ll, { radius: 12, color: "#f5a524", weight: 3, fill: false }); },
+        interactive: false
+      }).addTo(map);
+      var lay = mineHL;
+      mineHLT = setTimeout(function () { try { map.removeLayer(lay); } catch (e2) {} if (mineHL === lay) mineHL = null; }, 12000);
+      toast(r.title + (map.getZoom() < MIN_ZOOM_POLY ? ". Zoom in to see the mine layers." : ""));
+    } catch (e) {}
+  }
   function searchGo(r) {
+    if (r.kind === "mine") { mineGo(r); return; }
     if (r.kind === "area") {
       show("pSearch", false);
       var sa = offAreas.filter(function (x) { return x.id === r.id; })[0];
@@ -3922,6 +4043,7 @@
       var dd = offDims(a.box);
       searchRes.push({ kind: "area", id: a.id, lat: (a.box[1] + a.box[3]) / 2, lon: (a.box[0] + a.box[2]) / 2, title: a.name, sub: "Saved area, about " + dd.w.toFixed(1) + " by " + dd.h.toFixed(1) + " miles, saved " + offDate(a.ts), icon: "\ud83d\uddfa\ufe0f" });
     });
+    startMineSearch(q);
     if (q.length < 3) { searchRender(searchRes.length ? "Tap a result to go there. Type at least 3 characters to search addresses and places." : "Type at least 3 characters to search addresses and places."); return; }
     if (searchBusy) return;
     searchBusy = true; searchWide = !!wide;
