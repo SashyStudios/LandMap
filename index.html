@@ -193,6 +193,7 @@
   <div class="chip" id="loadChip"></div>
   <div class="chip" id="zoomChip"></div>
   <button class="chip" id="offChip" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
+  <button class="chip" id="mineChip" style="display:none;border-color:#ffeb3b;color:#ffeb3b"></button>
 </div>
 
 <div id="drawBar">
@@ -711,7 +712,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.2 (name search fixes typos, hides unnamed outlines)";
+  var BUILD = "build 5.25.3 (searched mine outline stays and stands out)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3889,7 +3890,7 @@
   // ---------- Search mines and quarries by name ----------
   // Asks the state mining lists for names that match what was typed, one request per list. A list that does not answer
   // in time is read from the saved areas instead. Names only: owner names and permit holders are never asked for.
-  var mineTok = 0, mineHL = null, mineHLT = null;
+  var mineTok = 0, mineHL = null;
   var MINE_STOP = { OF: 1, THE: 1, AND: 1, A: 1, AT: 1, IN: 1 };
   var MINE_SRC = [
     { key: "moa", g: "c", label: "mine outline", urls: [URL_MOA], f: ["OPERATION", "OPERATOR"], out: "OPERATION,OPERATOR", t: ["operation", "operator"], o: "operator", poly: true },
@@ -4026,22 +4027,26 @@
       searchRender(rows.length || note ? (rows.length ? "Tap a result to go there." : "No mine or quarry name matched.") + note : null);
     });
   }
+  // The outline of a searched mine stays on the map, drawn with a dark edge and a bright yellow line so it stands out, until it is cleared
+  function mineClear() {
+    try { if (mineHL) map.removeLayer(mineHL); } catch (e) {}
+    mineHL = null;
+    var c = $("mineChip"); if (c) { c.style.display = "none"; c.textContent = ""; }
+  }
   function mineGo(r) {
     show("pSearch", false);
     if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
     try {
-      if (mineHL) { map.removeLayer(mineHL); mineHL = null; }
-      clearTimeout(mineHLT);
+      mineClear();
       var bb = [[r.bb[1], r.bb[0]], [r.bb[3], r.bb[2]]];
       map.fitBounds(bb, { padding: [24, 24], maxZoom: 17, animate: false });
       var gj = { type: "FeatureCollection", features: r.geoms.map(function (g) { return { type: "Feature", properties: {}, geometry: g }; }) };
-      mineHL = L.geoJSON(gj, {
-        style: function () { return { color: "#f5a524", weight: 3, dashArray: "6 6", fill: false }; },
-        pointToLayer: function (f, ll) { return L.circleMarker(ll, { radius: 12, color: "#f5a524", weight: 3, fill: false }); },
-        interactive: false
-      }).addTo(map);
-      var lay = mineHL;
-      mineHLT = setTimeout(function () { try { map.removeLayer(lay); } catch (e2) {} if (mineHL === lay) mineHL = null; }, 12000);
+      function pt(f, ll, o) { return L.circleMarker(ll, Object.assign({ radius: 12, fill: false }, o)); }
+      var casing = L.geoJSON(gj, { style: function () { return { color: "#000000", weight: 10, opacity: 0.55, fill: false }; }, pointToLayer: function (f, ll) { return pt(f, ll, { color: "#000000", weight: 10, opacity: 0.55, radius: 13 }); }, interactive: false });
+      var line = L.geoJSON(gj, { style: function () { return { color: "#ffeb3b", weight: 5, opacity: 1, fill: true, fillColor: "#ffeb3b", fillOpacity: 0.14 }; }, pointToLayer: function (f, ll) { return pt(f, ll, { color: "#ffeb3b", weight: 5, opacity: 1 }); }, interactive: false });
+      mineHL = L.layerGroup([casing, line]).addTo(map);
+      var c = $("mineChip");
+      if (c) { c.textContent = "Showing: " + r.title + ". Tap to clear the outline."; c.style.display = "block"; }
       toast(r.title + (map.getZoom() < MIN_ZOOM_POLY ? ". Zoom in to see the mine layers." : ""));
     } catch (e) {}
   }
@@ -6140,6 +6145,7 @@
       offDelete(id).then(function () { offProg("Deleted."); offStaleCheck(); offRender(); }).catch(function () { offProg("Could not delete."); });
     }
   };
+  $("mineChip").onclick = mineClear;
   $("offChip").onclick = function () { if (savedUsed) { clearSaved(); offChipUpdate(); reloadData(); } else offOpen(); };
   map.on("moveend", offRender);
   window.addEventListener("online", function () { offStaleCheck(); if (savedUsed) reloadData(); });

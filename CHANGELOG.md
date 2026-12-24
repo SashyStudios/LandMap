@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.3 (2026-12-24)
+- The outline of a mine picked from search now stays on the map until you clear it. It is drawn with a dark edge, a bright yellow line and a light yellow fill so it stands out from the normal layers. A yellow chip under the top buttons says "Showing: (mine name)" and clears the outline when tapped. Picking another search result replaces it.
+
 ## Build 5.25.2 (2026-12-24)
 - Mine name search now corrects common typos in the usual mining words, so "callery" is read as "colliery" and "Hudsen" as "Hudson". Only a short list of common words (colliery, shaft, slope, company, Delaware, Hudson, Lackawanna and similar) is corrected. Specific mine names are never changed.
 - Outlines the state list marks as "Undetermined" or "Unknown" no longer show that as the name or rank first. They appear at the bottom as "Name not recorded", with the operator listed.
