@@ -712,7 +712,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.4 (mine search: show more, faster two step search)";
+  var BUILD = "build 5.25.5 (name search ignores breaker, plant, pit words)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3893,7 +3893,7 @@
   // ---------- Search mines and quarries by name ----------
   // Asks the state mining lists for names that match what was typed, one request per list. A list that does not answer
   // in time is read from the saved areas instead. Names only: owner names and permit holders are never asked for.
-  var mineTok = 0, mineHL = null;
+  var mineTok = 0, mineHL = null, mineNone = false;
   var MINE_STOP = { OF: 1, THE: 1, AND: 1, A: 1, AT: 1, IN: 1 };
   var MINE_SRC = [
     { key: "moa", g: "c", label: "mine outline", urls: [URL_MOA], f: ["OPERATION", "OPERATOR"], out: "OPERATION,OPERATOR", t: ["operation", "operator"], o: "operator", poly: true },
@@ -3907,7 +3907,7 @@
   // Short company forms people type, spelled out the way the state lists write them. Number words become digits.
   var MINE_NUMS = { ONE: "1", TWO: "2", THREE: "3", FOUR: "4", FIVE: "5", SIX: "6", SEVEN: "7", EIGHT: "8", NINE: "9", TEN: "10", ELEVEN: "11", TWELVE: "12" };
   // Words that most names share. They help the ranking but are not required to match.
-  var MINE_GENERIC = { NO: 1, COLLIERY: 1, MINE: 1, COAL: 1, COMPANY: 1, CO: 1, INC: 1, CORP: 1, CORPORATION: 1, SHAFT: 1, SLOPE: 1 };
+  var MINE_GENERIC = { NO: 1, COLLIERY: 1, MINE: 1, COAL: 1, COMPANY: 1, CO: 1, INC: 1, CORP: 1, CORPORATION: 1, SHAFT: 1, SLOPE: 1, BREAKER: 1, WASHERY: 1, PLANT: 1, PREPARATION: 1, TUNNEL: 1, DRIFT: 1, PIT: 1, STRIPPING: 1, QUARRY: 1, DIVISION: 1, COLLIERIES: 1 };
   function mineAlias(s) {
     return String(s || "")
       .replace(/\bd\.?\s*(&|and|n|\/)?\s*h\.?(?![a-z])/gi, " Delaware Hudson ")
@@ -4031,14 +4031,15 @@
   function startMineSearch(q) {
     var qt = mineTokens(q, true), tok = ++mineTok;
     searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; });
-    mineShown = MINE_FIRST;
+    mineShown = MINE_FIRST; mineNone = false;
     if (!mineUsable(qt)) return;
     Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {
       if (tok !== mineTok || $("pSearch").style.display === "none") return;
       var rows = mineRows(parts, q, qt), failed = parts.filter(function (x) { return x.failed; }).length, fromSaved = parts.some(function (x) { return x.saved && x.feats.length; });
       searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; }).concat(rows);
+      mineNone = !rows.length && !failed;
       var note = (failed ? " " + (failed === parts.length ? "The state mining lists did not answer, so mine names could not be searched." : "Some mining lists did not answer, so a few names may be missing.") : "") + (fromSaved ? " Some names came from your saved areas." : "");
-      searchRender(rows.length || note ? (rows.length ? "Tap a result to go there." : "No mine or quarry name matched.") + note : null);
+      searchRender(rows.length || note ? (rows.length ? "Tap a result to go there." : "No mine or quarry name matched.") + note : (searchRes.length ? null : "No mine or quarry name matched. Try just the main name, with fewer words."));
     });
   }
   // The outline of a searched mine stays on the map, drawn with a dark edge and a bright yellow line so it stands out, until it is cleared
@@ -4169,7 +4170,7 @@
         (Array.isArray(arr) ? arr : []).forEach(function (x) { var row = placeRow(x); if (row) { searchRes.push(row); n++; } });
         var have = searchRes.length;
         $("seWide").style.display = wide ? "none" : "";
-        searchRender(have ? "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name."));
+        searchRender(have ? "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
       }).catch(function (e) {
         clearTimeout(to); searchBusy = false;
         $("seWide").style.display = "none";

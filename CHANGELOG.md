@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.5 (2026-12-24)
+- Mine name search no longer requires words like breaker, washery, plant, pit, tunnel or drift. The state lists name collieries, not the buildings on them, so "Sullivan Trail Breaker" now looks for "Sullivan Trail" and ranks names with the extra word higher.
+- When no mine or quarry name matches, the message now says so, with a tip to try just the main name, instead of showing only the address search result.
+
 ## Build 5.25.4 (2026-12-24)
 - Mine search shows 8 results at first, with a "Show more" button that adds 10 at a time, up to 40.
 - Mine search is now two steps. It first asks the state lists only for the distinct names, with no shapes, which is small and fast and finds many more mines than before. The outline is downloaded only when you tap a result, and if that fails the app says so and you can tap again.
