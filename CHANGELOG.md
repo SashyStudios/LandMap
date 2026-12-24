@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.1 (2026-12-24)
+- Mine name search fix. The state mine list writes the company as "Delaware and Hudson Coal Company", so typing "D. & H." found nothing. Search now reads D&H, D and H, DNH, DL&W and P&R as the spelled out company names, and number words such as "three" as digits. Common words (No, colliery, mine, coal, company) no longer have to match, they only move better matches to the top, because many outline names do not contain them.
+
 ## Build 5.25.0 (2026-12-24)
 - Search now finds mines and quarries by name. Type something like "No. 3 Colliery" or part of a mine name and a "Mines and quarries" group appears with matches from the state lists of mine outlines, shaft entries, mine portals, abandoned mine land and quarry permits. Tapping a result jumps to the mine and outlines it for a few seconds. Matching ignores punctuation and capital letters, treats "number" as "No", and needs every word you typed. If a state list does not answer, the saved areas are searched instead. Only names are searched. Owner names and permit holders are never asked for.
 

@@ -711,7 +711,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.0 (search mines and quarries by name)";
+  var BUILD = "build 5.25.1 (name search knows D and H, number words)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3900,17 +3900,37 @@
     { key: "quarry", g: "q", label: "quarry permit area", urls: [URL_QUARRY], f: ["MINE_NAME"], out: "MINE_NAME", t: ["mine_name"], o: null, poly: true },
     { key: "ops", g: "q", label: "quarry or mine record", urls: [URL_OPS, URL_OPS_B], f: ["SITE_NAME"], out: "SITE_NAME", t: ["site_name"], o: null }
   ];
+  // Short company forms people type, spelled out the way the state lists write them. Number words become digits.
+  var MINE_NUMS = { ONE: "1", TWO: "2", THREE: "3", FOUR: "4", FIVE: "5", SIX: "6", SEVEN: "7", EIGHT: "8", NINE: "9", TEN: "10", ELEVEN: "11", TWELVE: "12" };
+  // Words that most names share. They help the ranking but are not required to match.
+  var MINE_GENERIC = { NO: 1, COLLIERY: 1, MINE: 1, COAL: 1, COMPANY: 1, CO: 1, INC: 1, CORP: 1, CORPORATION: 1, SHAFT: 1, SLOPE: 1 };
+  function mineAlias(s) {
+    return String(s || "")
+      .replace(/\bd\.?\s*(&|and|n|\/)?\s*h\.?(?![a-z])/gi, " Delaware Hudson ")
+      .replace(/\bdl\.?\s*(&|and|n|\/)?\s*w\.?(?![a-z])/gi, " Delaware Lackawanna Western ")
+      .replace(/\bp\.?\s*(&|and|n|\/)?\s*r\.?(?![a-z])/gi, " Philadelphia Reading ");
+  }
   function mineTokens(s) {
-    return norm(s).split(" ").filter(function (w) { return w && !MINE_STOP[w]; }).map(function (w) { return (w === "NUMBER" || w === "NUM" || w === "NR") ? "NO" : w; });
+    return norm(mineAlias(s)).split(" ").filter(function (w) { return w && !MINE_STOP[w]; }).map(function (w) {
+      return (w === "NUMBER" || w === "NUM" || w === "NR") ? "NO" : (MINE_NUMS[w] || w);
+    });
   }
-  // Every typed word must start a word in the name. Short words such as D, H or NO must match a whole word.
-  function mineMatch(qt, hay) {
-    var ht = mineTokens(hay);
-    return qt.every(function (w) { return ht.some(function (h) { return w.length <= 2 ? h === w : h.indexOf(w) === 0; }); });
+  function mineReq(qt) {
+    var r = qt.filter(function (w) { return !MINE_GENERIC[w]; });
+    return r.length ? r : qt;
   }
-  function mineUsable(qt) { return qt.some(function (w) { return w.length >= 3 || /^\d+$/.test(w); }); }
+  // Returns -1 when a needed word is missing, otherwise how many of the common words (colliery, coal, company) also matched.
+  function mineScore(qt, hay) {
+    var ht = mineTokens(hay), req = mineReq(qt), sc = 0;
+    function has(w) { return ht.some(function (h) { return w.length <= 2 ? h === w : h.indexOf(w) === 0; }); }
+    for (var i = 0; i < req.length; i++) if (!has(req[i])) return -1;
+    qt.forEach(function (w) { if (req.indexOf(w) < 0 && has(w)) sc++; });
+    return sc;
+  }
+  function mineMatch(qt, hay) { return mineScore(qt, hay) >= 0; }
+  function mineUsable(qt) { return mineReq(qt).some(function (w) { return w.length >= 3 || /^\d+$/.test(w); }); }
   function mineWhere(qt, fields) {
-    var ws = qt.filter(function (w) { return w.length >= 3 || /^\d+$/.test(w); }).sort(function (a, b) { return b.length - a.length; }).slice(0, 4);
+    var ws = mineReq(qt).filter(function (w) { return w.length >= 3 || /^\d+$/.test(w); }).sort(function (a, b) { return b.length - a.length; }).slice(0, 4);
     if (!ws.length) return null;
     return ws.map(function (w) { return "(" + fields.map(function (f) { return "UPPER(" + f + ") LIKE '%" + w + "%'"; }).join(" OR ") + ")"; }).join(" AND ");
   }
@@ -3944,7 +3964,7 @@
       }, function () { clearTimeout(tm); fall(); });
     });
   }
-  function mineRows(parts, q) {
+  function mineRows(parts, q, qt) {
     var by = {}, order = [], qn = norm(q);
     parts.forEach(function (pt) {
       pt.feats.forEach(function (f) {
@@ -3955,6 +3975,7 @@
         if (!r) { r = by[key] = { kind: "mine", title: title, labels: [], op: "", bb: null, geoms: [], n: 0, g: pt.src.g }; order.push(key); }
         r.n++;
         if (r.labels.indexOf(pt.src.label) < 0) r.labels.push(pt.src.label);
+        r.score = Math.max(r.score || 0, mineScore(qt, mineHay(pt.src, p)));
         if (pt.src.o) { var op = String(pickCI(p, pt.src.o) || "").trim(); if (op && norm(op) !== norm(title) && !r.op) r.op = op; }
         var b = offBbox(f.geometry);
         if (b) {
@@ -3966,7 +3987,7 @@
     var rows = order.map(function (k) { return by[k]; }).filter(function (r) { return r.bb; });
     rows.sort(function (a, b) {
       var ea = norm(a.title) === qn ? 0 : (norm(a.title).indexOf(qn) === 0 ? 1 : 2), eb = norm(b.title) === qn ? 0 : (norm(b.title).indexOf(qn) === 0 ? 1 : 2);
-      return ea - eb || b.n - a.n;
+      return ea - eb || (b.score || 0) - (a.score || 0) || b.n - a.n;
     });
     return rows.slice(0, 8).map(function (r) {
       var lab = r.labels.join(", "); lab = lab.charAt(0).toUpperCase() + lab.slice(1);
@@ -3981,7 +4002,7 @@
     if (!mineUsable(qt)) return;
     Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {
       if (tok !== mineTok || $("pSearch").style.display === "none") return;
-      var rows = mineRows(parts, q), failed = parts.filter(function (x) { return x.failed; }).length, fromSaved = parts.some(function (x) { return x.saved && x.feats.length; });
+      var rows = mineRows(parts, q, qt), failed = parts.filter(function (x) { return x.failed; }).length, fromSaved = parts.some(function (x) { return x.saved && x.feats.length; });
       searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; }).concat(rows);
       var note = (failed ? " " + (failed === parts.length ? "The state mining lists did not answer, so mine names could not be searched." : "Some mining lists did not answer, so a few names may be missing.") : "") + (fromSaved ? " Some names came from your saved areas." : "");
       searchRender(rows.length || note ? (rows.length ? "Tap a result to go there." : "No mine or quarry name matched.") + note : null);
