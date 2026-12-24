@@ -712,7 +712,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.3 (searched mine outline stays and stands out)";
+  var BUILD = "build 5.25.4 (mine search: show more, faster two step search)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3862,12 +3862,15 @@
     var h = "", groups = [["pin", "Your pins"], ["area", "Your saved areas"], ["mine", "Mines and quarries"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
     groups.forEach(function (g) {
       var any = false;
+      var seen = 0, total = g[0] === "mine" ? searchRes.filter(function (x) { return x.kind === "mine"; }).length : 0;
       searchRes.forEach(function (r, i) {
         if (r.kind !== g[0]) return;
+        if (g[0] === "mine" && ++seen > mineShown) return;
         if (!any) { h += "<h4>" + g[1] + "</h4>"; any = true; }
         var ic = (r.kind === "pin" || r.kind === "area") ? (r.icon || "\ud83d\udccd") : (r.kind === "mine" ? "\u26cf" : r.kind === "coord" ? "\ud83c\udfaf" : "\ud83d\udd0e");
         h += '<div class="prow" data-i="' + i + '"><div class="ic">' + ic + '</div><div class="mid"><b>' + esc(r.title) + '</b><small style="color:var(--mute)">' + esc(r.sub) + "</small></div></div>";
       });
+      if (g[0] === "mine" && total > mineShown) h += '<div class="prow" data-more="1"><div class="ic">\u2795</div><div class="mid"><b>Show more</b><small style="color:var(--mute)">' + (total - mineShown) + " more mines and quarries</small></div></div>";
     });
     $("seRows").innerHTML = h;
     if (msg != null) $("seMsg").textContent = msg;
@@ -3960,12 +3963,18 @@
       return out;
     }, function () { return null; });
   }
+  // Step one asks only for the distinct names (no shapes), which is small and fast. The shape is fetched when a result is tapped.
   // Resolves to { src, feats, saved, failed }. It never rejects.
+  function mineLive(src, wh, distinct) {
+    var pr = { where: wh, outFields: src.out, returnGeometry: "false", f: "json", resultRecordCount: 300 };
+    if (distinct) pr.returnDistinctValues = "true";
+    var live = null;
+    src.urls.forEach(function (u) { live = live ? live.catch(function (e) { return getLive(u, pr).catch(function () { throw e; }); }) : getLive(u, pr); });
+    return live;
+  }
   function mineAsk(src, qt) {
     var wh = mineWhere(qt, src.f);
     if (!wh) return Promise.resolve({ src: src, feats: [], saved: false, failed: false });
-    var pr = { where: wh, outFields: src.out, returnGeometry: "true", outSR: 4326, f: "geojson", resultRecordCount: 60 };
-    if (src.poly) pr.maxAllowableOffset = 0.0005;
     return new Promise(function (res) {
       var done = false;
       function fin(v) { if (!done) { done = true; res(v); } }
@@ -3973,14 +3982,14 @@
         mineSaved(src, qt).then(function (f) { fin(f ? { src: src, feats: f, saved: true, failed: false } : { src: src, feats: [], saved: false, failed: true }); });
       }
       var tm = setTimeout(fall, 15000);
-      var live = null;
-      src.urls.forEach(function (u) { live = live ? live.catch(function (e) { return getLive(u, pr).catch(function () { throw e; }); }) : getLive(u, pr); });
-      live.then(function (g) {
+      mineLive(src, wh, true).catch(function () { return mineLive(src, wh, false); }).then(function (g) {
         clearTimeout(tm);
-        fin({ src: src, feats: ((g && g.features) || []).filter(function (f) { return mineMatch(qt, mineHay(src, f.properties)); }), saved: false, failed: false });
+        var list = ((g && g.features) || []).map(function (f) { return { type: "Feature", geometry: f.geometry || null, properties: f.attributes || f.properties || {} }; });
+        fin({ src: src, feats: list.filter(function (f) { return mineMatch(qt, mineHay(src, f.properties)); }), saved: false, failed: false });
       }, function () { clearTimeout(tm); fall(); });
     });
   }
+  var MINE_MAX_ROWS = 40, MINE_FIRST = 8, MINE_STEP = 10, mineShown = MINE_FIRST;
   function mineRows(parts, q, qt) {
     var by = {}, order = [], qn = norm(q);
     parts.forEach(function (pt) {
@@ -3991,11 +4000,15 @@
         var weak = /^(UNDETERMINED|UNKNOWN|UNNAMED|NONE|NA|N A|NOT AVAILABLE)$/.test(norm(title)), opw = "";
         if (weak && pt.src.o) opw = String(pickCI(p, pt.src.o) || "").trim();
         var key = pt.src.g + "|" + norm(title) + (weak ? "|" + norm(opw) : ""), r = by[key];
-        if (!r) { r = by[key] = { kind: "mine", title: weak ? "Name not recorded" : title, labels: [], op: "", bb: null, geoms: [], n: 0, g: pt.src.g, weak: weak }; order.push(key); }
+        if (!r) { r = by[key] = { kind: "mine", title: weak ? "Name not recorded" : title, labels: [], op: "", bb: null, geoms: [], refs: [], n: 0, g: pt.src.g, weak: weak }; order.push(key); }
         r.n++;
         if (r.labels.indexOf(pt.src.label) < 0) r.labels.push(pt.src.label);
         r.score = Math.max(r.score || 0, mineScore(qt, mineHay(pt.src, p)));
         if (pt.src.o) { var op = String(pickCI(p, pt.src.o) || "").trim(); if (op && norm(op) !== norm(title) && !r.op) r.op = op; }
+        if (r.refs.length < 12) {
+          var rk = pt.src.key + JSON.stringify(p);
+          if (!r.refs.some(function (x) { return x.k === rk; })) r.refs.push({ k: rk, src: pt.src, p: p });
+        }
         var b = offBbox(f.geometry);
         if (b) {
           r.bb = r.bb ? [Math.min(r.bb[0], b[0]), Math.min(r.bb[1], b[1]), Math.max(r.bb[2], b[2]), Math.max(r.bb[3], b[3])] : b;
@@ -4003,21 +4016,22 @@
         }
       });
     });
-    var rows = order.map(function (k) { return by[k]; }).filter(function (r) { return r.bb; });
+    var rows = order.map(function (k) { return by[k]; });
     rows.sort(function (a, b) {
       var ea = norm(a.title) === qn ? 0 : (norm(a.title).indexOf(qn) === 0 ? 1 : 2), eb = norm(b.title) === qn ? 0 : (norm(b.title).indexOf(qn) === 0 ? 1 : 2);
       return (a.weak ? 1 : 0) - (b.weak ? 1 : 0) || ea - eb || (b.score || 0) - (a.score || 0) || b.n - a.n;
     });
-    return rows.slice(0, 8).map(function (r) {
+    return rows.slice(0, MINE_MAX_ROWS).map(function (r) {
       var lab = r.labels.join(", "); lab = lab.charAt(0).toUpperCase() + lab.slice(1);
       r.sub = lab + (r.op ? ". Operator: " + r.op : "");
-      r.lat = (r.bb[1] + r.bb[3]) / 2; r.lon = (r.bb[0] + r.bb[2]) / 2;
+      if (r.bb) { r.lat = (r.bb[1] + r.bb[3]) / 2; r.lon = (r.bb[0] + r.bb[2]) / 2; }
       return r;
     });
   }
   function startMineSearch(q) {
     var qt = mineTokens(q, true), tok = ++mineTok;
     searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; });
+    mineShown = MINE_FIRST;
     if (!mineUsable(qt)) return;
     Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {
       if (tok !== mineTok || $("pSearch").style.display === "none") return;
@@ -4033,7 +4047,53 @@
     mineHL = null;
     var c = $("mineChip"); if (c) { c.style.display = "none"; c.textContent = ""; }
   }
+  function mineSq(v) { return "'" + String(v).replace(/'/g, "''") + "'"; }
+  // Gets the outline of a result whose shape has not been downloaded yet. Resolves when r.bb and r.geoms are filled in.
+  function mineShape(r) {
+    if (r.bb) return Promise.resolve(r);
+    var bySrc = {}, order = [];
+    r.refs.forEach(function (x) {
+      var conds = x.src.f.map(function (f) {
+        var v = pickCI(x.p, f.toLowerCase());
+        return (v == null || String(v).trim() === "") ? null : "UPPER(" + f + ") = " + mineSq(String(v).toUpperCase());
+      }).filter(Boolean);
+      if (!conds.length) return;
+      var k = x.src.key;
+      if (!bySrc[k]) { bySrc[k] = { src: x.src, w: [] }; order.push(k); }
+      if (bySrc[k].w.length < 8) bySrc[k].w.push("(" + conds.join(" AND ") + ")");
+    });
+    return Promise.all(order.map(function (k) {
+      var g = bySrc[k], pr = { where: g.w.join(" OR "), outFields: g.src.out, returnGeometry: "true", outSR: 4326, f: "geojson", resultRecordCount: 200 };
+      if (g.src.poly) pr.maxAllowableOffset = 0.0005;
+      var live = null;
+      g.src.urls.forEach(function (u) { live = live ? live.catch(function (e) { return getLive(u, pr).catch(function () { throw e; }); }) : getLive(u, pr); });
+      return live.then(function (j) { return (j && j.features) || []; }, function () { return null; });
+    })).then(function (lists) {
+      var got = false;
+      lists.forEach(function (list) {
+        if (!list) return;
+        list.forEach(function (f) {
+          var b = offBbox(f.geometry); if (!b) return;
+          got = true;
+          r.bb = r.bb ? [Math.min(r.bb[0], b[0]), Math.min(r.bb[1], b[1]), Math.max(r.bb[2], b[2]), Math.max(r.bb[3], b[3])] : b;
+          if (r.geoms.length < 40) r.geoms.push(f.geometry);
+        });
+      });
+      if (!got) throw new Error("no shape");
+      return r;
+    });
+  }
+  var mineGoTok = 0;
   function mineGo(r) {
+    var tk = ++mineGoTok;
+    if (!r.bb) {
+      toast("Finding " + r.title + "...");
+      mineShape(r).then(function () { if (tk === mineGoTok) mineDraw(r); }, function () { if (tk === mineGoTok) toast("Could not get that outline right now. Try again in a minute."); });
+      return;
+    }
+    mineDraw(r);
+  }
+  function mineDraw(r) {
     show("pSearch", false);
     if (follow) { follow = false; $("btnFollow").classList.remove("on"); }
     try {
@@ -4124,6 +4184,7 @@
   $("seInput").onkeydown = function (e) { if (e && e.key === "Enter") { try { this.blur(); } catch (x) {} runSearch(false); } };
   $("seRows").onclick = function (e) {
     var el = e.target && e.target.closest ? e.target.closest(".prow") : null; if (!el) return;
+    if (el.getAttribute("data-more")) { mineShown += MINE_STEP; searchRender(null); return; }
     var r = searchRes[parseInt(el.getAttribute("data-i"), 10)]; if (r) searchGo(r);
   };
 
