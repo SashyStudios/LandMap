@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.6 (2026-12-24)
+- The outline of a mine picked from search is now drawn without the yellow fill, so the photo shows through, with a thinner dark edged yellow line.
+- Shaft and portal points for the same mine are drawn as red dots with a white ring, since those are the places where the mine opened at the surface. The chip tells you when red dots are shown.
+
 ## Build 5.25.5 (2026-12-24)
 - Mine name search no longer requires words like breaker, washery, plant, pit, tunnel or drift. The state lists name collieries, not the buildings on them, so "Sullivan Trail Breaker" now looks for "Sullivan Trail" and ranks names with the extra word higher.
 - When no mine or quarry name matches, the message now says so, with a tip to try just the main name, instead of showing only the address search result.
