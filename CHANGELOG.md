@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.7 (2026-12-24)
+- Address search now retries without the house number when a street address finds nothing, and says "That house number is not on the map, so these are the street." Many country roads have no house numbers on the free map the lookup uses, but the street itself is there.
+- A search that is clearly a street address (a house number and a word like road or street) no longer goes to the state mine lists, and no longer shows "no mine or quarry name matched" under the address result.
+
 ## Build 5.25.6 (2026-12-24)
 - The outline of a mine picked from search is now drawn without the yellow fill, so the photo shows through, with a thinner dark edged yellow line.
 - Shaft and portal points for the same mine are drawn as red dots with a white ring, since those are the places where the mine opened at the surface. The chip tells you when red dots are shown.

@@ -712,7 +712,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.6 (mine outline without fill, red entrance dots)";
+  var BUILD = "build 5.25.7 (address search retries without the house number, skips mine lists)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4032,11 +4032,15 @@
       return r;
     });
   }
+  // A house number plus a street word is an address, so the mine lists are not asked (it would only send them words like road)
+  function mineAddressLike(q) {
+    return /^\d+[a-z]?\s+/i.test(q) && /\b(road|rd|street|st|avenue|ave|lane|ln|drive|dr|highway|hwy|route|rt|way|court|ct|boulevard|blvd|pike|circle|cir)\b/i.test(q);
+  }
   function startMineSearch(q) {
     var qt = mineTokens(q, true), tok = ++mineTok;
     searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; });
     mineShown = MINE_FIRST; mineNone = false;
-    if (!mineUsable(qt)) return;
+    if (mineAddressLike(q) || !mineUsable(qt)) return;
     Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {
       if (tok !== mineTok || $("pSearch").style.display === "none") return;
       var rows = mineRows(parts, q, qt), failed = parts.filter(function (x) { return x.failed; }).length, fromSaved = parts.some(function (x) { return x.saved && x.feats.length; });
@@ -4159,6 +4163,11 @@
     if (searchBusy) return;
     searchBusy = true; searchWide = !!wide;
     searchRender("Searching...");
+    placeFetch(q, wide, /^\d+[a-z]?\s+\S/i.test(q), false);
+  }
+  // Asks the address lookup. When a street address finds nothing, it asks once more without the house number, because
+  // many country roads have no house numbers on the map but the street itself is there.
+  function placeFetch(q, wide, canStrip, stripped) {
     var wait = Math.max(0, 1100 - (Date.now() - searchLast));   // the free service allows about one search a second
     setTimeout(function () {
       searchLast = Date.now();
@@ -4170,13 +4179,14 @@
         if (!r.ok) throw new Error("http " + r.status);
         return r.json();
       }).then(function (arr) {
-        searchBusy = false;
-        if ($("pSearch").style.display === "none") return;
+        if ($("pSearch").style.display === "none") { searchBusy = false; return; }
         var n = 0;
         (Array.isArray(arr) ? arr : []).forEach(function (x) { var row = placeRow(x); if (row) { searchRes.push(row); n++; } });
+        if (!n && canStrip) { placeFetch(q.replace(/^\d+[a-z]?\s+/i, ""), wide, false, true); return; }
+        searchBusy = false;
         var have = searchRes.length;
         $("seWide").style.display = wide ? "none" : "";
-        searchRender(have ? "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
+        searchRender(have ? (stripped && n ? "That house number is not on the map, so these are the street. " : "") + "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
       }).catch(function (e) {
         clearTimeout(to); searchBusy = false;
         $("seWide").style.display = "none";
