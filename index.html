@@ -93,6 +93,14 @@
   .prow .dd { color:var(--accent); font-weight:700; white-space:nowrap; }
   #drawBar { display:none; position:absolute; top:112px; left:8px; z-index:1200; width:236px; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; }
   #drawBar .btn { padding:9px; font-size:13px; }
+  #eraBar { display:none; position:absolute; left:8px; right:8px; bottom:calc(var(--sheetH) + 8px); z-index:1120; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; flex-direction:column; gap:8px; }
+  #eraHint { font-size:12px; color:var(--mute); line-height:1.35; }
+  #eraChips { display:flex; flex-wrap:wrap; gap:6px; }
+  #eraChips button, #eraBtns button { font-family:inherit; font-size:13px; border-radius:18px; padding:7px 11px; border:1px solid var(--line); background:rgba(0,0,0,.35); color:var(--text); cursor:pointer; }
+  #eraChips button i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  #eraChips button.off { opacity:.4; }
+  #eraBtns { display:flex; gap:8px; }
+  #eraBtns button.go { background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:600; }
   #drawBar .two { margin-top:6px; }
   #fWarn { display:none; margin-top:8px; padding:8px 10px; border-radius:8px; background:#3a2c14; border:1px solid var(--accent); font-size:13px; line-height:1.4; }
   #fAvg { margin-top:6px; font-size:12px; color:var(--accent); }
@@ -189,6 +197,7 @@
   <button class="chip" id="btnFind">Rocks</button>
   <button class="chip" id="btnTrails">Trails</button>
   <button class="chip" id="btnLayers">Layers</button>
+  <button class="chip" id="btnEras">Eras</button>
   <div class="chip" id="status">Starting GPS...</div>
   <div class="chip" id="loadChip"></div>
   <div class="chip" id="zoomChip"></div>
@@ -206,6 +215,12 @@
   <div class="two"><button class="btn alt" id="dSpot">Add my spot</button><button class="btn alt" id="dUndo">Undo</button></div>
   <div class="two"><button class="btn alt" id="dCancel">Cancel</button><button class="btn" id="dFinish">Finish</button></div>
   <button class="btn alt" id="dReport" style="margin-top:6px;width:100%">Report on this area</button>
+</div>
+
+<div id="eraBar">
+  <div id="eraHint"></div>
+  <div id="eraChips"></div>
+  <div id="eraBtns"><button id="eraAll">Show all</button><button id="eraDone" class="go">Done</button></div>
 </div>
 
 <button class="chip" id="keyBtn">Key</button>
@@ -712,7 +727,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.8 (address search tries street, town, then falls back)";
+  var BUILD = "build 5.26.0 (Eras view: isolate mine outlines by last mined era)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1235,6 +1250,25 @@
     if (y < 1950) return "#ff8f00";
     return "#e53935";
   }
+  // Eras view: groups by the last mined year the state recorded (not when mining began)
+  var ERAS = [
+    { k: "a", t: "1899 and earlier", c: "#ba68c8" },
+    { k: "b", t: "1900 to 1929", c: "#ff9800" },
+    { k: "c", t: "1930 to 1949", c: "#26c6da" },
+    { k: "d", t: "1950 to 1979", c: "#66bb6a" },
+    { k: "e", t: "1980 and later", c: "#ef5350" },
+    { k: "u", t: "Date not recorded", c: "#bdbdbd" }
+  ];
+  var eraOn = false, eraShow = {}, eraSaved = [];
+  function eraKey(v) {
+    if (v == null) return "u";
+    var t = String(v);
+    if (/active/i.test(t)) return "e";
+    var y = lastMinedYear(t);
+    if (y == null || y < 1700 || y > 2100) return "u";
+    return y < 1900 ? "a" : y < 1930 ? "b" : y < 1950 ? "c" : y < 1980 ? "d" : "e";
+  }
+  function eraInfo(k) { for (var i = 0; i < ERAS.length; i++) if (ERAS[i].k === k) return ERAS[i]; return ERAS[ERAS.length - 1]; }
   var SEAM_COLORS = ["#ffd54f", "#ff8a65", "#4dd0e1", "#aed581", "#ba68c8", "#f06292", "#90caf9", "#ffb74d", "#80cbc4", "#e6ee9c"];
   var toastT = null;
   // Coordinates out of the app: copy as text, or open the spot in Google Maps
@@ -1381,6 +1415,13 @@
 
   // Mine areas: outline first, light fill. Not tappable, so taps always reach the map.
   function styleFor(f, hot) {
+    if (eraOn) {
+      var ek = eraKey(f.properties && f.properties.LASTMINED);
+      if (!eraShow[ek]) return { color: "#000", weight: 0, opacity: 0, fillOpacity: 0 };
+      var ec = eraInfo(ek).c;
+      if (hot) return { color: ec, weight: 3.5, opacity: 1, fillColor: ec, fillOpacity: 0.34 };
+      return { color: ec, weight: 2, opacity: 0.95, fillColor: ec, fillOpacity: 0.2 };
+    }
     var c = eraColor(lastMinedYear(f.properties && f.properties.LASTMINED)), base = FILL[fillLevel];
     if (hot) return { color: c, weight: 3, opacity: 1, fillColor: c, fillOpacity: Math.max(base * 1.6, 0.12) };
     return { color: c, weight: 1.2, opacity: 0.75, fillColor: c, fillOpacity: base };
@@ -4623,7 +4664,7 @@
     function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
 
     if (mineOk) {
-      mineBusy += 3; mineFailed = false; mineCover = b;
+      mineBusy += eraOn ? 1 : 3; mineFailed = false; mineCover = b;
       // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
       var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
       var lats = [q1[0], q2[0], q3[0], q4[0]], lons = [q1[1], q2[1], q3[1], q4[1]];
@@ -4631,17 +4672,19 @@
       var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
       track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
-        .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); })
+        .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); eraRefresh(); })
         .catch(function (e) { mineFailed = true; setStatus("Mine areas failed: " + e.message); }).then(mineDone);
 
-      track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
+      if (!eraOn) track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
         .catch(function () { mineFailed = true; }).then(mineDone);
-      track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
+      if (!eraOn) track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
         .catch(function () { mineFailed = true; }).then(mineDone);
     }
 
+    // Eras view shows only the mine outlines, so nothing else is asked for
+    if (eraOn) return;
     // Other state layers use their own published positions, so the mine alignment is not applied to them
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
     if (amlOn && ptsOk) {
@@ -6051,6 +6094,7 @@
 
   // ---------- Layers panel ----------
   $("btnLayers").onclick = function () {
+    eraExit();
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
@@ -6058,6 +6102,64 @@
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
+
+  // ---------- Eras view ----------
+  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup]; }
+  function eraCounts() {
+    var n = {};
+    polyLayer.eachLayer(function (l) { var k = eraKey(l.feature && l.feature.properties && l.feature.properties.LASTMINED); n[k] = (n[k] || 0) + 1; });
+    return n;
+  }
+  function eraOnlyAll() { var all = true; ERAS.forEach(function (e) { if (!eraShow[e.k]) all = false; }); return all; }
+  function eraRefresh() {
+    if (!eraOn) return;
+    var n = eraCounts(), box = $("eraChips");
+    box.innerHTML = "";
+    ERAS.forEach(function (e) {
+      var b = document.createElement("button");
+      b.className = eraShow[e.k] ? "" : "off";
+      b.setAttribute("data-k", e.k);
+      b.innerHTML = '<i style="background:' + e.c + '"></i>' + e.t + " (" + (n[e.k] || 0) + ")";
+      box.appendChild(b);
+    });
+    var z = map.getZoom();
+    $("eraHint").textContent = z < MIN_ZOOM_POLY
+      ? "Zoom in closer to see the mine outlines (they start at about zoom " + MIN_ZOOM_POLY + ")."
+      : "Mine outlines by the year each was last mined, as the state recorded it. Tap a color to see only that era, then tap more to add them. The counts are for outlines on this screen. Many dates are only a placeholder year, so treat eras as a guide.";
+  }
+  function eraEnter() {
+    if (eraOn) return;
+    eraOn = true;
+    ERAS.forEach(function (e) { eraShow[e.k] = true; });
+    eraSaved = [];
+    eraHideList().forEach(function (l) { if (l && map.hasLayer(l)) { eraSaved.push(l); map.removeLayer(l); } });
+    show("eraBar", true); $("btnEras").classList.add("on");
+    eraRefresh(); restyle(); reloadData();
+  }
+  function eraExit() {
+    if (!eraOn) return;
+    eraOn = false;
+    eraSaved.forEach(function (l) { l.addTo(map); });
+    eraSaved = [];
+    show("eraBar", false); $("btnEras").classList.remove("on");
+    restyle(); reloadData();
+  }
+  $("btnEras").onclick = function () { if (eraOn) eraExit(); else eraEnter(); };
+  $("eraDone").onclick = eraExit;
+  $("eraAll").onclick = function () { ERAS.forEach(function (e) { eraShow[e.k] = true; }); eraRefresh(); restyle(); };
+  $("eraChips").onclick = function (ev) {
+    var b = ev.target.closest ? ev.target.closest("button") : null;
+    if (!b) return;
+    var k = b.getAttribute("data-k");
+    if (eraOnlyAll()) { ERAS.forEach(function (e) { eraShow[e.k] = (e.k === k); }); }
+    else {
+      eraShow[k] = !eraShow[k];
+      var any = false; ERAS.forEach(function (e) { if (eraShow[e.k]) any = true; });
+      if (!any) ERAS.forEach(function (e) { eraShow[e.k] = true; });
+    }
+    eraRefresh(); restyle();
+  };
+  map.on("zoomend", eraRefresh);
   $("lyAml").onchange = function () {
     amlOn = this.checked; lsSet("ms_aml", amlOn ? "1" : "0");
     if (amlOn) { amlLayer.addTo(map); reloadData(); } else { map.removeLayer(amlLayer); amlLayer.clearLayers(); }

@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.26.0 (2026-12-25)
+- New Eras button in the top bar. It hides the other data layers (shafts, wells, parcels, flood, wetlands, soils and so on) and shows only the coal mine outlines, colored by the year each was last mined: 1899 and earlier, 1900 to 1929, 1930 to 1949, 1950 to 1979, 1980 and later, and date not recorded.
+- Tap a color to see only that era, then tap others to add them. Show all brings everything back. Each color shows how many outlines are on the screen. Done, or opening Layers, puts every layer back the way it was.
+- The dates are the state's "last mined" text, which is not always a real date (many share a placeholder year), so the eras are a guide. Eras only start once you are zoomed in as far as the mine outlines.
+
 ## Build 5.25.8 (2026-12-24)
 - Address search tries more forms before giving up: as typed, then without the house number, then with commas and the state spelled out ("Old Trail Road, Tunkhannock, Pennsylvania"), then just the town. A message says what it fell back to, for example "I could not find that street, so these are the town."
 
