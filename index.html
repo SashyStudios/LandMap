@@ -712,7 +712,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.25.7 (address search retries without the house number, skips mine lists)";
+  var BUILD = "build 5.25.8 (address search tries street, town, then falls back)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4163,11 +4163,25 @@
     if (searchBusy) return;
     searchBusy = true; searchWide = !!wide;
     searchRender("Searching...");
-    placeFetch(q, wide, /^\d+[a-z]?\s+\S/i.test(q), false);
+    placeFetch(placeQueries(q), 0, wide);
   }
-  // Asks the address lookup. When a street address finds nothing, it asks once more without the house number, because
-  // many country roads have no house numbers on the map but the street itself is there.
-  function placeFetch(q, wide, canStrip, stripped) {
+  var STREET_WORDS = "road|rd|street|st|avenue|ave|lane|ln|drive|dr|highway|hwy|route|rt|way|court|ct|boulevard|blvd|pike|circle|cir";
+  // The lookups to try in order: as typed, then without the house number, then with commas and the state spelled out,
+  // then just the town. Many country roads have no house numbers on the free map, and some have no street at all.
+  function placeQueries(q) {
+    var list = [{ q: q, note: "" }], s1 = q.replace(/^\d+[a-z]?\s+(?=\S)/i, ""), stripped = s1 !== q;
+    if (stripped) list.push({ q: s1, note: "That house number is not on the map, so these are the street. " });
+    var m = new RegExp("^(.*?\\b(?:" + STREET_WORDS + ")\\b)\\.?[ ,]+(.+)$", "i").exec(s1);
+    if (m) {
+      var town = m[2].replace(/[ ,]*\b(pa|penn|penna|pennsylvania)\b\.?\s*$/i, "").trim();
+      if (town) list.push({ q: m[1] + ", " + town + ", Pennsylvania", note: stripped ? "That house number is not on the map, so these are the street. " : "" });
+      if (town) list.push({ q: town + ", Pennsylvania", note: "I could not find that street, so these are the town. " });
+    }
+    var seen = {};
+    return list.filter(function (x) { var k = x.q.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+  function placeFetch(list, i, wide) {
+    var q = list[i].q, note = list[i].note;
     var wait = Math.max(0, 1100 - (Date.now() - searchLast));   // the free service allows about one search a second
     setTimeout(function () {
       searchLast = Date.now();
@@ -4182,11 +4196,11 @@
         if ($("pSearch").style.display === "none") { searchBusy = false; return; }
         var n = 0;
         (Array.isArray(arr) ? arr : []).forEach(function (x) { var row = placeRow(x); if (row) { searchRes.push(row); n++; } });
-        if (!n && canStrip) { placeFetch(q.replace(/^\d+[a-z]?\s+/i, ""), wide, false, true); return; }
+        if (!n && i + 1 < list.length) { placeFetch(list, i + 1, wide); return; }
         searchBusy = false;
         var have = searchRes.length;
         $("seWide").style.display = wide ? "none" : "";
-        searchRender(have ? (stripped && n ? "That house number is not on the map, so these are the street. " : "") + "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
+        searchRender(have ? (n ? note : "") + "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
       }).catch(function (e) {
         clearTimeout(to); searchBusy = false;
         $("seWide").style.display = "none";

@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.25.8 (2026-12-24)
+- Address search tries more forms before giving up: as typed, then without the house number, then with commas and the state spelled out ("Old Trail Road, Tunkhannock, Pennsylvania"), then just the town. A message says what it fell back to, for example "I could not find that street, so these are the town."
+
 ## Build 5.25.7 (2026-12-24)
 - Address search now retries without the house number when a street address finds nothing, and says "That house number is not on the map, so these are the street." Many country roads have no house numbers on the free map the lookup uses, but the street itself is there.
 - A search that is clearly a street address (a house number and a word like road or street) no longer goes to the state mine lists, and no longer shows "no mine or quarry name matched" under the address result.
