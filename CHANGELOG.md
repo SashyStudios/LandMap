@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.26.1 (2026-12-26)
+- Eras: the Done button closed Eras and brought every shaft and layer back. It is now "Hide this box", which clears the box so you can see the map while the chosen eras stay isolated. Tap Eras to open the box again. "Exit Eras" in the box puts every layer back.
+
 ## Build 5.26.0 (2026-12-25)
 - New Eras button in the top bar. It hides the other data layers (shafts, wells, parcels, flood, wetlands, soils and so on) and shows only the coal mine outlines, colored by the year each was last mined: 1899 and earlier, 1900 to 1929, 1930 to 1949, 1950 to 1979, 1980 and later, and date not recorded.
 - Tap a color to see only that era, then tap others to add them. Show all brings everything back. Each color shows how many outlines are on the screen. Done, or opening Layers, puts every layer back the way it was.

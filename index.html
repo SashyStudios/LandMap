@@ -220,7 +220,7 @@
 <div id="eraBar">
   <div id="eraHint"></div>
   <div id="eraChips"></div>
-  <div id="eraBtns"><button id="eraAll">Show all</button><button id="eraDone" class="go">Done</button></div>
+  <div id="eraBtns"><button id="eraAll">Show all</button><button id="eraDone" class="go">Hide this box</button><button id="eraOff">Exit Eras</button></div>
 </div>
 
 <button class="chip" id="keyBtn">Key</button>
@@ -727,7 +727,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.26.0 (Eras view: isolate mine outlines by last mined era)";
+  var BUILD = "build 5.26.1 (Eras: hide the box without leaving Eras)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -6144,8 +6144,10 @@
     show("eraBar", false); $("btnEras").classList.remove("on");
     restyle(); reloadData();
   }
-  $("btnEras").onclick = function () { if (eraOn) eraExit(); else eraEnter(); };
-  $("eraDone").onclick = eraExit;
+  // Hide this box keeps the isolated eras on the map. The Eras button opens the box again. Exit Eras puts every layer back.
+  $("btnEras").onclick = function () { if (!eraOn) eraEnter(); else show("eraBar", $("eraBar").style.display === "none"); };
+  $("eraDone").onclick = function () { show("eraBar", false); toast("Eras are still showing. Tap Eras to bring the box back."); };
+  $("eraOff").onclick = eraExit;
   $("eraAll").onclick = function () { ERAS.forEach(function (e) { eraShow[e.k] = true; }); eraRefresh(); restyle(); };
   $("eraChips").onclick = function (ev) {
     var b = ev.target.closest ? ev.target.closest("button") : null;
