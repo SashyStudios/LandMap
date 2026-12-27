@@ -2,6 +2,17 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.30.0 (2026-12-27)
+- Backup copies so a down server no longer blanks a layer. Each is tried only when the first server fails, then your saved copy:
+  - Mine outlines: two copies on Penn State's PASDA servers (the 2024 edition).
+  - Mine portals: two PASDA copies of the legacy portals list, with its shortened field names mapped back.
+  - Flood zones: a NASA copy of the FEMA flood layer.
+  - Wetlands: the Fish and Wildlife Service's own web address as a second route.
+  - Springs: the USGS hydrography maintenance server.
+  - Ground elevation: the same USGS elevation model asked a second way (meters converted to feet).
+  - State forest, park and game land outlines: the state's second server name.
+- Still single source: mine shafts, coal seam heights, quarry permit outlines, property lines (Luzerne County), bedrock and soil map pictures.
+
 ## Build 5.29.2 (2026-12-27)
 - Quarry and mine operations: when both state copies of the list do not answer, the app now also tries two copies of the 2024 edition on the state's newer server before using your saved copy. Those copies may be missing newer records.
 

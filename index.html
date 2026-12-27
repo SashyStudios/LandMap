@@ -731,7 +731,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.29.2 (quarry operations: backup copies)";
+  var BUILD = "build 5.30.0 (backup copies for mine outlines, portals, flood, wetlands, springs, elevation, public land)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -740,6 +740,16 @@
   var URL_PORTALS = DEP + "DMO_MinePortalsandSeamElevationsHistoric/MapServer/0/query";
   var URL_SEAMELV = DEP + "DMO_CoalSeamElevations/MapServer/0/query";
   var URL_EPQS    = "https://epqs.nationalmap.gov/v1/json";
+  var URL_ELEV_B  = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/identify";   // same USGS elevation model, asked another way, values in meters
+  // Second copies of state and federal lists on other servers, tried only when the first one does not answer
+  var URL_MOA_B1  = "https://maps.pasda.psu.edu/arcgis/rest/services/pasda/DEP2/MapServer/1/query";        // PASDA (Penn State) copy of DEP digitized mined areas
+  var URL_MOA_B2  = "https://services.pasda.psu.edu/server/rest/services/pasda/DEP2/MapServer/1/query";
+  var URL_PORT_B1 = "https://maps.pasda.psu.edu/arcgis/rest/services/pasda/DEP2/MapServer/14/query";       // PASDA copy of the Mylar mine portals list (field names are cut short)
+  var URL_PORT_B2 = "https://services.pasda.psu.edu/server/rest/services/pasda/DEP2/MapServer/14/query";
+  var URL_FLOOD_B = "https://maps.nccs.nasa.gov/mapping/rest/services/hifld_open/national_flood_hazard/FeatureServer/5/query";   // NASA copy of FEMA flood zones
+  var URL_WET_B   = "https://fws.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0/query";          // the Fish and Wildlife Service's own host name
+  var URL_SPRINGS_B = "https://hydromaintenance.nationalmap.gov/arcgis/rest/services/HEM/NHDHigh/MapServer/0/query";   // USGS hydrography maintenance server
+  var URL_PUB_B   = "https://gis.dcnr.pa.gov/agsprod/rest/services/BOF/StateForests/FeatureServer/0/query";
   var URL_AML_PTS  = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/0/query";
   var URL_AML_POLY = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/AML_Points/MapServer/1/query";
   var URL_AML_PTS2  = "https://services.pasda.psu.edu/server/rest/services/pasda/DEP/MapServer/0/query";   // backup: PASDA copy of DEP's abandoned mine land points (lowercase field names)
@@ -908,6 +918,58 @@
     return getLive(u1, pr).catch(function (e) {
       return getLive(u2, pr).then(function (g) { amlFix(g && g.features); return g; }, function () { throw e; });
     }).catch(function (e) { return offFallback(u1, pr, e); });
+  }
+  // Ask a second copy of a list. The second copy may name fields differently or lack some, so it is asked for all of them.
+  function allFields(pr) { return Object.assign({}, pr, { outFields: "*" }); }
+  // Mine outlines: the state server, then two PASDA copies, then the saved copy
+  function moaAsk(pr) {
+    return getLive(URL_MOA, pr).catch(function (e) {
+      return getLive(URL_MOA_B1, allFields(pr)).catch(function () { return getLive(URL_MOA_B2, allFields(pr)); }).catch(function () { throw e; });
+    }).catch(function (e) { return offFallback(URL_MOA, pr, e); });
+  }
+  // The PASDA copy of the portals list cuts two field names short
+  function portalFix(g) {
+    ((g && g.features) || []).forEach(function (f) {
+      var p = f && f.properties; if (!p) return;
+      if (p.MINE_FEATURE == null && p.FEATURE != null) p.MINE_FEATURE = p.FEATURE;
+      if (p.DESCRIPTION == null && p.DESCRIPTIO != null) p.DESCRIPTION = p.DESCRIPTIO;
+    });
+    return g;
+  }
+  function portalsAsk(pr) {
+    return getLive(URL_PORTALS, pr).catch(function (e) {
+      return getLive(URL_PORT_B1, allFields(pr)).catch(function () { return getLive(URL_PORT_B2, allFields(pr)); }).then(portalFix).catch(function () { throw e; });
+    }).catch(function (e) { return offFallback(URL_PORTALS, pr, e); });
+  }
+  function pubAsk(pr) {
+    return getLive(URL_PUB, pr).catch(function (e) { return getLive(URL_PUB_B, pr).catch(function () { throw e; }); }).catch(function (e) { return offFallback(URL_PUB, pr, e); });
+  }
+  // Like askFiltered, but the live copies are all tried before the saved one
+  function liveFiltered(url, pr, where) {
+    return getLive(url, Object.assign({}, pr, { where: where })).catch(function (e) {
+      if (/timed out/i.test(String((e && e.message) || ""))) throw e;
+      return getLive(url, Object.assign({}, pr, { where: "1=1" }));
+    });
+  }
+  function floodAsk(pr, where) {
+    return liveFiltered(URL_FLOOD, pr, where).catch(function (e) {
+      return liveFiltered(URL_FLOOD_B, allFields(pr), where).catch(function () { throw e; });
+    }).catch(function (e) { return offFallback(URL_FLOOD, pr, e); });
+  }
+  function wetAsk(pr, where) {
+    return liveFiltered(URL_WET, pr, where).catch(function (e) {
+      return liveFiltered(URL_WET_B, pr, where).catch(function () { throw e; });
+    }).catch(function (e) { return offFallback(URL_WET, pr, e); });
+  }
+  // Ground height in feet: the USGS point service, then the same USGS model asked as an image (meters)
+  function elevFeet(lon, lat) {
+    return getJSON(URL_EPQS, { x: lon, y: lat, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
+      var v = parseFloat(j && j.value); if (!isFinite(v)) throw new Error("no elevation"); return v;
+    }).catch(function (e) {
+      return getLive(URL_ELEV_B, { geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: "4326", returnGeometry: "false", f: "json" }).then(function (j) {
+        var m = parseFloat(j && j.value); if (!isFinite(m)) throw e; return m * 3.28084;
+      });
+    });
   }
   // Quarry and mine operations: PASDA's two host names, then two copies of the 2024 edition on its newer server, then the saved copy.
   function opsAsk(pr) {
@@ -2596,15 +2658,15 @@
       var cd = c.feats.map(keepF); cd.from = c.from;
       rd.cons = { data: cd, state: r.some(function (g) { return g && g.__err; }) ? "part" : "ok" };
     }).catch(function () { rd.cons = { data: [], state: "fail" }; }).then(function () { put("cons", function () { return consBody(t); }, function () { return consHits(t); }, cCut); });
-    getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00003 })).then(function (g) {
+    pubAsk(Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00003 })).then(function (g) {
       pCut = cutOf(g);
       rd.pub = { data: feats(g).filter(function (f) { return pubInfo(f.properties).kind; }).map(keepF), state: "ok" };
     }).catch(function () { rd.pub = { data: [], state: "fail" }; }).then(function () { put("pub", function () { return pubBody(t); }, function () { return pubHits(t); }, pCut); });
-    askFiltered(URL_FLOOD, Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: 0.00003 }), FLOOD_WHERE).then(function (g) {
+    floodAsk(Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: 0.00003 }), FLOOD_WHERE).then(function (g) {
       fCut = cutOf(g);
       rd.flood = { data: feats(g).filter(function (f) { return floodInfo(f.properties).cat; }).map(keepF), state: "ok" };
     }).catch(function () { rd.flood = { data: [], state: "fail" }; }).then(function () { put("flood", function () { return floodBody(t); }, function () { return floodHits(t); }, fCut); });
-    getJSON(URL_WET, Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002, where: "1=1" })).then(function (g) {
+    wetAsk(Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002 }), "1=1").then(function (g) {
       wCut = cutOf(g);
       rd.wet = { data: feats(g).map(keepF), state: "ok" };
     }).catch(function () { rd.wet = { data: [], state: "fail" }; }).then(function () { put("wet", function () { return wetBody(t); }, function () { return wetHits(t); }, wCut); });
@@ -3195,9 +3257,8 @@
   // ---------- Ground elevation for pins ----------
   var elevBusy = {};
   function fetchElev(lat, lon) {
-    return getJSON(URL_EPQS, { x: lon, y: lat, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
-      var v = parseFloat(j.value);
-      if (!isFinite(v) || v < -1000) throw new Error("no elevation");
+    return elevFeet(lon, lat).then(function (v) {
+      if (v < -1000) throw new Error("no elevation");
       return v;
     });
   }
@@ -4743,14 +4804,14 @@
       var env = [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)].join(",");
       var common = { geometry: env, geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
 
-      track("mine areas", getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
+      track("mine areas", moaAsk(Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 })))
         .then(function (g) { if (tok !== viewTok) return; polyLayer.clearLayers(); polyLayer.addData(g); if (lastQ) applyHighlight(lastQ.lat, lastQ.lon); eraRefresh(); })
         .catch(function (e) { mineFailed = true; setStatus("Mine areas failed: " + e.message); }).then(mineDone);
 
       if (!eraOn) track("shafts and portals", getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); })
         .catch(function () { mineFailed = true; }).then(mineDone);
-      if (!eraOn) track("shafts and portals", getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
+      if (!eraOn) track("shafts and portals", portalsAsk(Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" })))
         .then(function (g) { if (tok !== viewTok) return; fresh(holeLayer); addHoles(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); })
         .catch(function () { mineFailed = true; }).then(mineDone);
     }
@@ -4791,7 +4852,7 @@
     if (pubOn && z >= ZOOM_PUB) {
       // Farther out the outlines are simplified, since the shapes are large and a screen pixel covers a lot of ground
       var pubOff = z >= 13 ? 0.00001 : z === 12 ? 0.0001 : z === 11 ? 0.0002 : 0.0004;
-      track("public land", getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: pubOff })))
+      track("public land", pubAsk(Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: pubOff })))
         .then(function (g) { if (tok !== viewTok) return; fresh(pubLayer); addPub(g); }).catch(function (e) { if (tok === viewTok) pubState = "fail"; layerFail("Public land", e); });
     }
     if (ptOn && z >= ZOOM_TRAILS) {
@@ -4801,11 +4862,11 @@
     }
     if (floodOn && z >= ZOOM_FLOOD) {
       var floodOff = z >= 14 ? 0.00001 : z === 13 ? 0.00003 : 0.0001;
-      track("flood zones", askFiltered(URL_FLOOD, Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: floodOff }), FLOOD_WHERE))
+      track("flood zones", floodAsk(Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: floodOff }), FLOOD_WHERE))
         .then(function (g) { if (tok !== viewTok) return; fresh(floodLayer); addFlood(g); }).catch(function (e) { if (tok === viewTok) floodState = "fail"; layerFail("Flood zones", e); });
     }
     if (wetOn && z >= ZOOM_WET) {
-      track("wetlands", askFiltered(URL_WET, Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00001 }), WET_WHERE))
+      track("wetlands", wetAsk(Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00001 }), WET_WHERE))
         .then(function (g) { if (tok !== viewTok) return; fresh(wetLayer); addWet(g); }).catch(function (e) { if (tok === viewTok) wetState = "fail"; layerFail("Wetlands", e); });
     }
     if (springsOn && ptsOk) {
@@ -4863,7 +4924,7 @@
             done = true;
             var er = new Error((e && e.message) || "Service error");
             er.waitedS = Math.round((Date.now() - t0) / 1000);
-            offFallback(URL_SPRINGS, pr, er).then(resolve, reject);
+            getLive(URL_SPRINGS_B, allFields(pr)).then(resolve, function () { offFallback(URL_SPRINGS, pr, er).then(resolve, reject); });
           }
         });
       }
@@ -5512,11 +5573,11 @@
         d.shafts.push({ lat: c[1], lon: c[0], label: titleFn(p) + (l0 ? " (" + l0 + ")" : "") });
       });
     };
-    getJSON(URL_MOA, Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 }))
+    moaAsk(Object.assign({}, common, { outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE", maxAllowableOffset: 0.00001 }))
       .then(function (g) { d.seams = (g.features || []).slice(); }).catch(function () { d.failed = true; }).then(fin);
     getJSON(URL_SHAFTS, Object.assign({}, common, { outFields: "OPERATION,ENTRYTYPE,COAL_SEAM,OPERATOR" }))
       .then(function (g) { pts(g, function (p) { return p.ENTRYTYPE || "Entry"; }, function (p) { return [p.OPERATION, p.COAL_SEAM, p.OPERATOR]; }); }).catch(function () { d.failed = true; }).then(fin);
-    getJSON(URL_PORTALS, Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
+    portalsAsk(Object.assign({}, common, { outFields: "MINE_FEATURE,DESCRIPTION,COAL_SEAM,ELEVATION,MINE_NAME" }))
       .then(function (g) { pts(g, function (p) { return p.MINE_FEATURE || "Portal"; }, function (p) { return [p.MINE_NAME, p.COAL_SEAM, p.ELEVATION != null ? "Elev " + p.ELEVATION + " ft" : ""]; }); }).catch(function () { d.failed = true; }).then(fin);
     return d;
   }
@@ -5897,11 +5958,11 @@
     var q = inv(lat, lon), qlat = q[0], qlon = q[1];
     var pt = { geometry: qlon + "," + qlat, geometryType: "esriGeometryPoint", inSR: 4326, outSR: 4326, f: "json" };
 
-    var pMoa = getJSON(URL_MOA, Object.assign({}, pt, { spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE,OPERATION_STATUS", returnGeometry: "false" }));
-    var pNear = getJSON(URL_MOA, Object.assign({}, pt, { distance: NEAR_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM", returnGeometry: "false" })).catch(function () { return { features: [] }; });
+    var pMoa = moaAsk(Object.assign({}, pt, { spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,OPERATION,OPERATOR,LASTMINED,MAP_SOURCE,OPERATION_STATUS", returnGeometry: "false" }));
+    var pNear = moaAsk(Object.assign({}, pt, { distance: NEAR_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM", returnGeometry: "false" })).catch(function () { return { features: [] }; });
     var pElev = getElev(lat, lon);
     var pSeam = getJSON(URL_SEAMELV, Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,COAL_ELEVATION,MAP_SOURCE", returnGeometry: "true" })).catch(function () { return { features: [], failed: true }; });
-    var pPort = getJSON(URL_PORTALS, Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,ELEVATION,MINE_FEATURE,MINE_NAME", returnGeometry: "true" })).catch(function () { return { features: [] }; });
+    var pPort = portalsAsk(Object.assign({}, pt, { distance: SEAM_SEARCH_M, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "COAL_SEAM,ELEVATION,MINE_FEATURE,MINE_NAME", returnGeometry: "true" })).catch(function () { return { features: [] }; });
     var pShaft = getJSON(URL_SHAFTS, Object.assign({}, pt, { distance: 150, units: "esriSRUnit_Meter", spatialRel: "esriSpatialRelIntersects", outFields: "OPERATION,ENTRYTYPE,COAL_SEAM", returnGeometry: "true" })).catch(function () { return { features: [] }; });
 
     Promise.all([pMoa, pElev.catch(function () { return NaN; }), pSeam, pPort, pShaft, pNear]).then(function (r) {
@@ -5946,9 +6007,7 @@
   // USGS ground height in feet. A failed or empty answer is tried once more after a short wait.
   function getElev(la, lo) {
     function once() {
-      return getJSON(URL_EPQS, { x: lo, y: la, units: "Feet", wkid: 4326, includeDate: "false" }).then(function (j) {
-        var v = parseFloat(j.value); if (!isFinite(v)) throw new Error("no elevation"); return v;
-      });
+      return elevFeet(lo, la);
     }
     return once().catch(function () { return new Promise(function (res) { setTimeout(res, ELEV_RETRY_MS); }).then(once); });
   }
