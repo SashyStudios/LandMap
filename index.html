@@ -731,7 +731,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.29.0 (public trails also from OpenStreetMap)";
+  var BUILD = "build 5.29.1 (gas pipelines: two backup servers)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -778,6 +778,9 @@
   var ZOOM_WET = 14;            // wetlands are many and the service returns at most 500 at a time, so they load from about the half mile scale
   var URL_SPRINGS  = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/0/query";
   var URL_PIPES    = "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0/query";
+  // Two other hosts carry the same federal EIA pipeline lines. They are tried when the first one is down.
+  var URL_PIPES_B  = "https://services2.arcgis.com/vHeD2bHG1G3sW5YZ/ArcGIS/rest/services/NaturalGas_InterIntrastate_Pipelines_US_EIA_ExportFeatures/FeatureServer/0/query";
+  var URL_PIPES_C  = "https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3/query";
   // Photo drop (a small Cloudflare Worker, see the worker folder). Empty means photos are not uploaded and sharing works as before.
   var PHOTO_API = "https://ancient-credit-942c.j0sh84web3.workers.dev";
   var PHOTO_ID_RE = /^[A-Za-z0-9]{16}$/;
@@ -929,7 +932,7 @@
       { key: "flood", label: "flood zones", urls: [URL_FLOOD], fields: FLOOD_FIELDS, off: 0.00001, where: FLOOD_WHERE },
       { key: "wet", label: "wetlands", urls: [URL_WET], fields: WET_FIELDS, off: 0.00001, where: "1=1" },
       { key: "springs", label: "springs", urls: [URL_SPRINGS], fields: "GNIS_NAME,FCODE,FDATE", where: "FTYPE=458", fixed: true },
-      { key: "pipes", label: "gas pipelines", urls: [URL_PIPES], fields: "*", off: 0.00005, where: "1=1", fixed: true },
+      { key: "pipes", label: "gas pipelines", urls: [URL_PIPES, URL_PIPES_B, URL_PIPES_C], fields: "*", off: 0.00005, where: "1=1", fixed: true },
       { key: "parcels", label: "property lines", urls: [URL_PARCELS], fields: "PIN,MUNICIPA_1", off: 0.000003, luz: true }
     ];
     return offLayerList;
@@ -4815,7 +4818,7 @@
       }
     }
     if (pipesOn) {
-      track("gas pipelines", getJSON(URL_PIPES, Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: z >= 13 ? 0.00005 : 0.0002 })))
+      track("gas pipelines", pipesAsk(Object.assign({}, plain, { where: "1=1", outFields: "*", maxAllowableOffset: z >= 13 ? 0.00005 : 0.0002 })))
         .then(function (g) { if (tok !== viewTok) return; fresh(pipesLayer); addPipes(g); }).catch(function (e) { layerFail("Gas pipelines", e); });
     }
   }
@@ -5798,6 +5801,12 @@
     trailShow(a.getAttribute("data-trailfit"));
   }, true);
 
+  // Gas pipelines: the federal list on three hosts in turn, then the saved copy
+  function pipesAsk(pr) {
+    return getLive(URL_PIPES, pr).catch(function (e) {
+      return getLive(URL_PIPES_B, pr).catch(function () { return getLive(URL_PIPES_C, pr); }).catch(function () { throw e; });
+    }).catch(function (e) { return offFallback(URL_PIPES, pr, e); });
+  }
   function addPipes(g) {
     tooMany(g, "Gas pipelines");
     function pick(p, name) { for (var k in p) if (k.toLowerCase() === name) return p[k]; return null; }

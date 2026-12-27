@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.29.1 (2026-12-27)
+- Gas pipelines: when the main federal pipeline server does not answer, the app now tries two other servers that carry the same federal energy data, then your saved copy. Saved areas can also download the pipelines from any of the three.
+
 ## Build 5.29.0 (2026-12-27)
 - Public trails now also include named paths mapped by OpenStreetMap volunteers (rail trails, county and township trails, local paths) from about the 1.5 mile scale, drawn as a dotted light pink line so they are easy to tell from the official state trails (dashed pink).
 - Tapping one says it is volunteer mapped and not an official record, and shows the type, surface, manager and mapped uses when those are recorded. It does not say whether you may walk it.
