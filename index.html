@@ -232,22 +232,23 @@
   <div><i style="background:#ff8f00"></i>1930 to 1949</div>
   <div><i style="background:#e53935"></i>1950 or later</div>
   <div><i style="background:#9e9e9e"></i>Date not recorded</div>
-  <div><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
-  <div><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
-  <div><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
-  <div><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
-  <div><i style="background:#ede7f6;border:2px solid #7c4dff;border-radius:50%"></i>State record of a quarry or mine operation (tap for details)</div>
-  <div><i style="background:rgba(76,175,80,.25);border:1px dashed #1b8a3a"></i>Protected land under a conservation easement (tap for details)</div>
-  <div><i style="background:rgba(38,198,218,.25);border:2px solid #00838f"></i>State forest, state park or state game land (tap for details)</div>
-  <div><i style="background:rgba(57,73,171,.3);border:1px solid #3949ab"></i>FEMA flood zone, 1% annual chance (tap for details)</div>
-  <div><i style="background:rgba(26,35,126,.45);border:2px solid #1a237e"></i>FEMA regulatory floodway (tap for details)</div>
-  <div><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
-  <div><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
+  <div data-ly="holes"><i style="background:#00e5ff;border-radius:50%"></i>Official shaft or portal</div>
+  <div data-ly="aml"><i style="background:#ff9100;border-radius:50%"></i>Abandoned mine land (state list)</div>
+  <div data-ly="aml"><i style="background:none;border:1px dashed #ff9100"></i>Abandoned mine problem area (tap for details)</div>
+  <div data-ly="quarry"><i style="background:rgba(179,136,255,.25);border:1px solid #b388ff"></i>Quarry or mineral mine permit area (tap for details)</div>
+  <div data-ly="quarry"><i style="background:#ede7f6;border:2px solid #7c4dff;border-radius:50%"></i>State record of a quarry or mine operation (tap for details)</div>
+  <div data-ly="cons"><i style="background:rgba(76,175,80,.25);border:1px dashed #1b8a3a"></i>Protected land under a conservation easement (tap for details)</div>
+  <div data-ly="pub"><i style="background:rgba(38,198,218,.25);border:2px solid #00838f"></i>State forest, state park or state game land (tap for details)</div>
+  <div data-ly="flood"><i style="background:rgba(57,73,171,.3);border:1px solid #3949ab"></i>FEMA flood zone, 1% annual chance (tap for details)</div>
+  <div data-ly="flood"><i style="background:rgba(26,35,126,.45);border:2px solid #1a237e"></i>FEMA regulatory floodway (tap for details)</div>
+  <div data-ly="flood"><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
+  <div data-ly="wet"><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
-  <div><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
-  <div><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
-  <div><i style="background:#ffd600;border:1px solid #1a1200;width:16px;height:4px;vertical-align:middle"></i>Gas transmission pipeline (approximate)</div>
+  <div data-ly="wells"><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
+  <div data-ly="springs"><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
+  <div data-ly="pipes"><i style="background:#ffd600;border:1px solid #1a1200;width:16px;height:4px;vertical-align:middle"></i>Gas transmission pipeline (approximate)</div>
+  <div data-ly="trails"><i style="background:none;border-top:3px dashed #ff4081;height:0;width:16px;vertical-align:middle"></i>Public trail, state park or forest (tap for details)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
   <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, 📍 other</div>
   <div>Dashed ring on a pin: needs checking</div>
@@ -730,7 +731,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.27.0 (public trails layer, place jumps fit the property)";
+  var BUILD = "build 5.27.1 (Key lists only the layers that are on)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -6316,7 +6317,7 @@
       ? "Zoom in closer to see the mine outlines (they start at about zoom " + MIN_ZOOM_POLY + ")."
       : "Mine outlines by the year each was last mined, as the state recorded it. Tap a color to see only that era, then tap more to add them. The counts are for outlines on this screen. Many dates are only a placeholder year, so treat eras as a guide.";
   }
-  function eraEnter() {
+  function eraEnter() { setTimeout(legSync, 0);
     if (eraOn) return;
     eraOn = true;
     ERAS.forEach(function (e) { eraShow[e.k] = true; });
@@ -6325,7 +6326,7 @@
     show("eraBar", true); $("btnEras").classList.add("on");
     eraRefresh(); restyle(); reloadData();
   }
-  function eraExit() {
+  function eraExit() { setTimeout(legSync, 0);
     if (!eraOn) return;
     eraOn = false;
     eraSaved.forEach(function (l) { l.addTo(map); });
@@ -6554,8 +6555,18 @@
     holesOn = this.checked; lsSet("ms_holes", holesOn ? "1" : "0");
     if (holesOn) map.addLayer(holeLayer); else map.removeLayer(holeLayer);
   };
+  // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
+  function legSync() {
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn };
+    var rows = $("legend").querySelectorAll("[data-ly]");
+    for (var i = 0; i < rows.length; i++) {
+      var k = rows[i].getAttribute("data-ly");
+      rows[i].style.display = (on[k] && !eraOn) ? "" : "none";
+    }
+  }
+  $("pLayers").addEventListener("change", legSync);
   function setKey(open) {
-    keyOpen = open;
+    keyOpen = open; legSync();
     $("legend").style.display = open ? "block" : "none";
     $("keyBtn").classList.toggle("on", open);
   }

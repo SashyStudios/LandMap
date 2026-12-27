@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.27.1 (2026-12-27)
+- The Key now lists only the layers that are switched on (and hides the layer rows during Eras), so it no longer needs scrolling. It also has a row for public trails.
+
 ## Build 5.27.0 (2026-12-27)
 - New Layers option: Show public trails (state parks and state forests). It draws the state's trail lines in pink, from the Pennsylvania DCNR park trail survey and the state forest trail list, once you are zoomed in about as far as the 3 mile scale. It is off until you turn it on.
 - Tap a trail for its name, the park or forest, length, difficulty, the uses the state lists (hiking, biking, horses and so on), and the state's own description. Show the whole trail zooms out to the full route, draws it and keeps it until you tap the pink chip to clear it.
