@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.29.0 (2026-12-27)
+- Public trails now also include named paths mapped by OpenStreetMap volunteers (rail trails, county and township trails, local paths) from about the 1.5 mile scale, drawn as a dotted light pink line so they are easy to tell from the official state trails (dashed pink).
+- Tapping one says it is volunteer mapped and not an official record, and shows the type, surface, manager and mapped uses when those are recorded. It does not say whether you may walk it.
+- OpenStreetMap is credited in the map corner while these trails are showing, in the Key, and in the About card. The data comes from the OpenStreetMap contributors under the Open Database License. It is requested from a public server that allows apps, with a message if it does not answer. The state trails still show on their own.
+
 ## Build 5.28.0 (2026-12-27)
 - The Inspect button is gone. It was easy to bump, and while it was on every tap on the map opened the underground report. Press and hold the map is now the one way to check a spot, and the help and welcome text say so.
 - Searching for a place or sharing a spot still holds that spot on screen. Tap Follow to return to your own location.

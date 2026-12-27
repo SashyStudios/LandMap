@@ -248,6 +248,7 @@
   <div data-ly="springs"><i style="background:#2979ff;border-radius:50%"></i>Spring or seep (USGS topo maps)</div>
   <div data-ly="pipes"><i style="background:#ffd600;border:1px solid #1a1200;width:16px;height:4px;vertical-align:middle"></i>Gas transmission pipeline (approximate)</div>
   <div data-ly="trails"><i style="background:none;border-top:3px dashed #ff4081;height:0;width:16px;vertical-align:middle"></i>Public trail, state park or forest (tap for details)</div>
+  <div data-ly="trails"><i style="background:none;border-top:3px dotted #f48fb1;height:0;width:16px;vertical-align:middle"></i>Trail mapped by OpenStreetMap volunteers (tap for details)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
   <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, 📍 other</div>
   <div>Dashed ring on a pin: needs checking</div>
@@ -404,7 +405,7 @@
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
     <label class="chk"><input type="checkbox" id="lyCons"> Show protected land (conservation easements)</label>
     <label class="chk"><input type="checkbox" id="lyPub"> Show public land (state forests, parks, game lands)</label>
-    <label class="chk"><input type="checkbox" id="lyPubTrails"> Show public trails (state parks and state forests, zoom in, tap a trail for details)</label>
+    <label class="chk"><input type="checkbox" id="lyPubTrails"> Show public trails (state parks and forests, plus trails mapped by OpenStreetMap volunteers, zoom in, tap a trail for details)</label>
     <label class="chk"><input type="checkbox" id="lyFlood"> Show flood zones (FEMA)</label>
     <label class="chk"><input type="checkbox" id="lyWet"> Show wetlands (US Fish and Wildlife)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
@@ -526,7 +527,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), and Esri (satellite photos). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -730,7 +731,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.28.0 (Inspect button removed, press and hold checks a spot)";
+  var BUILD = "build 5.29.0 (public trails also from OpenStreetMap)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -761,6 +762,9 @@
   // Backups, tried only when the main PASDA copy fails. Same state data from the agencies' own servers.
   var URL_WELLS2   = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGas/MapServer/3/query";   // DEP's own Oil and Gas Wells All layer
   var URL_CONS2    = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/PA_Conserved_Lands/MapServer/0/query";   // DCNR Conservation Explorer, PA Conserved Lands
+  // OpenStreetMap trails come from a public Overpass server that allows apps (the main overpass-api.de server asks apps not to use it)
+  var URL_OSM_TRAILS = "https://overpass.private.coffee/api/interpreter";
+  var OSM_TR_MAX = 2500;
   var URL_TR_FOREST   = "https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/2/query";            // DCNR state forest hiking and shared use trails
   var URL_TR_FOREST_B = "https://gis.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/2/query";
   var URL_TR_PARK     = "https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/StateParksTrailsSimplifiedPortal/MapServer/0/query";   // DCNR state park trails, GPS surveyed
@@ -788,6 +792,7 @@
   var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
   var ZOOM_PARCELS = 16;        // property lines are dense, so they load only when zoomed in close
   var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
+  var ZOOM_OSMTR = 13;          // volunteer mapped trails (OpenStreetMap) load from about the 1.5 mile scale
   var ZOOM_TRAILS = 12;         // state park and forest trails load from about the 3 mile scale
   var ZOOM_PUB = 10;            // state forests, parks and game lands are large and few, so they load from about the 10 mile scale
   var ZOOM_PIPES = 10;          // pipelines are few, so they load from much farther out
@@ -1465,7 +1470,7 @@
   var quarryLayer = L.layerGroup();
   var consLayer = L.layerGroup();
   var pubLayer = L.layerGroup();
-  var ptLayer = L.layerGroup(), ptHL = null, ptData = [];
+  var ptLayer = L.layerGroup(), ptHL = null, ptData = [], ptOsmWarned = false;
   var floodLayer = L.layerGroup(), wetLayer = L.layerGroup();
   var floodData = [], floodState = "none", wetData = [], wetState = "none";   // states: none, ok or fail
   var pubData = [], pubState = "none";   // pubState: none, ok or fail
@@ -4705,13 +4710,14 @@
     if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; }
     if (z < ZOOM_PUB) { pubLayer.clearLayers(); pubData = []; pubState = "none"; }
     if (z < ZOOM_TRAILS) { ptLayer.clearLayers(); ptData = []; }
+    osmCredit(ptOn && z >= ZOOM_OSMTR);
     if (z < ZOOM_FLOOD) { floodLayer.clearLayers(); floodData = []; floodState = "none"; }
     if (z < ZOOM_WET) { wetLayer.clearLayers(); wetData = []; wetState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
-    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0) + (ptOn && z >= ZOOM_TRAILS ? 1 : 0);
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0) + (ptOn && z >= ZOOM_OSMTR ? 2 : ptOn && z >= ZOOM_TRAILS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
     if (savedUsed) { clearSaved(); offChipUpdate(); }
@@ -4780,7 +4786,7 @@
     }
     if (ptOn && z >= ZOOM_TRAILS) {
       var ptOff = z >= 15 ? 0.00001 : z === 14 ? 0.00003 : z === 13 ? 0.0001 : 0.0003;
-      track("public trails", trailsAsk(Object.assign({}, plain, { where: "1=1", maxAllowableOffset: ptOff })))
+      track("public trails", trailsAsk(Object.assign({}, plain, { where: "1=1", maxAllowableOffset: ptOff }), b, z >= ZOOM_OSMTR))
         .then(function (r) { if (tok !== viewTok) return; fresh(ptLayer); addTrails(r); }).catch(function (e) { layerFail("Public trails", e); });
     }
     if (floodOn && z >= ZOOM_FLOOD) {
@@ -5632,13 +5638,18 @@
   // ---------- Public trails: state park and state forest trails (PA DCNR) ----------
   // Two state lists, asked together. Each tries its second host name before giving up.
   function trailAsk1(a, b, pr) { return getLive(a, pr).catch(function (e) { return getLive(b, pr).catch(function () { throw e; }); }); }
-  function trailsAsk(base) {
+  function osmQuery(b) {
+    var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
+    return "[out:json][timeout:25];way[\"highway\"~\"^(path|footway|cycleway|bridleway)$\"][\"name\"][\"footway\"!~\"^(sidewalk|crossing)$\"][\"access\"!~\"^(private|no)$\"](" + bb + ");out geom tags " + OSM_TR_MAX + ";";
+  }
+  function trailsAsk(base, b, withOsm) {
     var f = trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
     var k = trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
+    var o = withOsm ? getLive(URL_OSM_TRAILS, { data: osmQuery(b) }, true) : Promise.resolve(null);
     function wrap(pr) { return pr.then(function (g) { return { g: g }; }, function (e) { return { e: e }; }); }
-    return Promise.all([wrap(f), wrap(k)]).then(function (r) {
-      if (r[0].e && r[1].e) throw r[0].e;
-      return { forest: r[0].g || null, park: r[1].g || null };
+    return Promise.all([wrap(f), wrap(k), wrap(o)]).then(function (r) {
+      if (r[0].e && r[1].e && (!withOsm || r[2].e)) throw r[0].e;
+      return { forest: r[0].g || null, park: r[1].g || null, osm: r[2].g || null, osmFailed: !!(withOsm && r[2].e) };
     });
   }
   function trClean(v) { return v == null ? "" : String(v).trim(); }
@@ -5675,6 +5686,29 @@
     if (!name) name = src === "park" ? "Unnamed state park trail" : "Unnamed state forest trail";
     return { src: src, name: name, where: where, miles: isFinite(miles) && miles > 0 ? miles : null, level: level, desc: desc, extra: extra, uses: trUses(p, src), key: src + "|" + name.toLowerCase() + "|" + where.toLowerCase(), f: f };
   }
+  function trOsm(el) {
+    var geo = el && el.geometry, t = (el && el.tags) || {};
+    if (!Array.isArray(geo) || geo.length < 2) return null;
+    var name = trClean(t.name); if (!name) return null;
+    var hw = trClean(t.highway), kinds = { path: "Path", footway: "Footpath", cycleway: "Bike path or rail-trail", bridleway: "Horse trail" };
+    var uses = [];
+    function yes(v) { return /^(yes|designated|permissive)$/i.test(trClean(v)); }
+    if (yes(t.foot)) uses.push("walking"); if (yes(t.bicycle)) uses.push("biking"); if (yes(t.horse)) uses.push("horses");
+    var extra = [];
+    if (kinds[hw]) extra.push("Type: " + kinds[hw]);
+    var sf = trClean(t.surface); if (sf) extra.push("Surface: " + sf.replace(/_/g, " "));
+    var op = trClean(t.operator); if (op) extra.push("Managed by: " + op);
+    if (/^permissive$/i.test(trClean(t.access))) extra.push("Open by permission of the owner, which can change");
+    var coords = geo.map(function (q) { return [q.lon, q.lat]; });
+    return { src: "osm", name: name, where: "", miles: null, level: "", desc: trClean(t.description), extra: extra, uses: uses, key: "osm|" + name.toLowerCase(), f: { type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: {} } };
+  }
+  // OpenStreetMap asks that its data carry a visible credit, so it sits in the map corner while the volunteer trails are loaded
+  var osmCreditOn = false, OSM_CREDIT = 'Trails &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+  function osmCredit(on) {
+    if (on === osmCreditOn) return;
+    osmCreditOn = on;
+    try { if (on) map.attributionControl.addAttribution(OSM_CREDIT); else map.attributionControl.removeAttribution(OSM_CREDIT); } catch (e) {}
+  }
   function trBounds(g) {
     var b = null;
     (function walk(c) {
@@ -5689,16 +5723,18 @@
   }
   function trailHtml(t) {
     var rows = [];
-    rows.push(t.src === "park" ? "State park trail: " + t.where : "State forest trail: " + t.where);
+    rows.push(t.src === "osm" ? "Mapped by OpenStreetMap volunteers, not an official record" : t.src === "park" ? "State park trail: " + t.where : "State forest trail: " + t.where);
     if (t.miles) rows.push("Length: about " + (t.miles < 10 ? t.miles.toFixed(1) : Math.round(t.miles)) + " miles, as the state lists it");
     if (t.level) rows.push("Difficulty: " + t.level);
     t.extra.forEach(function (x) { rows.push(x); });
-    rows.push(t.uses.length ? "The state lists these uses: " + t.uses.join(", ") + "." : "The state does not list uses for this trail.");
+    rows.push(t.uses.length ? (t.src === "osm" ? "Mapped as open for: " : "The state lists these uses: ") + t.uses.join(", ") + "." : (t.src === "osm" ? "No uses are mapped for this trail." : "The state does not list uses for this trail."));
     var d = t.desc.length > 280 ? t.desc.slice(0, 277).replace(/\s+\S*$/, "") + "..." : t.desc;
     var h = "<b>" + esc(t.name) + "</b><br>" + rows.map(esc).join("<br>");
     if (d) h += "<br><i>" + esc(d) + "</i>";
     h += "<br><a href=\"#\" class=\"plink\" data-trailfit=\"" + esc(t.key) + "\">Show the whole trail</a>";
-    h += "<br><span class=\"mute\">Source: PA DCNR. Trails can be closed, rerouted or missing from this data, and some paths are not mapped. Follow posted signs.</span>";
+    h += t.src === "osm"
+      ? "<br><span class=\"mute\">Source: OpenStreetMap contributors (ODbL). Volunteers can get names and routes wrong, and this does not say whether you may walk the trail. Check who owns it and follow posted signs.</span>"
+      : "<br><span class=\"mute\">Source: PA DCNR. Trails can be closed, rerouted or missing from this data, and some paths are not mapped. Follow posted signs.</span>";
     return h;
   }
   function addTrails(r) {
@@ -5707,11 +5743,17 @@
     var list = [];
     ((r.forest && r.forest.features) || []).forEach(function (f) { var t = trNorm(f, "forest"); if (t) list.push(t); });
     ((r.park && r.park.features) || []).forEach(function (f) { var t = trNorm(f, "park"); if (t) list.push(t); });
+    var els = (r.osm && r.osm.elements) || [];
+    els.forEach(function (el) { var t = trOsm(el); if (t) list.push(t); });
+    if (els.length >= OSM_TR_MAX && !tooManySeen.names["Volunteer trails"]) { tooManySeen.names["Volunteer trails"] = 1; toast("Volunteer mapped trails: too many here to show them all. Zoom in to see everything."); }
+    if (r.osmFailed && !ptOsmWarned) { ptOsmWarned = true; toast("Volunteer mapped trails did not load. The state trails still show."); }
     ptData = list;
     if (!list.length) return;
-    var fc = { type: "FeatureCollection", features: list.map(function (t) { return t.f; }) };
-    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ffffff", weight: 6, opacity: 0.85 }; } }).addTo(ptLayer);
+    var fcOf = function (o) { return { type: "FeatureCollection", features: list.filter(function (t) { return (t.src === "osm") === o; }).map(function (t) { return t.f; }) }; };
+    var fc = fcOf(false), fo = fcOf(true);
+    L.geoJSON({ type: "FeatureCollection", features: fc.features.concat(fo.features) }, { interactive: false, style: function () { return { color: "#ffffff", weight: 6, opacity: 0.85 }; } }).addTo(ptLayer);
     L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ff4081", weight: 3, opacity: 1, dashArray: "7 5" }; } }).addTo(ptLayer);
+    L.geoJSON(fo, { interactive: false, style: function () { return { color: "#f48fb1", weight: 3, opacity: 1, dashArray: "1 6", lineCap: "round" }; } }).addTo(ptLayer);
     // Invisible wide strip on top carries the tap and the popup
     list.forEach(function (t) {
       var hit = L.geoJSON(t.f, { style: function () { return { color: "#000", weight: PIPE_HIT, opacity: 0, bubblingMouseEvents: false }; } }).addTo(ptLayer);
@@ -6384,7 +6426,7 @@
     if (pubOn) { pubLayer.addTo(map); reloadData(); } else { map.removeLayer(pubLayer); pubLayer.clearLayers(); pubData = []; pubState = "none"; }
   };
   $("lyPubTrails").onchange = function () {
-    ptOn = this.checked; lsSet("ms_pubtrails", ptOn ? "1" : "0");
+    ptOn = this.checked; lsSet("ms_pubtrails", ptOn ? "1" : "0"); ptOsmWarned = false; if (!ptOn) osmCredit(false);
     if (ptOn) { ptLayer.addTo(map); reloadData(); } else { map.removeLayer(ptLayer); ptLayer.clearLayers(); ptData = []; trailClear(); }
   };
   $("lyFlood").onchange = function () {
