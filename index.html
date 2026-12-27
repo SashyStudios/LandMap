@@ -731,7 +731,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.29.1 (gas pipelines: two backup servers)";
+  var BUILD = "build 5.29.2 (quarry operations: backup copies)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -751,6 +751,9 @@
   var URL_QUARRY   = DEP + "DMO_MiningPermitsIndustrialMineralsSurfaceHistoric/MapServer/0/query";   // state non-coal surface mine permit outlines (quarries)
   var URL_OPS_B    = "https://maps.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/15/query";   // same list on PASDA's other host name
   var URL_WELLS_B  = "https://maps.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/22/query";   // same list on PASDA's other host name
+  // The same DEP list also sits on PASDA's newer server, as the 2024 edition. Used only when both copies above are down.
+  var URL_OPS_C    = "https://maps.pasda.psu.edu/server/rest/services/Canary2/MapServer/39/query";
+  var URL_OPS_D    = "https://services.pasda.psu.edu/server/rest/services/Canary2/MapServer/39/query";
   var URL_OPS      = "https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/DEP/MapServer/15/query";   // state non-coal mining operations (dots), the list that holds current quarries
   var URL_PARCELS  = "https://gis.luzernecounty.org/server/rest/services/PublicMap/MapServer/1/query";   // Luzerne County tax parcels, outlines only
   var URL_GEO      = "https://maps.dcnr.pa.gov/agsprod/rest/services/topo/Geology_Age/MapServer";   // state bedrock geology map (cached tiles, colored by rock age)
@@ -906,10 +909,14 @@
       return getLive(u2, pr).then(function (g) { amlFix(g && g.features); return g; }, function () { throw e; });
     }).catch(function (e) { return offFallback(u1, pr, e); });
   }
-  // Quarry and mine operations: PASDA's two host names, then the saved copy.
+  // Quarry and mine operations: PASDA's two host names, then two copies of the 2024 edition on its newer server, then the saved copy.
   function opsAsk(pr) {
+    // The older edition may not carry every field, so it is asked for all of them
+    var old = Object.assign({}, pr, { outFields: "*" });
     return getLive(URL_OPS, pr).catch(function (e) {
-      return getLive(URL_OPS_B, pr).catch(function () { throw e; });
+      return getLive(URL_OPS_B, pr).catch(function () {
+        return getLive(URL_OPS_C, old).catch(function () { return getLive(URL_OPS_D, old); });
+      }).catch(function () { throw e; });
     }).catch(function (e) { return offFallback(URL_OPS, pr, e); });
   }
   var offLayerList = null;

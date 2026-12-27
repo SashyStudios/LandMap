@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.29.2 (2026-12-27)
+- Quarry and mine operations: when both state copies of the list do not answer, the app now also tries two copies of the 2024 edition on the state's newer server before using your saved copy. Those copies may be missing newer records.
+
 ## Build 5.29.1 (2026-12-27)
 - Gas pipelines: when the main federal pipeline server does not answer, the app now tries two other servers that carry the same federal energy data, then your saved copy. Saved areas can also download the pipelines from any of the three.
 
