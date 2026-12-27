@@ -189,7 +189,6 @@
 
 <div id="topbar">
   <button class="chip on" id="btnFollow">Follow</button>
-  <button class="chip" id="btnPin">Inspect</button>
   <button class="chip" id="btnAdd">+ Pin</button>
   <button class="chip" id="btnDraw">Draw</button>
   <button class="chip" id="btnList">Pins</button>
@@ -437,7 +436,7 @@
     <p>Press and hold the map to learn about a spot or a property.</p>
     <p style="margin-bottom:4px"><b>What the buttons do</b></p>
     <p style="margin:0 0 6px"><b>Follow:</b> the map follows your phone's location, and the panel at the bottom shows what is under you.</p>
-    <p style="margin:0 0 6px"><b>Inspect:</b> tap any spot on the map to check what is under it.</p>
+    <p style="margin:0 0 6px"><b>Press and hold the map:</b> check what is under any spot and select the property there.</p>
     <p style="margin:0 0 6px"><b>+ Pin:</b> save your spot with a category, a note and a photo.</p>
     <p style="margin:0 0 6px"><b>Pins:</b> your saved pins and drawn areas, with export and sharing.</p>
     <p style="margin:0 0 6px"><b>Draw:</b> trace an area or a line, and get a report on an area.</p>
@@ -731,7 +730,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.27.1 (Key lists only the layers that are on)";
+  var BUILD = "build 5.28.0 (Inspect button removed, press and hold checks a spot)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2704,7 +2703,7 @@
 
   // ---------- State ----------
   var follow = true, inspectMode = false;
-  // A spot you picked (parcel card, long press, shared link) stays checked until you tap Follow or switch Inspect off.
+  // A spot you picked (parcel card, long press, shared link) stays checked until you tap Follow.
   // Without this, every GPS update re-checked where you are standing and replaced the spot you picked.
   var probeHold = false;
   var myPos = null;                // {lat, lon, acc}
@@ -3795,10 +3794,9 @@
       try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
       if (!(glat >= -90 && glat <= 90 && glon >= -180 && glon <= 180)) { toast("That link has bad coordinates"); return; }
       goHold = true; follow = false; $("btnFollow").classList.remove("on");
-      inspectMode = true; $("btnPin").classList.add("on");
       map.setView([glat, glon], 17);
       probeAt(L.latLng(glat, glon));
-      toast("Showing the shared spot. Tap Inspect to switch back to your location.");
+      toast("Showing the shared spot. Tap Follow to switch back to your location.");
       return;
     }
     if (h.indexOf("#share=") !== 0) return;
@@ -4210,8 +4208,8 @@
     }
     show("pSearch", false);
     follow = false; $("btnFollow").classList.remove("on");
-    inspectMode = true; $("btnPin").classList.add("on"); goHold = true;
-    setStatus("Tap anywhere to check what is under that spot");
+    probeHold = true; goHold = true;   // the searched spot stays showing until you tap Follow
+    setStatus("Press and hold anywhere to check what is under that spot");
     var ll = L.latLng(r.lat, r.lon);
     if (r.kind === "pin") { goPin(byId(r.id) || { lat: r.lat, lon: r.lon }); openDetail(r.id); return; }
     if (r.bb) map.fitBounds(r.bb, { maxZoom: 17, padding: [30, 30], animate: false }); else map.setView(ll, 17, { animate: false });
@@ -6173,7 +6171,7 @@
   function onErr(e) {
     setStatus("GPS: " + (e.code === 1 ? "permission denied" : (myPos ? "signal lost, showing your last position" : "no fix")));
     // A timeout after you already had a fix should not wipe the panel
-    if (e.code === 1 || !myPos) setVerdict("wait", "No GPS fix", "Allow location access, or tap Inspect and tap the map to check any spot.");
+    if (e.code === 1 || !myPos) setVerdict("wait", "No GPS fix", "Allow location access, or press and hold the map to check any spot.");
     gpsDenied = (e.code === 1); updateZoomHint();
     // The phone's location switch can be off or come back later. Keep asking, gently, unless the site is blocked.
     if (e.code === 2 || e.code === 3 || (e.code === 1 && gpsPerm === "granted")) scheduleGpsRetry();
@@ -6606,21 +6604,12 @@
   function releaseProbe() {
     probeHold = false;
     if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
-    if (inspectMode) { inspectMode = false; $("btnPin").classList.remove("on"); }
     if (myPos) inspect(myPos.lat, myPos.lon, "gps");
   }
   $("btnFollow").onclick = function () {
     follow = !follow; this.classList.toggle("on", follow);
     if (follow && probeHold) releaseProbe();
     if (follow && meMarker) map.panTo(meMarker.getLatLng());
-  };
-  $("btnPin").onclick = function () {
-    inspectMode = !inspectMode; this.classList.toggle("on", inspectMode);
-    if (!inspectMode) {
-      probeHold = false;
-      if (probeMarker) { map.removeLayer(probeMarker); probeMarker = null; }
-      if (myPos) inspect(myPos.lat, myPos.lon, "gps");
-    } else { follow = false; $("btnFollow").classList.remove("on"); setStatus("Tap anywhere to check what is under that spot"); }
   };
   $("btnAdd").onclick = function () {
     if (!myPos) { retryGpsNow(); toast("No GPS fix yet. Looking again. Or press and hold the map, then tap Drop a pin here, to place a pin by hand."); return; }

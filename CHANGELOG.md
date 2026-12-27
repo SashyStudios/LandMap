@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.28.0 (2026-12-27)
+- The Inspect button is gone. It was easy to bump, and while it was on every tap on the map opened the underground report. Press and hold the map is now the one way to check a spot, and the help and welcome text say so.
+- Searching for a place or sharing a spot still holds that spot on screen. Tap Follow to return to your own location.
+
 ## Build 5.27.1 (2026-12-27)
 - The Key now lists only the layers that are switched on (and hides the layer rows during Eras), so it no longer needs scrolling. It also has a row for public trails.
 
