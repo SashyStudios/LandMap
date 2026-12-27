@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.26.2 (2026-12-27)
+- Search now has a Copy this list button. It copies every result as plain text, including ones hidden under Show more: the name, where it is, and the coordinates when known. Paste it into a note or message instead of taking screenshots of a long list.
+
 ## Build 5.26.1 (2026-12-26)
 - Eras: the Done button closed Eras and brought every shaft and layer back. It is now "Hide this box", which clears the box so you can see the map while the chosen eras stay isolated. Tap Eras to open the box again. "Exit Eras" in the box puts every layer back.
 

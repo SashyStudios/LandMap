@@ -298,6 +298,7 @@
     <p id="seMsg" style="font-size:13px;color:var(--mute)">Try a street address, a place like a golf course or a park, the name of a mine or quarry, coordinates like 41.25, -75.88, or the name of one of your pins.</p>
     <div id="seRows"></div>
     <div class="btns"><button class="btn alt" id="seWide" style="display:none">Search everywhere instead</button></div>
+    <div class="btns"><button class="btn alt" id="seCopy" style="display:none">Copy this list</button></div>
     <p style="font-size:11px;color:var(--mute)">Mine and quarry names are searched on the state mining lists, and in your saved areas when a list does not answer. Address and place searches are sent to the free OpenStreetMap lookup service. Place data from OpenStreetMap contributors. Coordinates and your own pins are searched on this phone only.</p>
     <div class="btns"><button class="btn alt" id="seClose">Close</button></div>
   </div>
@@ -727,7 +728,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.26.1 (Eras: hide the box without leaving Eras)";
+  var BUILD = "build 5.26.2 (search: copy the whole results list)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3914,8 +3915,28 @@
       if (g[0] === "mine" && total > mineShown) h += '<div class="prow" data-more="1"><div class="ic">\u2795</div><div class="mid"><b>Show more</b><small style="color:var(--mute)">' + (total - mineShown) + " more mines and quarries</small></div></div>";
     });
     $("seRows").innerHTML = h;
+    $("seCopy").style.display = searchRes.length ? "" : "none";
     if (msg != null) $("seMsg").textContent = msg;
   }
+  // Copies every result as plain text, including the ones below "Show more": name, where it is, and coordinates when known
+  function searchCopyText() {
+    var groups = [["pin", "Your pins"], ["area", "Your saved areas"], ["mine", "Mines and quarries"], ["place", "Places and addresses"], ["coord", "Coordinates"]];
+    var q = ($("seInput").value || "").trim();
+    var t = ['Search: "' + q + '"'];
+    groups.forEach(function (g) {
+      var rows = searchRes.filter(function (r) { return r.kind === g[0]; });
+      if (!rows.length) return;
+      t.push("", g[1] + " (" + rows.length + ")");
+      rows.forEach(function (r, i) {
+        var line = (i + 1) + ". " + (r.title || "");
+        if (r.sub) line += " | " + r.sub;
+        if (typeof r.lat === "number" && typeof r.lon === "number" && isFinite(r.lat) && isFinite(r.lon)) line += " | " + r.lat.toFixed(5) + ", " + r.lon.toFixed(5);
+        t.push(line);
+      });
+    });
+    return t.join("\n");
+  }
+  $("seCopy").onclick = function () { if (searchRes.length) copyText(searchCopyText(), "Copied " + searchRes.length + " results"); };
   function reselectLater(ll, tok, n) {
     setTimeout(function () {
       if (!sel || sel.tok !== tok || sel.hit || !parcelsOn) return;
