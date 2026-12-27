@@ -203,6 +203,7 @@
   <div class="chip" id="zoomChip"></div>
   <button class="chip" id="offChip" style="display:none;border-color:var(--accent);color:var(--accent)"></button>
   <button class="chip" id="mineChip" style="display:none;border-color:#ffeb3b;color:#ffeb3b"></button>
+  <button class="chip" id="trailChip" style="display:none;border-color:#ff4081;color:#ff4081"></button>
 </div>
 
 <div id="drawBar">
@@ -403,6 +404,7 @@
     <label class="chk"><input type="checkbox" id="lyQuarry"> Show quarries and mineral mines (state outlines and records)</label>
     <label class="chk"><input type="checkbox" id="lyCons"> Show protected land (conservation easements)</label>
     <label class="chk"><input type="checkbox" id="lyPub"> Show public land (state forests, parks, game lands)</label>
+    <label class="chk"><input type="checkbox" id="lyPubTrails"> Show public trails (state parks and state forests, zoom in, tap a trail for details)</label>
     <label class="chk"><input type="checkbox" id="lyFlood"> Show flood zones (FEMA)</label>
     <label class="chk"><input type="checkbox" id="lyWet"> Show wetlands (US Fish and Wildlife)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
@@ -728,7 +730,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.26.2 (search: copy the whole results list)";
+  var BUILD = "build 5.27.0 (public trails layer, place jumps fit the property)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -759,6 +761,12 @@
   // Backups, tried only when the main PASDA copy fails. Same state data from the agencies' own servers.
   var URL_WELLS2   = "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/OilGasAllStrayGas/MapServer/3/query";   // DEP's own Oil and Gas Wells All layer
   var URL_CONS2    = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/PA_Conserved_Lands/MapServer/0/query";   // DCNR Conservation Explorer, PA Conserved Lands
+  var URL_TR_FOREST   = "https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/2/query";            // DCNR state forest hiking and shared use trails
+  var URL_TR_FOREST_B = "https://gis.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/2/query";
+  var URL_TR_PARK     = "https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/StateParksTrailsSimplifiedPortal/MapServer/0/query";   // DCNR state park trails, GPS surveyed
+  var URL_TR_PARK_B   = "https://gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParksTrailsSimplifiedPortal/MapServer/0/query";
+  var TR_FOREST_FIELDS = "NAME01,FROM_,TO_,COUNTY,MGMT,Trail_Type,Skill_Level,Length_MI,HIKING,BIKING,EQUESTRIAN,CROSS_COUNTRY_SKIING,SNOWMOBILE,ATV,OFF_ROAD_MOTORCYCLE,FOUR_WHEEL_DRIVE,DESCRIPTION";
+  var TR_PARK_FIELDS = "Park_ForestName,Name,BlazeColor,Hiking,Bicycle,MtnBike,EBike,Equestrian,X_Ski,Snowshoe,Snowmobile,OffRoadMotorcycle,ATVClassI,ATVClassII,Difficulty,Ownership,VisiblePublic,Surface,TrailDescription,Length";
   var URL_PUB      = "https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/StateForests/FeatureServer/0/query";   // DCNR Bureau of Forestry: state forest, state park and state game land polygons
   var URL_FLOOD    = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query";   // FEMA National Flood Hazard Layer, Flood Hazard Zones
   var URL_WET      = "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/0/query";   // US Fish and Wildlife Service National Wetlands Inventory
@@ -780,6 +788,7 @@
   var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
   var ZOOM_PARCELS = 16;        // property lines are dense, so they load only when zoomed in close
   var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
+  var ZOOM_TRAILS = 12;         // state park and forest trails load from about the 3 mile scale
   var ZOOM_PUB = 10;            // state forests, parks and game lands are large and few, so they load from about the 10 mile scale
   var ZOOM_PIPES = 10;          // pipelines are few, so they load from much farther out
   var TAP_R = 13;               // invisible tap circle around map dots, in pixels
@@ -1357,6 +1366,7 @@
   var quarryOn = lsGet("ms_quarry", "1") !== "0";
   var consOn = lsGet("ms_cons", "1") !== "0";
   var pubOn = lsGet("ms_pub", "1") !== "0";
+  var ptOn = lsGet("ms_pubtrails", "0") === "1";   // public trails (state parks and forests), off until the person turns them on
   var floodOn = lsGet("ms_flood", "1") !== "0";
   var wetOn = lsGet("ms_wet", "1") !== "0";
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
@@ -1455,6 +1465,7 @@
   var quarryLayer = L.layerGroup();
   var consLayer = L.layerGroup();
   var pubLayer = L.layerGroup();
+  var ptLayer = L.layerGroup(), ptHL = null, ptData = [];
   var floodLayer = L.layerGroup(), wetLayer = L.layerGroup();
   var floodData = [], floodState = "none", wetData = [], wetState = "none";   // states: none, ok or fail
   var pubData = [], pubState = "none";   // pubState: none, ok or fail
@@ -1471,6 +1482,7 @@
   if (quarryOn) quarryLayer.addTo(map);
   if (consOn) consLayer.addTo(map);
   if (pubOn) pubLayer.addTo(map);
+  if (ptOn) ptLayer.addTo(map);
   if (floodOn) floodLayer.addTo(map);
   if (wetOn) wetLayer.addTo(map);
   if (parcelsOn) parcelLayer.addTo(map);
@@ -3914,6 +3926,7 @@
       });
       if (g[0] === "mine" && total > mineShown) h += '<div class="prow" data-more="1"><div class="ic">\u2795</div><div class="mid"><b>Show more</b><small style="color:var(--mute)">' + (total - mineShown) + " more mines and quarries</small></div></div>";
     });
+    if (mineSearching) h += '<div style="font-size:12px;color:var(--mute);padding:8px 0">Still checking the state mine lists. Mine and quarry matches will appear here, and a slow state server can take up to about 15 seconds.</div>';
     $("seRows").innerHTML = h;
     $("seCopy").style.display = searchRes.length ? "" : "none";
     if (msg != null) $("seMsg").textContent = msg;
@@ -3955,7 +3968,7 @@
   // ---------- Search mines and quarries by name ----------
   // Asks the state mining lists for names that match what was typed, one request per list. A list that does not answer
   // in time is read from the saved areas instead. Names only: owner names and permit holders are never asked for.
-  var mineTok = 0, mineHL = null, mineNone = false;
+  var mineTok = 0, mineHL = null, mineNone = false, mineSearching = false;
   var MINE_STOP = { OF: 1, THE: 1, AND: 1, A: 1, AT: 1, IN: 1 };
   var MINE_SRC = [
     { key: "moa", g: "c", label: "mine outline", urls: [URL_MOA], f: ["OPERATION", "OPERATOR"], out: "OPERATION,OPERATOR", t: ["operation", "operator"], o: "operator", poly: true },
@@ -4101,10 +4114,13 @@
   function startMineSearch(q) {
     var qt = mineTokens(q, true), tok = ++mineTok;
     searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; });
-    mineShown = MINE_FIRST; mineNone = false;
+    mineShown = MINE_FIRST; mineNone = false; mineSearching = false;
     if (mineAddressLike(q) || !mineUsable(qt)) return;
+    mineSearching = true;
     Promise.all(MINE_SRC.map(function (s) { return mineAsk(s, qt); })).then(function (parts) {
-      if (tok !== mineTok || $("pSearch").style.display === "none") return;
+      if (tok !== mineTok) return;
+      mineSearching = false;
+      if ($("pSearch").style.display === "none") return;
       var rows = mineRows(parts, q, qt), failed = parts.filter(function (x) { return x.failed; }).length, fromSaved = parts.some(function (x) { return x.saved && x.feats.length; });
       searchRes = searchRes.filter(function (r) { return r.kind !== "mine"; }).concat(rows);
       mineNone = !rows.length && !failed;
@@ -4200,6 +4216,25 @@
     if (r.bb) map.fitBounds(r.bb, { maxZoom: 17, padding: [30, 30], animate: false }); else map.setView(ll, 17, { animate: false });
     selectAt(ll);
     reselectLater(ll, sel ? sel.tok : 0, 0);
+    fitSelParcel(++goFitId, 0);
+  }
+  // After a place or coordinate jump, zoom out far enough that the whole selected property shows above the bottom card
+  var goFitId = 0;
+  function fitSelParcel(id, n) {
+    setTimeout(function () {
+      if (id !== goFitId) return;
+      if (sel && sel.P) {
+        var bb = polysBox(sel.P), b = L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]);
+        var padTop = 130, padBot = Math.round(window.innerHeight * 0.5);
+        var z = map.getBoundsZoom(b, false, L.point(32, padTop + padBot));
+        if (z < map.getZoom()) {
+          map.fitBounds(b, { paddingTopLeft: [16, padTop], paddingBottomRight: [16, padBot], maxZoom: map.getZoom(), animate: false });
+          if (map.getZoom() < ZOOM_PARCELS) map.setZoom(ZOOM_PARCELS, { animate: false });
+        }
+        return;
+      }
+      if (n < 8) fitSelParcel(id, n + 1);
+    }, 500);
   }
   function runSearch(wide) {
     var q = $("seInput").value.trim();
@@ -4670,13 +4705,14 @@
     if (!mineOk) { polyLayer.clearLayers(); holeLayer.clearLayers(); }
     if (!ptsOk) { amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); springsShown = null; waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; }
     if (z < ZOOM_PUB) { pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+    if (z < ZOOM_TRAILS) { ptLayer.clearLayers(); ptData = []; }
     if (z < ZOOM_FLOOD) { floodLayer.clearLayers(); floodData = []; floodState = "none"; }
     if (z < ZOOM_WET) { wetLayer.clearLayers(); wetData = []; wetState = "none"; }
     if (z < ZOOM_PARCELS) parcelLayer.clearLayers();
     if (!pipeOk) { pipesLayer.clearLayers(); viewTok++; loadedKey = ""; return; }
     if (popupInView()) return;
     var b = map.getBounds().pad(0.2);
-    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0);
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (mineOk ? 1 : 0) + (ptsOk ? 1 : 0) + (pubOn && z >= ZOOM_PUB ? 1 : 0) + (floodOn && z >= ZOOM_FLOOD ? 1 : 0) + (wetOn && z >= ZOOM_WET ? 1 : 0) + (parcelsOn && z >= ZOOM_PARCELS ? 1 : 0) + (ptOn && z >= ZOOM_TRAILS ? 1 : 0);
     if (key === loadedKey) return;
     loadedKey = key;
     if (savedUsed) { clearSaved(); offChipUpdate(); }
@@ -4742,6 +4778,11 @@
       var pubOff = z >= 13 ? 0.00001 : z === 12 ? 0.0001 : z === 11 ? 0.0002 : 0.0004;
       track("public land", getJSON(URL_PUB, Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: pubOff })))
         .then(function (g) { if (tok !== viewTok) return; fresh(pubLayer); addPub(g); }).catch(function (e) { if (tok === viewTok) pubState = "fail"; layerFail("Public land", e); });
+    }
+    if (ptOn && z >= ZOOM_TRAILS) {
+      var ptOff = z >= 15 ? 0.00001 : z === 14 ? 0.00003 : z === 13 ? 0.0001 : 0.0003;
+      track("public trails", trailsAsk(Object.assign({}, plain, { where: "1=1", maxAllowableOffset: ptOff })))
+        .then(function (r) { if (tok !== viewTok) return; fresh(ptLayer); addTrails(r); }).catch(function (e) { layerFail("Public trails", e); });
     }
     if (floodOn && z >= ZOOM_FLOOD) {
       var floodOff = z >= 14 ? 0.00001 : z === 13 ? 0.00003 : 0.0001;
@@ -5589,6 +5630,133 @@
     });
   }
   // Natural gas transmission lines from the federal energy data. Approximate routes only, so the popup says so.
+  // ---------- Public trails: state park and state forest trails (PA DCNR) ----------
+  // Two state lists, asked together. Each tries its second host name before giving up.
+  function trailAsk1(a, b, pr) { return getLive(a, pr).catch(function (e) { return getLive(b, pr).catch(function () { throw e; }); }); }
+  function trailsAsk(base) {
+    var f = trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
+    var k = trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
+    function wrap(pr) { return pr.then(function (g) { return { g: g }; }, function (e) { return { e: e }; }); }
+    return Promise.all([wrap(f), wrap(k)]).then(function (r) {
+      if (r[0].e && r[1].e) throw r[0].e;
+      return { forest: r[0].g || null, park: r[1].g || null };
+    });
+  }
+  function trClean(v) { return v == null ? "" : String(v).trim(); }
+  // The park list says Permitted, Promoted, Prohibited or Unknown. The forest list uses 1 for allowed.
+  function trParkYes(v) { return /^(permit|promot)/i.test(trClean(v)); }
+  function trUses(p, src) {
+    var out = [];
+    function add(n) { if (out.indexOf(n) < 0) out.push(n); }
+    if (src === "park") {
+      [["hiking", "hiking"], ["bicycle", "biking"], ["mtnbike", "mountain biking"], ["ebike", "e-bikes"], ["equestrian", "horses"], ["x_ski", "cross-country skiing"], ["snowshoe", "snowshoeing"], ["snowmobile", "snowmobiles"], ["offroadmotorcycle", "off-road motorcycles"], ["atvclassi", "ATVs"], ["atvclassii", "ATVs"]].forEach(function (m) { if (trParkYes(pickCI(p, m[0]))) add(m[1]); });
+    } else {
+      [["hiking", "hiking"], ["biking", "biking"], ["equestrian", "horses"], ["cross_country_skiing", "cross-country skiing"], ["snowmobile", "snowmobiles"], ["atv", "ATVs"], ["off_road_motorcycle", "off-road motorcycles"], ["four_wheel_drive", "four wheel drive vehicles"]].forEach(function (m) { if (Number(pickCI(p, m[0])) === 1) add(m[1]); });
+    }
+    return out;
+  }
+  function trNorm(f, src) {
+    var gt = f && f.geometry && f.geometry.type;
+    if (gt !== "LineString" && gt !== "MultiLineString") return null;
+    var p = f.properties || {}, name, where, miles, level, desc, extra = [];
+    if (src === "park") {
+      if (/^no/i.test(trClean(pickCI(p, "visiblepublic")))) return null;
+      name = trClean(pickCI(p, "name")); where = trClean(pickCI(p, "park_forestname")) || "State park";
+      miles = Number(pickCI(p, "length")); level = trClean(pickCI(p, "difficulty"));
+      desc = trClean(pickCI(p, "traildescription"));
+      var bl = trClean(pickCI(p, "blazecolor")); if (bl && !/^(n\/?a|none|unknown)$/i.test(bl)) extra.push("Blaze color: " + bl);
+      var sf = trClean(pickCI(p, "surface")); if (sf && !/^(n\/?a|unknown)$/i.test(sf)) extra.push("Surface: " + sf);
+    } else {
+      name = trClean(pickCI(p, "name01")); where = trClean(pickCI(p, "mgmt")).replace(/^PA\s*DCNR\s*-\s*/i, "") || "State forest";
+      miles = Number(pickCI(p, "length_mi")); level = trClean(pickCI(p, "skill_level"));
+      desc = trClean(pickCI(p, "description"));
+      var ty = trClean(pickCI(p, "trail_type")); if (ty) extra.push("Type: " + ty);
+      var co = trClean(pickCI(p, "county")); if (co) extra.push("County: " + co);
+    }
+    if (!name) name = src === "park" ? "Unnamed state park trail" : "Unnamed state forest trail";
+    return { src: src, name: name, where: where, miles: isFinite(miles) && miles > 0 ? miles : null, level: level, desc: desc, extra: extra, uses: trUses(p, src), key: src + "|" + name.toLowerCase() + "|" + where.toLowerCase(), f: f };
+  }
+  function trBounds(g) {
+    var b = null;
+    (function walk(c) {
+      if (!Array.isArray(c)) return;
+      if (typeof c[0] === "number") {
+        if (!b) b = [c[0], c[1], c[0], c[1]]; else { b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); }
+        return;
+      }
+      c.forEach(walk);
+    })(g && g.coordinates);
+    return b;
+  }
+  function trailHtml(t) {
+    var rows = [];
+    rows.push(t.src === "park" ? "State park trail: " + t.where : "State forest trail: " + t.where);
+    if (t.miles) rows.push("Length: about " + (t.miles < 10 ? t.miles.toFixed(1) : Math.round(t.miles)) + " miles, as the state lists it");
+    if (t.level) rows.push("Difficulty: " + t.level);
+    t.extra.forEach(function (x) { rows.push(x); });
+    rows.push(t.uses.length ? "The state lists these uses: " + t.uses.join(", ") + "." : "The state does not list uses for this trail.");
+    var d = t.desc.length > 280 ? t.desc.slice(0, 277).replace(/\s+\S*$/, "") + "..." : t.desc;
+    var h = "<b>" + esc(t.name) + "</b><br>" + rows.map(esc).join("<br>");
+    if (d) h += "<br><i>" + esc(d) + "</i>";
+    h += "<br><a href=\"#\" class=\"plink\" data-trailfit=\"" + esc(t.key) + "\">Show the whole trail</a>";
+    h += "<br><span class=\"mute\">Source: PA DCNR. Trails can be closed, rerouted or missing from this data, and some paths are not mapped. Follow posted signs.</span>";
+    return h;
+  }
+  function addTrails(r) {
+    if (!r) return;
+    tooMany(r.park, "Public trails"); tooMany(r.forest, "Public trails");
+    var list = [];
+    ((r.forest && r.forest.features) || []).forEach(function (f) { var t = trNorm(f, "forest"); if (t) list.push(t); });
+    ((r.park && r.park.features) || []).forEach(function (f) { var t = trNorm(f, "park"); if (t) list.push(t); });
+    ptData = list;
+    if (!list.length) return;
+    var fc = { type: "FeatureCollection", features: list.map(function (t) { return t.f; }) };
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ffffff", weight: 6, opacity: 0.85 }; } }).addTo(ptLayer);
+    L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ff4081", weight: 3, opacity: 1, dashArray: "7 5" }; } }).addTo(ptLayer);
+    // Invisible wide strip on top carries the tap and the popup
+    list.forEach(function (t) {
+      var hit = L.geoJSON(t.f, { style: function () { return { color: "#000", weight: PIPE_HIT, opacity: 0, bubblingMouseEvents: false }; } }).addTo(ptLayer);
+      hit.eachLayer(function (layer) {
+        layer.bindPopup(trailHtml(t));
+        layer.on("click", function (e) {
+          if (drawing) { layer.closePopup(); addVertex(e.latlng); return; }
+          if (inspectMode) { layer.closePopup(); probeAt(e.latlng); }
+        });
+      });
+    });
+  }
+  // Show the whole trail: draws every loaded piece with that name, fits the screen to it and keeps it until cleared
+  function trailClear() {
+    try { if (ptHL) map.removeLayer(ptHL); } catch (e) {}
+    ptHL = null;
+    var c = $("trailChip"); if (c) { c.style.display = "none"; c.textContent = ""; }
+  }
+  function trailShow(key) {
+    var pieces = ptData.filter(function (t) { return t.key === key; });
+    if (!pieces.length) { toast("That trail is no longer on the screen. Tap it again."); return; }
+    trailClear();
+    var fc = { type: "FeatureCollection", features: pieces.map(function (t) { return t.f; }) };
+    ptHL = L.layerGroup([
+      L.geoJSON(fc, { interactive: false, style: function () { return { color: "#1a0010", weight: 8, opacity: 0.9 }; } }),
+      L.geoJSON(fc, { interactive: false, style: function () { return { color: "#ff4081", weight: 4, opacity: 1 }; } })
+    ]).addTo(map);
+    var b = null;
+    pieces.forEach(function (t) { var q = trBounds(t.f.geometry); if (q) b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q; });
+    map.closePopup();
+    follow = false; $("btnFollow").classList.remove("on");
+    if (b) map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [40, 40], maxZoom: 16 });
+    var c = $("trailChip");
+    c.textContent = "Showing: " + pieces[0].name + ". Tap to clear.";
+    c.style.display = "";
+  }
+  $("trailChip").onclick = trailClear;
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("[data-trailfit]") : null;
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    trailShow(a.getAttribute("data-trailfit"));
+  }, true);
+
   function addPipes(g) {
     tooMany(g, "Gas pipelines");
     function pick(p, name) { for (var k in p) if (k.toLowerCase() === name) return p[k]; return null; }
@@ -6118,14 +6286,14 @@
     eraExit();
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
-    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
+    $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
 
   // ---------- Eras view ----------
-  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup]; }
+  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup]; }
   function eraCounts() {
     var n = {};
     polyLayer.eachLayer(function (l) { var k = eraKey(l.feature && l.feature.properties && l.feature.properties.LASTMINED); n[k] = (n[k] || 0) + 1; });
@@ -6215,6 +6383,10 @@
   $("lyPub").onchange = function () {
     pubOn = this.checked; lsSet("ms_pub", pubOn ? "1" : "0");
     if (pubOn) { pubLayer.addTo(map); reloadData(); } else { map.removeLayer(pubLayer); pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+  };
+  $("lyPubTrails").onchange = function () {
+    ptOn = this.checked; lsSet("ms_pubtrails", ptOn ? "1" : "0");
+    if (ptOn) { ptLayer.addTo(map); reloadData(); } else { map.removeLayer(ptLayer); ptLayer.clearLayers(); ptData = []; trailClear(); }
   };
   $("lyFlood").onchange = function () {
     floodOn = this.checked; lsSet("ms_flood", floodOn ? "1" : "0");

@@ -2,6 +2,14 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.27.0 (2026-12-27)
+- New Layers option: Show public trails (state parks and state forests). It draws the state's trail lines in pink, from the Pennsylvania DCNR park trail survey and the state forest trail list, once you are zoomed in about as far as the 3 mile scale. It is off until you turn it on.
+- Tap a trail for its name, the park or forest, length, difficulty, the uses the state lists (hiking, biking, horses and so on), and the state's own description. Show the whole trail zooms out to the full route, draws it and keeps it until you tap the pink chip to clear it.
+- These are state records. Trails can be closed or missing from the data, and unmapped paths are not shown. This is separate from Trails, which still records and keeps your own routes.
+- The Eras view hides public trails along with the other data layers.
+- Search: while the state mine lists are still answering (up to about 15 seconds), the results now say so, so a missing mine name is no longer mistaken for no match.
+- Place and coordinate results that land on a property now zoom out so the whole property shows above the bottom card, instead of opening so close that only the property lines are visible.
+
 ## Build 5.26.2 (2026-12-27)
 - Search now has a Copy this list button. It copies every result as plain text, including ones hidden under Show more: the name, where it is, and the coordinates when known. Paste it into a note or message instead of taking screenshots of a long list.
 
