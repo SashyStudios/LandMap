@@ -741,7 +741,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.31.0 (terrain shading from USGS lidar)";
+  var BUILD = "build 5.31.1 (terrain shading retries slow tiles)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -820,6 +820,8 @@
   var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
   var URL_HILL = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer";   // USGS 3DEP, public domain, credit asked
   var HILL_RULE = '{"rasterFunction":"Hillshade Multidirectional"}';
+  var HILL_WAIT = 30000;        // give a terrain tile 30 seconds before asking again
+  var HILL_TRIES = 4;           // then ask again up to 4 more times
   var ZOOM_HILL = 11;           // terrain shading starts at about the 5 mile scale
   var ZOOM_OSMTR = 13;          // volunteer mapped trails (OpenStreetMap) load from about the 1.5 mile scale
   var ZOOM_TRAILS = 12;         // state park and forest trails load from about the 3 mile scale
@@ -1597,12 +1599,36 @@
       var tb = this._tileCoordsToBounds(c), crs = this._map.options.crs;
       var nw = crs.project(tb.getNorthWest()), se = crs.project(tb.getSouthEast()), sz = this.options.tileSize;
       return hillUrl([nw.x, se.y, se.x, nw.y], sz);
+    },
+    // The USGS server draws each tile on request and can be slow or fail now and then, so a tile that errors or takes too long is asked for again
+    createTile: function (coords, done) {
+      var img = document.createElement("img");
+      img.alt = ""; img.setAttribute("role", "presentation");
+      hillLoad(img, this.getTileUrl(coords), done);
+      return img;
     }
   });
+  function hillLoad(img, url, done) {
+    var tries = 0, finished = false, timer = null;
+    function go() {
+      clearTimeout(timer);
+      timer = setTimeout(fail, HILL_WAIT);
+      img.src = tries ? url + "&try=" + tries : url;
+    }
+    function fail() {
+      clearTimeout(timer);
+      if (finished) return;
+      if (tries < HILL_TRIES) { tries++; setTimeout(go, 1200 * tries); return; }
+      finished = true; img.onload = img.onerror = null; img.src = BLANK_TILE; done(new Error("terrain tile"), img);
+    }
+    img.onload = function () { if (finished) return; finished = true; clearTimeout(timer); done(null, img); };
+    img.onerror = fail;
+    go();
+  }
   function hillUrl(box, sz) {
     return URL_HILL + "/exportImage?f=image&format=png&interpolation=RSP_BilinearInterpolation&bboxSR=3857&imageSR=3857&bbox=" + box.map(function (n) { return n.toFixed(2); }).join(",") + "&size=" + sz + "," + sz + "&renderingRule=" + encodeURIComponent(HILL_RULE);
   }
-  var hillLayer = new HillLayer("", { pane: "hill", minZoom: ZOOM_HILL, maxZoom: MAX_ZOOM, maxNativeZoom: 17, opacity: hillOp, errorTileUrl: BLANK_TILE, attribution: 'Terrain shading: map services and data available from <a href="https://www.usgs.gov/" target="_blank" rel="noopener">U.S. Geological Survey</a>, National Geospatial Program' });
+  var hillLayer = new HillLayer("", { pane: "hill", tileSize: 512, keepBuffer: 1, minZoom: ZOOM_HILL, maxZoom: MAX_ZOOM, maxNativeZoom: 17, opacity: hillOp, errorTileUrl: BLANK_TILE, attribution: 'Terrain shading: map services and data available from <a href="https://www.usgs.gov/" target="_blank" rel="noopener">U.S. Geological Survey</a>, National Geospatial Program' });
   var hillOk = 0, hillBad = 0, hillWarned = false;
   hillLayer.on("loading", function () { hillOk = 0; hillBad = 0; });
   hillLayer.on("tileload", function () { hillOk++; });

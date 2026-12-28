@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.31.1 (2026-12-27)
+- Terrain shading now retries. A tile that errors, or takes more than 30 seconds, is asked for again up to 4 more times, with a short wait between tries, so a slow USGS server no longer leaves blank patches. Tiles are also bigger (about 4 times fewer requests) and fewer are loaded past the screen edge.
+
 ## Build 5.31.0 (2026-12-27)
 - Terrain shading: a new Layers checkbox, off by default, lays a USGS lidar hillshade over the map. Light comes from several directions, so old dumps, caved openings, rail and tram grades, foundations and trenches show up as bumps and cuts. It starts at about the 5 mile scale and has a Light, Medium and Strong setting.
   - Source: the USGS 3D Elevation Program map service, which is public domain. The credit "Map services and data available from U.S. Geological Survey, National Geospatial Program" shows in the map corner while the layer is on, and the Key and About list it. No USGS logo is used.
