@@ -2,6 +2,13 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.31.0 (2026-12-27)
+- Terrain shading: a new Layers checkbox, off by default, lays a USGS lidar hillshade over the map. Light comes from several directions, so old dumps, caved openings, rail and tram grades, foundations and trenches show up as bumps and cuts. It starts at about the 5 mile scale and has a Light, Medium and Strong setting.
+  - Source: the USGS 3D Elevation Program map service, which is public domain. The credit "Map services and data available from U.S. Geological Survey, National Geospatial Program" shows in the map corner while the layer is on, and the Key and About list it. No USGS logo is used.
+  - Live only. The service does not allow its tiles to be exported, so it is not saved for use with no signal.
+  - A toast appears once if the USGS server does not answer.
+  - Key row, About paragraph and help line added. No state backup yet, because the state's hillshade terms are not confirmed.
+
 ## Build 5.30.0 (2026-12-27)
 - Backup copies so a down server no longer blanks a layer. Each is tried only when the first server fails, then your saved copy:
   - Mine outlines: two copies on Penn State's PASDA servers (the 2024 edition).

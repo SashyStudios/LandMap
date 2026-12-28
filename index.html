@@ -242,6 +242,7 @@
   <div data-ly="flood"><i style="background:rgba(26,35,126,.45);border:2px solid #1a237e"></i>FEMA regulatory floodway (tap for details)</div>
   <div data-ly="flood"><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
   <div data-ly="wet"><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
+  <div data-ly="hill"><i style="background:linear-gradient(90deg,#fff,#444);border:1px solid #888"></i>Terrain shading: dark sides of bumps and cuts (USGS lidar)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
   <div data-ly="wells"><i style="background:#b388ff;border-radius:50%"></i>Gas or oil well (state inventory, includes plugged)</div>
@@ -397,6 +398,13 @@
       <option value="0.75">Strong</option>
     </select>
     <div id="lyGroundNote" style="font-size:12px;color:var(--mute);margin:2px 0 8px;display:none"></div>
+    <label class="chk"><input type="checkbox" id="lyHill"> Show terrain shading (USGS lidar, zoom in, shows bumps and cuts in the ground, uses mobile data)</label>
+    <label>Terrain shading strength</label>
+    <select id="lyHillOp">
+      <option value="0.35">Light</option>
+      <option value="0.6">Medium</option>
+      <option value="0.85">Strong</option>
+    </select>
     <label class="chk"><input type="checkbox" id="lyCross"> Show the rock name under the center of the screen (uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHoles"> Show official shafts and portals</label>
     <label class="chk"><input type="checkbox" id="lyAml"> Show abandoned mine land (state list)</label>
@@ -444,7 +452,7 @@
     <p style="margin:0 0 6px"><b>Search:</b> find an address, a place, coordinates, one of your pins or a saved area.</p>
     <p style="margin:0 0 6px"><b>Rocks:</b> shows where you may find garnet rock, plant fossil rock and old mineral records.</p>
     <p style="margin:0 0 6px"><b>Trails:</b> record a walk, then name it, export it as a GPX file or share it.</p>
-    <p style="margin:0 0 6px"><b>Layers:</b> turn map layers on and off, and line up the old mine maps.</p>
+    <p style="margin:0 0 6px"><b>Layers:</b> turn map layers on and off, add terrain shading, and line up the old mine maps.</p>
     <p style="margin:0 0 10px"><b>Key:</b> the colors and symbols.</p>
     <div class="btns"><button class="btn alt" id="wlGuide">Read the full guide</button><button class="btn" id="wlOk">Got it</button></div>
   </div>
@@ -511,6 +519,8 @@
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
 
+    <h4>Terrain shading</h4>
+    <p>In Layers, Show terrain shading lays a shaded relief picture over the map, made by the USGS from airborne lidar elevation scans. Light comes from several directions, so bumps, cuts and flat benches show up as if the ground were lit from the side. It can reveal old dumps, caved openings, rail and tram grades, foundations and dug trenches that the regular map hides, and it works best in woods. It appears when you are zoomed in to about the one mile scale. The scans were flown in different years in different places, so ground that has been dug, filled or built on since then shows as it was. A bump or a hollow is a clue and not proof of a mine, a foundation or anything else, and the shading cannot say who owns the ground or whether you may go on it. Strength in Layers makes it lighter or darker. It needs signal and is not saved for use with no signal.</p>
     <h4>Ground colors (test)</h4>
     <p>In Layers you can lay a see-through color over the topo map. Bedrock colors the rock under the soil by its geologic age, from the state geologic map. Soil drainage colors fill each soil area from the federal county soil surveys by how well it drains, from very dry to very wet, and only appear when you are zoomed in close. A color key button explains the colors. Press and hold the map to see the rock unit and rock type, plus the soil name, how deep the soil survey says the rock is, the water table, and drainage. These maps are broad and were not made for single properties. On mined, filled or reclaimed ground they can be badly off, because the ground was moved after the maps were made. Nothing here replaces a test pit or a drill.</p>
 
@@ -527,7 +537,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -731,7 +741,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.30.0 (backup copies for mine outlines, portals, flood, wetlands, springs, elevation, public land)";
+  var BUILD = "build 5.31.0 (terrain shading from USGS lidar)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -808,6 +818,9 @@
   var ZOOM_PTS = 13;            // wells, springs, abandoned mine land load from about the 1 mile scale
   var ZOOM_PARCELS = 16;        // property lines are dense, so they load only when zoomed in close
   var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
+  var URL_HILL = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer";   // USGS 3DEP, public domain, credit asked
+  var HILL_RULE = '{"rasterFunction":"Hillshade Multidirectional"}';
+  var ZOOM_HILL = 11;           // terrain shading starts at about the 5 mile scale
   var ZOOM_OSMTR = 13;          // volunteer mapped trails (OpenStreetMap) load from about the 1.5 mile scale
   var ZOOM_TRAILS = 12;         // state park and forest trails load from about the 3 mile scale
   var ZOOM_PUB = 10;            // state forests, parks and game lands are large and few, so they load from about the 10 mile scale
@@ -1449,6 +1462,8 @@
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
   var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
+  var hillOn = lsGet("ms_hill", "0") === "1";      // terrain shading (USGS lidar hillshade), off until the person turns it on
+  var hillOp = parseFloat(lsGet("ms_hillop", "0.6")); if (hillOp !== 0.35 && hillOp !== 0.6 && hillOp !== 0.85) hillOp = 0.6;
   var pipesOn = lsGet("ms_pipes", "1") !== "0";
   var myName = lsGet("ms_name", "");
   function isNum(x) { return typeof x === "number" && isFinite(x); }
@@ -1574,6 +1589,28 @@
   var bedLayer = L.tileLayer(URL_GEO + "/tile/{z}/{y}/{x}", { pane: "ground", zoomOffset: -6, minNativeZoom: 6, maxNativeZoom: 13, minZoom: 6, maxZoom: MAX_ZOOM, opacity: groundOp, bounds: L.latLngBounds([[39.67, -80.62], [42.29, -74.61]]), errorTileUrl: BLANK_TILE, attribution: "Bedrock geology: PA DCNR" });
   // The soil service only draws map units at scales closer than about 1:250,000, which is map zoom 11 and closer
   var soilLayer = L.tileLayer.wms(URL_SOILWMS, { pane: "ground", layers: "MapunitPoly", format: "image/png", transparent: true, version: "1.3.0", minZoom: 11, maxZoom: MAX_ZOOM, opacity: groundOp, errorTileUrl: BLANK_TILE, attribution: "Soils: USDA NRCS" });
+  // Terrain shading: the USGS 3DEP elevation service draws a multi-direction hillshade for each map tile on request
+  // (nothing is saved, and the service does not allow its tiles to be exported, so it is live only)
+  map.createPane("hill"); map.getPane("hill").style.zIndex = 252; map.getPane("hill").style.pointerEvents = "none"; map.getPane("hill").style.mixBlendMode = "multiply";
+  var HillLayer = L.TileLayer.extend({
+    getTileUrl: function (c) {
+      var tb = this._tileCoordsToBounds(c), crs = this._map.options.crs;
+      var nw = crs.project(tb.getNorthWest()), se = crs.project(tb.getSouthEast()), sz = this.options.tileSize;
+      return hillUrl([nw.x, se.y, se.x, nw.y], sz);
+    }
+  });
+  function hillUrl(box, sz) {
+    return URL_HILL + "/exportImage?f=image&format=png&interpolation=RSP_BilinearInterpolation&bboxSR=3857&imageSR=3857&bbox=" + box.map(function (n) { return n.toFixed(2); }).join(",") + "&size=" + sz + "," + sz + "&renderingRule=" + encodeURIComponent(HILL_RULE);
+  }
+  var hillLayer = new HillLayer("", { pane: "hill", minZoom: ZOOM_HILL, maxZoom: MAX_ZOOM, maxNativeZoom: 17, opacity: hillOp, errorTileUrl: BLANK_TILE, attribution: 'Terrain shading: map services and data available from <a href="https://www.usgs.gov/" target="_blank" rel="noopener">U.S. Geological Survey</a>, National Geospatial Program' });
+  var hillOk = 0, hillBad = 0, hillWarned = false;
+  hillLayer.on("loading", function () { hillOk = 0; hillBad = 0; });
+  hillLayer.on("tileload", function () { hillOk++; });
+  hillLayer.on("tileerror", function () {
+    hillBad++;
+    if (hillBad >= 4 && hillOk === 0 && !hillWarned) { hillWarned = true; toast("Terrain shading did not load. The USGS server may be busy or you have no signal. Move the map to try again."); }
+  });
+  if (hillOn) hillLayer.addTo(map);
   var groundErrs = 0, groundSeq = 0;
   // Soil colors: we draw the soil survey shapes ourselves and color them by drainage. If they will not load, the plain soil map picture is the backup.
   var SOIL_ZOOM = 14, SOIL_MAX = 700;
@@ -6404,6 +6441,7 @@
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
+    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp);
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -6500,6 +6538,11 @@
     pubOn = this.checked; lsSet("ms_pub", pubOn ? "1" : "0");
     if (pubOn) { pubLayer.addTo(map); reloadData(); } else { map.removeLayer(pubLayer); pubLayer.clearLayers(); pubData = []; pubState = "none"; }
   };
+  $("lyHill").onchange = function () {
+    hillOn = this.checked; lsSet("ms_hill", hillOn ? "1" : "0"); hillWarned = false;
+    if (hillOn) { hillLayer.addTo(map); if (map.getZoom() < ZOOM_HILL) toast("Zoom in a little to see the terrain shading."); } else map.removeLayer(hillLayer);
+  };
+  $("lyHillOp").onchange = function () { hillOp = parseFloat(this.value) || 0.6; lsSet("ms_hillop", String(hillOp)); hillLayer.setOpacity(hillOp); };
   $("lyPubTrails").onchange = function () {
     ptOn = this.checked; lsSet("ms_pubtrails", ptOn ? "1" : "0"); ptOsmWarned = false; if (!ptOn) osmCredit(false);
     if (ptOn) { ptLayer.addTo(map); reloadData(); } else { map.removeLayer(ptLayer); ptLayer.clearLayers(); ptData = []; trailClear(); }
@@ -6672,7 +6715,7 @@
   };
   // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
   function legSync() {
-    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn };
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn };
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");
