@@ -242,6 +242,7 @@
   <div data-ly="flood"><i style="background:rgba(26,35,126,.45);border:2px solid #1a237e"></i>FEMA regulatory floodway (tap for details)</div>
   <div data-ly="flood"><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
   <div data-ly="wet"><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
+  <div data-ly="lake"><i style="background:linear-gradient(90deg,#bfe9ff,#006eff,#002673);border:1px solid #888"></i>Lake depth: light is shallow, dark is deep (state park lakes only)</div>
   <div data-ly="hill"><i style="background:linear-gradient(90deg,#fff,#444);border:1px solid #888"></i>Terrain shading: dark sides of bumps and cuts (USGS lidar)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
@@ -416,6 +417,7 @@
     <label class="chk"><input type="checkbox" id="lyPubTrails"> Show public trails (state parks and forests, plus trails mapped by OpenStreetMap volunteers, zoom in, tap a trail for details)</label>
     <label class="chk"><input type="checkbox" id="lyFlood"> Show flood zones (FEMA)</label>
     <label class="chk"><input type="checkbox" id="lyWet"> Show wetlands (US Fish and Wildlife)</label>
+    <label class="chk"><input type="checkbox" id="lyLake"> Show lake depths (state park lakes only, tap the water for the depth, not for navigation, uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
@@ -500,6 +502,8 @@
     <h4>Wetlands</h4>
     <p><span class="sw" style="background:rgba(192,202,51,.35);border:1px solid #827717"></span>These are wetlands mapped by the US Fish and Wildlife Service from aerial photos. Tap one for its type and size. Open water such as lakes and rivers is left to the base map. The map is not a legal wetland determination. Small wetlands and some farmed wetlands are missing, and a wetland can be on the ground without being on the map. A decision about building or clearing needs a field survey.</p>
 
+    <h4>Lake depths</h4>
+    <p>In Layers, Show lake depths shades the state park lakes by how deep the water is, light for shallow and dark for deep. Tap the water for the depth at that spot, or press and hold it and the spot card shows it. The depths come from the state's lake depth maps, which are made for anglers and boaters. They are for the normal water level, so a lake that is drawn down, silted in or changed since it was measured will differ. They are not for navigation, and they say nothing about swimming, diving or ice. Only state park lakes are mapped. Other lakes, ponds and rivers show nothing here, and that does not mean they are shallow or safe. It needs signal and is not saved for use with no signal.</p>
     <h4>Rock key and the center label</h4>
     <p>The rock color key now lists only the rock ages on your screen, with a button to show every color. It opens from its own button on the map, right under the Key button. A Rock color key or Soil color key button appears there whenever bedrock or soil colors are switched on. In Layers you can also turn on a label that names the rock under the center of the screen. It makes a state lookup each time you stop moving the map, so it is off until you switch it on.</p>
 
@@ -537,7 +541,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -741,7 +745,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.31.2 (camp pin type)";
+  var BUILD = "build 5.32.0 (lake depths for state park lakes)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -820,6 +824,9 @@
   var LUZ_BOX = [-76.34, 40.85, -75.54, 41.50];   // west, south, east, north: only ask the county when the view touches Luzerne
   var URL_HILL = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer";   // USGS 3DEP, public domain, credit asked
   var HILL_RULE = '{"rasterFunction":"Hillshade Multidirectional"}';
+  var LAKE_HOSTS = ["https://gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer", "https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer", "https://www.gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer"];   // DCNR lake depth maps, same data on three addresses
+  var ZOOM_LAKE = 12;           // lake depths start at about the 2 mile scale
+  var LAKE_TEXT = "From the state's lake depth maps, which are made for anglers and boaters. Depths are for the normal water level, and a lake can be drawn down, silted in or changed since it was measured. Not for navigation, swimming, diving or ice. Only state park lakes are mapped.";
   var HILL_WAIT = 30000;        // give a terrain tile 30 seconds before asking again
   var HILL_TRIES = 4;           // then ask again up to 4 more times
   var ZOOM_HILL = 11;           // terrain shading starts at about the 5 mile scale
@@ -1465,6 +1472,7 @@
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
   var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
+  var lakeOn = lsGet("ms_lake", "0") === "1";     // lake depths for state park lakes, off until the person turns it on
   var hillOn = lsGet("ms_hill", "0") === "1";      // terrain shading (USGS lidar hillshade), off until the person turns it on
   var hillOp = parseFloat(lsGet("ms_hillop", "0.6")); if (hillOp !== 0.35 && hillOp !== 0.6 && hillOp !== 0.85) hillOp = 0.6;
   var pipesOn = lsGet("ms_pipes", "1") !== "0";
@@ -1614,7 +1622,8 @@
     function go() {
       clearTimeout(timer);
       timer = setTimeout(fail, HILL_WAIT);
-      img.src = tries ? url + "&try=" + tries : url;
+      var u = Array.isArray(url) ? url[tries % url.length] : url;
+      img.src = tries ? u + "&try=" + tries : u;
     }
     function fail() {
       clearTimeout(timer);
@@ -1638,6 +1647,65 @@
     if (hillBad >= 4 && hillOk === 0 && !hillWarned) { hillWarned = true; toast("Terrain shading did not load. The USGS server may be busy or you have no signal. Move the map to try again."); }
   });
   if (hillOn) hillLayer.addTo(map);
+  // Lake depths: the state's map service draws its own blue depth shading for each tile. Live only.
+  map.createPane("lake"); map.getPane("lake").style.zIndex = 254; map.getPane("lake").style.pointerEvents = "none";
+  function lakeUrls(box, sz) {
+    return LAKE_HOSTS.map(function (h) { return h + "/export?f=image&format=png32&transparent=true&dpi=96&layers=show%3A0&bboxSR=3857&imageSR=3857&bbox=" + box.map(function (n) { return n.toFixed(2); }).join(",") + "&size=" + sz + "," + sz; });
+  }
+  var LakeLayer = L.TileLayer.extend({
+    createTile: function (coords, done) {
+      var img = document.createElement("img");
+      img.alt = ""; img.setAttribute("role", "presentation");
+      var tb = this._tileCoordsToBounds(coords), crs = this._map.options.crs;
+      var nw = crs.project(tb.getNorthWest()), se = crs.project(tb.getSouthEast());
+      hillLoad(img, lakeUrls([nw.x, se.y, se.x, nw.y], this.options.tileSize), done);
+      return img;
+    }
+  });
+  var lakeLayer = new LakeLayer("", { pane: "lake", tileSize: 512, keepBuffer: 1, minZoom: ZOOM_LAKE, maxZoom: MAX_ZOOM, maxNativeZoom: 19, errorTileUrl: BLANK_TILE, attribution: "Lake depths: Pennsylvania DCNR" });
+  var lakeOk = 0, lakeBad = 0, lakeWarned = false;
+  lakeLayer.on("loading", function () { lakeOk = 0; lakeBad = 0; });
+  lakeLayer.on("tileload", function () { lakeOk++; });
+  lakeLayer.on("tileerror", function () {
+    lakeBad++;
+    if (lakeBad >= 4 && lakeOk === 0 && !lakeWarned) { lakeWarned = true; toast("Lake depths did not load. The state server may be busy or you have no signal. Move the map to try again."); }
+  });
+  if (lakeOn) lakeLayer.addTo(map);
+  // The depth at a spot: ask the state's service which depth shapes cover it (the deepest one wins)
+  function lakeAsk(ll) {
+    var pr = { geometry: ll.lng + "," + ll.lat, geometryType: "esriGeometryPoint", inSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: "Depth,PARK_NAME", returnGeometry: "false", f: "json" }, i = 0;
+    function next(err) {
+      if (i >= LAKE_HOSTS.length) return Promise.reject(err || new Error("lake depth"));
+      return getLive(LAKE_HOSTS[i++] + "/0/query", pr).catch(next);
+    }
+    return next().then(function (j) {
+      var best = null, park = "";
+      ((j && j.features) || []).forEach(function (f) {
+        var a = f.attributes || {}, d = Number(a.Depth);
+        if (a.Depth != null && isFinite(d) && (best === null || d > best)) { best = d; park = String(a.PARK_NAME || ""); }
+      });
+      return best === null ? { ok: false } : { ok: true, d: Math.round(best), park: park };
+    });
+  }
+  function lakeChip(t) {
+    if (!lakeOn || !t || !t.lake || !t.lake.ok) return "";
+    return '<span class="cchip">Lake depth here: about ' + t.lake.d + " ft (state park lake map)</span>";
+  }
+  function lakeCheck(t) {
+    if (!lakeOn || !t || map.getZoom() < ZOOM_LAKE) return;
+    var tok = t.tok;
+    lakeAsk(t.ll).then(function (r) { if (sel && sel.tok === tok) { sel.lake = r; refreshCard(); } }).catch(function () {});
+  }
+  var lastPopOpen = 0;
+  map.on("popupopen", function () { lastPopOpen = Date.now(); });
+  function lakeTap(ll) {
+    if (!lakeOn || map.getZoom() < ZOOM_LAKE) return;
+    var t0 = Date.now() - 400;   // a popup that opened in the instant before this tap handler ran came from this same tap
+    lakeAsk(ll).then(function (r) {
+      if (!r.ok || lastPopOpen >= t0) return;   // not water on the state's map, or another popup opened from this same tap
+      L.popup().setLatLng(ll).setContent("<b>" + (r.park ? esc(titleCase(r.park)) + " lake" : "State park lake") + "</b><br>Mapped depth here: about " + r.d + " ft<br><i>" + esc(LAKE_TEXT) + "</i>").openOn(map);
+    }).catch(function () {});
+  }
   var groundErrs = 0, groundSeq = 0;
   // Soil colors: we draw the soil survey shapes ourselves and color them by drainage. If they will not load, the plain soil map picture is the backup.
   var SOIL_ZOOM = 14, SOIL_MAX = 700;
@@ -2493,12 +2561,12 @@
       $("cardTitle").textContent = t.area ? "Hand-drawn area" : titleCase(t.pr.MUNICIPA_1 || "Property");
       $("cardSub").textContent = t.area ? "About " + fmtAcres(t.acres) + " acres, from the outline you drew" : "Parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
       var m = parcelMines(t.hit); t.mines = m;
-      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
+      $("cardChips").innerHTML = chipHtml(m) + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t) + lakeChip(t);
       if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
     } else {
       $("cardTitle").textContent = "Selected spot";
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
-      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t);
+      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t) + lakeChip(t);
     }
     $("cardMore").textContent = moreLabel(t);
   }
@@ -2523,6 +2591,7 @@
     drawSel();
     $("pCard").style.display = "block";
     refreshCard();
+    lakeCheck(sel);
     panForCard();
   }
   function clearSel() {
@@ -6468,13 +6537,13 @@
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
-    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp);
+    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
 
   // ---------- Eras view ----------
-  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup]; }
+  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer]; }
   function eraCounts() {
     var n = {};
     polyLayer.eachLayer(function (l) { var k = eraKey(l.feature && l.feature.properties && l.feature.properties.LASTMINED); n[k] = (n[k] || 0) + 1; });
@@ -6568,6 +6637,10 @@
   $("lyHill").onchange = function () {
     hillOn = this.checked; lsSet("ms_hill", hillOn ? "1" : "0"); hillWarned = false;
     if (hillOn) { hillLayer.addTo(map); if (map.getZoom() < ZOOM_HILL) toast("Zoom in a little to see the terrain shading."); } else map.removeLayer(hillLayer);
+  };
+  $("lyLake").onchange = function () {
+    lakeOn = this.checked; lsSet("ms_lake", lakeOn ? "1" : "0"); lakeWarned = false;
+    if (lakeOn) { lakeLayer.addTo(map); if (map.getZoom() < ZOOM_LAKE) toast("Zoom in a little to see lake depths."); } else map.removeLayer(lakeLayer);
   };
   $("lyHillOp").onchange = function () { hillOp = parseFloat(this.value) || 0.6; lsSet("ms_hillop", String(hillOp)); hillLayer.setOpacity(hillOp); };
   $("lyPubTrails").onchange = function () {
@@ -6742,7 +6815,7 @@
   };
   // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
   function legSync() {
-    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn };
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, lake: lakeOn };
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");
@@ -6809,6 +6882,7 @@
       pickingOnMap = false; form.lat = e.latlng.lat; form.lon = e.latlng.lng; form.acc = null; form.refNote = ""; syncFormLoc();
       setStatus(myPos ? "GPS +/- " + Math.round(myPos.acc * 3.28) + " ft" : "Ready"); show("pForm", true); return;
     }
+    lakeTap(e.latlng);   // with lake depths on, a tap on state park lake water shows its depth. Taps on land do nothing.
     if (!inspectMode) return;   // a plain tap on bare map does nothing, so scrolling never opens anything
     probeAt(e.latlng);
   });

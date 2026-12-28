@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.32.0 (2026-12-28)
+- Lake depths: a new Layers checkbox, off by default, shades Pennsylvania state park lakes from light blue (shallow) to dark blue (deep), using the state's lake depth maps. Tap the water to see the mapped depth, or press and hold and the spot card shows it. Depths are for the normal water level and are not for navigation, swimming, diving or ice. Only state park lakes are mapped. It needs signal and is not saved for use with no signal. It is hidden in Eras view.
+
 ## Build 5.31.2 (2026-12-27)
 - New pin type: Camp (tent icon, brown). It appears in the pin type list, the Pins filters, search, counts, the Key and GPX and share files like the other types. An older copy of the app that opens a shared camp pin shows it as Other.
 

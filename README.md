@@ -20,6 +20,7 @@ Built by Josh at Sashy Studios, with help from Claude (an AI assistant). Copyrig
 - Water wells from state groundwater records (no street addresses shown)
 - Springs and seeps from USGS topographic map records
 - Flood zones (FEMA) and mapped wetlands (US Fish and Wildlife Service)
+- Lake depths: state park lakes shaded light to dark blue by mapped depth, with the depth when you tap the water (not for navigation, swimming, diving or ice)
 - Terrain shading: a USGS lidar hillshade that can reveal old dumps, caved openings, rail grades and foundations in the woods
 - Ground colors (test): bedrock rock types and soil drainage colors
 - Rocks and gems: garnet, quartz, pyrite and plant fossil areas, with a key for what is on screen, and the rock name under the center of the screen
@@ -48,7 +49,7 @@ This map is only as accurate as the data behind it. Old mine maps are often miss
 - Pennsylvania DEP mining GIS services (mine areas, shafts, portals, seam elevations, quarry permit outlines and operations, abandoned mine land), with backup copies on PASDA
 - Pennsylvania DEP and DCNR abandoned mine land inventory
 - PASDA (gas and oil wells)
-- Pennsylvania DCNR (water wells, bedrock geology of Pennsylvania at 1:250,000, state forest, park and game land boundaries, state park and state forest trails)
+- Pennsylvania DCNR (water wells, bedrock geology of Pennsylvania at 1:250,000, state park lake depth maps, state forest, park and game land boundaries, state park and state forest trails)
 - WeConservePA through PASDA, or the DCNR Conservation Explorer (conservation easements)
 - Luzerne County GIS (property lines)
 - FEMA National Flood Hazard Layer (flood zones)
