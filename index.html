@@ -251,7 +251,7 @@
   <div data-ly="trails"><i style="background:none;border-top:3px dashed #ff4081;height:0;width:16px;vertical-align:middle"></i>Public trail, state park or forest (tap for details)</div>
   <div data-ly="trails"><i style="background:none;border-top:3px dotted #f48fb1;height:0;width:16px;vertical-align:middle"></i>Trail mapped by OpenStreetMap volunteers (tap for details)</div>
   <div><i style="background:none;border:2px solid #fff"></i>Thick outline: covers your spot</div>
-  <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, 📍 other</div>
+  <div style="margin-top:4px">Your pins: ⛏ mine entrance, 🕳 open pit, 🌳 tree, 💧 water, 🔧 utility, ⛺ camp, 📍 other</div>
   <div>Dashed ring on a pin: needs checking</div>
 </div>
 
@@ -741,7 +741,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.31.1 (terrain shading retries slow tiles)";
+  var BUILD = "build 5.31.2 (camp pin type)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -843,6 +843,7 @@
     tree:  { label: "Tree",          icon: "🌳", color: "#2e7d32" },
     water: { label: "Water source",  icon: "💧", color: "#0288d1" },
     utility: { label: "Utility",     icon: "🔧", color: "#eeeeee" },
+    camp:  { label: "Camp",          icon: "⛺", color: "#6d4c41" },
     other: { label: "Other",         icon: "📍", color: "#7b1fa2" }
   };
   // Kinds for water and utility pins. The choice is saved in the pin's species field, so it travels with shares and GPX files.

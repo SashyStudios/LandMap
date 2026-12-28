@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.31.2 (2026-12-27)
+- New pin type: Camp (tent icon, brown). It appears in the pin type list, the Pins filters, search, counts, the Key and GPX and share files like the other types. An older copy of the app that opens a shared camp pin shows it as Other.
+
 ## Build 5.31.1 (2026-12-27)
 - Terrain shading now retries. A tile that errors, or takes more than 30 seconds, is asked for again up to 4 more times, with a short wait between tries, so a slow USGS server no longer leaves blank patches. Tiles are also bigger (about 4 times fewer requests) and fewer are loaded past the screen edge.
 

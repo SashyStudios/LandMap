@@ -1,6 +1,6 @@
 # MineSeeker (working name)
 
-A phone web app that shows what is under your feet in Pennsylvania: mapped underground coal mines, mine hazards, gas and oil wells, springs, and gas transmission pipelines, all placed on your GPS position. You can also drop your own pins and lines for things like mine entrances, open pits, trees, water, and utilities, and share them with other people.
+A phone web app that shows what is under your feet in Pennsylvania: mapped underground coal mines, mine hazards, gas and oil wells, springs, and gas transmission pipelines, all placed on your GPS position. You can also drop your own pins and lines for things like mine entrances, open pits, trees, water, utilities, and camps, and share them with other people.
 
 Live app: https://sashystudios.github.io/LandMap
 
