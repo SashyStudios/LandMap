@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.34.0 (2026-12-29)
+- The Layers list now follows the area on screen. Layers that only cover Pennsylvania (mine maps, quarries, wells, public land, lake depths, pipelines), Luzerne County (property lines) or New Jersey are shown only when the screen touches that area, so the list does not grow as places are added. A line at the bottom says what is not available there, with Show all layers to see everything and Request this place to email a request. Your on and off choices are kept for hidden layers, and the Key hides rows for layers that do not cover the area.
+- Press and hold on a spot outside Pennsylvania now says that mine, quarry and well data is not available there yet (New Jersey gets its own wording). A short message appears the first time the map moves into a different area during a visit.
+
 ## Build 5.33.0 (2026-12-29)
 - New Jersey: two new Layers checkboxes, on by default but only loading when the map is over New Jersey and zoomed in to about the 1 mile scale. New Jersey abandoned mines shows the state's list of abandoned mines as dots (mineral, years worked, town and county, notes). The state says the dots show specific and general locations, so a dot can be off. New Jersey protected open space outlines state, local and nonprofit parks, forests and preserves from the Green Acres program, with who manages it and what access is listed. Outlines are not surveys and being on the map does not mean the public may enter. Both are live only, are not saved for use with no signal, and are hidden in Eras view. About and the popups carry the credit statement New Jersey's data terms ask for.
 

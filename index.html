@@ -143,6 +143,8 @@
   #cardChips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; min-height:22px; }
   .cchip { background:#3a2a14; color:#ffb74d; font-size:12px; padding:4px 10px; border-radius:12px; }
   .cchip.wait { background:#262019; color:var(--mute); }
+  .areaOff { display:none !important; }
+  #lyAreaNote a { color:#ffb74d; }
   #pRep { display:none; position:absolute; inset:0; z-index:3300; background:var(--bg); flex-direction:column; }
   #repHead { position:relative; padding:14px 70px 10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
   #repHead h2 { margin:0; font-size:18px; color:var(--text); }
@@ -427,6 +429,7 @@
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
     <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, press and hold for info)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
+    <div id="lyAreaNote" style="font-size:12px;color:var(--mute);margin:8px 0 4px"><span id="lyAreaText"></span> <a href="#" id="lyAreaAll">Show all layers</a> &middot; <a href="#" id="lyAreaReq">Request this place</a></div>
     <button class="btn alt" id="lyOffline" style="width:100%;margin:6px 0 8px">Saved areas (for use with no signal)</button>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -506,6 +509,8 @@
     <h4>Wetlands</h4>
     <p><span class="sw" style="background:rgba(192,202,51,.35);border:1px solid #827717"></span>These are wetlands mapped by the US Fish and Wildlife Service from aerial photos. Tap one for its type and size. Open water such as lakes and rivers is left to the base map. The map is not a legal wetland determination. Small wetlands and some farmed wetlands are missing, and a wetland can be on the ground without being on the map. A decision about building or clearing needs a field survey.</p>
 
+    <h4>Where each layer works</h4>
+    <p>Some layers only cover certain places. The Layers list shows only the ones that cover the part of the map you are looking at, and a line at the bottom says what is not available there. Tap Show all layers to see everything. To ask for a new place, tap Request this place in Layers.</p>
     <h4>New Jersey</h4>
     <p>Two layers cover New Jersey: the state's list of abandoned mines (copper, iron, zinc and others, shown as dots) and protected open space (state, local and nonprofit parks, forests and preserves). They only load when the map is over New Jersey and zoomed in to about the 1 mile scale. Mine dots show specific and general locations, so a dot can be off. Open space outlines are not property surveys, and being on this map does not mean the public may enter, so check with the managing agency. Stay out of old mines.</p>
     <p>These layers were developed using New Jersey Department of Environmental Protection Geographic Information System digital data, but this secondary product has not been verified by NJDEP and is not state-authorized or endorsed.</p>
@@ -752,7 +757,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.33.0 (New Jersey abandoned mines and protected open space)";
+  var BUILD = "build 5.34.0 (layers follow the area on screen)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -2597,6 +2602,7 @@
       $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
       $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t) + lakeChip(t);
     }
+    $("cardChips").innerHTML += areaChip(t);
     $("cardMore").textContent = moreLabel(t);
   }
   function panForCard() {
@@ -5255,6 +5261,96 @@
     }
   }
   map.on("moveend", njSchedule);
+  // ---------- Where each layer works. To add a place: add a REGIONS entry and put its id in the AREA_LAYERS rows that cover it. ----------
+  var REQUEST_EMAIL = "j0sh84web3@gmail.com";
+  var REGIONS = {
+    pa:  { name: "Pennsylvania", miss: "mine maps, quarries, wells, public land, lake depths and pipelines (Pennsylvania only)",
+           poly: [[42.27,-80.52],[42.27,-79.76],[42.0,-79.76],[42.0,-75.35],[41.36,-74.69],[40.97,-75.14],[40.69,-75.19],[40.22,-74.76],[40.10,-74.85],[40.03,-74.97],[39.95,-75.13],[39.88,-75.20],[39.84,-75.33],[39.80,-75.43],[39.72,-75.79],[39.72,-80.52]] },
+    nj:  { name: "New Jersey", miss: "",
+           hello: "New Jersey has abandoned mine dots and protected open space. Open Layers to see what works here.",
+           spot: "New Jersey: the state's abandoned mine dots and protected open space are on the map. Mine outlines, quarry and well records are not available here yet.",
+           poly: [[41.36,-74.69],[40.99,-73.93],[40.45,-74.0],[39.75,-74.1],[39.4,-74.45],[38.93,-74.9],[39.2,-75.5],[39.55,-75.55],[39.80,-75.43],[39.84,-75.33],[39.88,-75.20],[39.95,-75.13],[40.03,-74.97],[40.10,-74.85],[40.22,-74.76],[40.69,-75.19],[40.97,-75.14]] },
+    luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null }
+  };
+  var AREA_LAYERS = [
+    { ids: ["lyHoles"], key: "holes", areas: ["pa"] }, { ids: ["lyAml"], key: "aml", areas: ["pa"] },
+    { ids: ["lyFill", "lyAlign"], areas: ["pa"] }, { ids: ["lyCross"], areas: ["pa"] },
+    { ids: ["lyQuarry"], key: "quarry", areas: ["pa"] }, { ids: ["lyCons"], key: "cons", areas: ["pa"] },
+    { ids: ["lyPub"], key: "pub", areas: ["pa"] }, { ids: ["lyLake"], key: "lake", areas: ["pa"] },
+    { ids: ["lyWells"], key: "wells", areas: ["pa"] }, { ids: ["lyWater"], areas: ["pa"] },
+    { ids: ["lyPipes"], key: "pipes", areas: ["pa"] }, { ids: ["lyParcels"], areas: ["luz"] },
+    { ids: ["lyNjMines"], key: "njm", areas: ["nj"] }, { ids: ["lyNjLand"], key: "njl", areas: ["nj"] }
+  ];
+  var showAllLayers = lsGet("ms_showall", "0") === "1", areaHit = {};
+  function inPoly(poly, lat, lng) {
+    var c = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var yi = poly[i][0], xi = poly[i][1], yj = poly[j][0], xj = poly[j][1];
+      if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  }
+  function regionHasPoint(id, lat, lng) {
+    if (id === "luz") return lng > LUZ_BOX[0] && lng < LUZ_BOX[2] && lat > LUZ_BOX[1] && lat < LUZ_BOX[3];
+    return inPoly(REGIONS[id].poly, lat, lng);
+  }
+  // Regions touched by the screen: a grid of sample points over the padded view, so border areas show both.
+  function regionsInView() {
+    var b = map.getBounds().pad(0.1), hit = {}, n = 6, id, i, j;
+    for (i = 0; i <= n; i++) for (j = 0; j <= n; j++) {
+      var lat = b.getSouth() + (b.getNorth() - b.getSouth()) * i / n, lng = b.getWest() + (b.getEast() - b.getWest()) * j / n;
+      for (id in REGIONS) if (!hit[id] && regionHasPoint(id, lat, lng)) hit[id] = true;
+    }
+    return hit;
+  }
+  function areaFlip(el, off) { if (el) el.classList.toggle("areaOff", off); }
+  function applyAreas() {
+    areaHit = regionsInView();
+    var missing = {}, k;
+    AREA_LAYERS.forEach(function (row) {
+      var ok = showAllLayers || row.areas.some(function (a) { return areaHit[a]; });
+      if (!ok) row.areas.forEach(function (a) { missing[a] = true; });
+      row.ids.forEach(function (id) {
+        var e = $(id); if (!e) return;
+        var w = e.closest("label.chk") || e;
+        areaFlip(w, !ok);
+        if (e.tagName === "SELECT" && e.previousElementSibling && e.previousElementSibling.tagName === "LABEL") areaFlip(e.previousElementSibling, !ok);
+      });
+      if (row.key) { var kr = $("legend").querySelector('[data-ly="' + row.key + '"]'); if (kr) areaFlip(kr, !ok); }
+    });
+    var anyMain = areaHit.pa || areaHit.nj, parts = [];
+    for (k in missing) if (REGIONS[k].miss && !(k === "luz" && !areaHit.pa)) parts.push(REGIONS[k].miss);
+    var txt = showAllLayers ? "Showing every layer, including ones with no data on this part of the map." : (anyMain ? "" : "No state data covers this area yet, so only the nationwide layers are shown. ");
+    if (!showAllLayers && parts.length) txt += "Not available here: " + parts.join("; ") + ".";
+    $("lyAreaText").textContent = txt;
+    $("lyAreaAll").textContent = showAllLayers ? "Show only this area" : "Show all layers";
+    $("lyAreaAll").style.display = (showAllLayers || parts.length || !anyMain) ? "" : "none";
+  }
+  $("lyAreaAll").onclick = function (e) { e.preventDefault(); showAllLayers = !showAllLayers; lsSet("ms_showall", showAllLayers ? "1" : "0"); applyAreas(); };
+  $("lyAreaReq").onclick = function () {
+    this.href = "mailto:" + REQUEST_EMAIL + "?subject=" + encodeURIComponent("Please add a place to the land map") + "&body=" + encodeURIComponent("The state, county or country I would like added:\n\nWhat I would use it for (optional):\n");
+  };
+  // The spot card says so when a pressed spot has no mine, quarry or well data behind it.
+  function areaChip(t) {
+    var ll = t.ll;
+    if (regionHasPoint("pa", ll.lat, ll.lng)) return "";
+    var txt = "No mine, quarry or well data for this area yet. Flood zones, wetlands, soils and terrain show where available.";
+    for (var id in REGIONS) if (REGIONS[id].spot && regionHasPoint(id, ll.lat, ll.lng)) txt = REGIONS[id].spot;
+    return ' <span class="cchip wait">' + esc(txt) + "</span>";
+  }
+  // One quiet hello the first time the map moves into a different covered or uncovered area this visit.
+  var areaLast = null, areaTold = {}, areaTimer = null;
+  function areaHello() {
+    if (map.getZoom() < 8) return;
+    var c = map.getCenter(), key = "none", id;
+    for (id in REGIONS) if (id !== "luz" && regionHasPoint(id, c.lat, c.lng)) key = id;
+    var was = areaLast; areaLast = key;
+    if (was === null || key === was || key === "pa" || areaTold[key]) return;
+    areaTold[key] = true;
+    toast(key === "none" ? "No mine or quarry data for this area yet. Open Layers to see what works here." : REGIONS[key].hello);
+  }
+  applyAreas();
+  map.on("moveend", function () { applyAreas(); clearTimeout(areaTimer); areaTimer = setTimeout(areaHello, 1200); });
   // ---------- Protected land: conservation easements (WeConservePA, through PASDA) ----------
   var CONS_FIELDS = "sitename,esmthldr,eholdtype,purpose,pub_access,duration,est_year,acres_gis,Eval_Cat";
   var CONS_TEXT = "Land under a conservation easement, a deed restriction held by a land trust or a government that limits uses such as building, subdividing or clearing. The land stays private, and the easement does not let the public in unless the deed says so. What is actually allowed is written in the recorded deed, which this map does not show. Outlines come from land trust and government records and can be approximate.";
@@ -6633,7 +6729,7 @@
 
   // ---------- Layers panel ----------
   $("btnLayers").onclick = function () {
-    eraExit();
+    eraExit(); applyAreas();
     $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;

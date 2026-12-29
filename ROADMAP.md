@@ -1,5 +1,13 @@
 # Roadmap
 
+## Adding a new place
+
+1. Find the official source and live service for each feature, and read the real data terms.
+2. Tier it. Tier 1: free to use with credit only (add it). Tier 2: terms unclear or restrictive (email the agency and ask, add it only after a written yes). Tier 3: paid, owner name data, or refused (leave it out).
+3. In the code: add an entry to REGIONS (outline and the wording for the Layers note, spot card and first visit message) and list the region in the AREA_LAYERS rows it covers, then add any new layers the same way as the New Jersey ones.
+4. Keep the full permission emails somewhere private, not in this public repo. Record only a short summary line here: which agency, the date, what was allowed, the credit wording and any exclusions.
+5. Add the source to About, README and the check before charging list below.
+
 ## Check before charging for the app
 
 The app is free today. If it is ever sold, or gets paid features, subscriptions or ads, these data sources need their terms confirmed first, and some layers may have to be removed:
