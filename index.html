@@ -245,6 +245,7 @@
   <div data-ly="flood"><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
   <div data-ly="wet"><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
   <div data-ly="lake"><i style="background:linear-gradient(90deg,#bfe9ff,#006eff,#002673);border:1px solid #888"></i>Lake depth: light is shallow, dark is deep (state park lakes only)</div>
+  <div data-ly="boat"><i style="background:#039be5;border:1px solid #01579b;border-radius:50%"></i>Boat launch or fishing access, rules and fees vary (tap for details)</div>
   <div data-ly="njm"><i style="background:#d81b60;border:1px solid #560027;border-radius:50%"></i>New Jersey abandoned mine, location may be general (tap for details)</div>
   <div data-ly="njl"><i style="background:rgba(0,150,136,.18);border:2px dashed #00695c"></i>New Jersey protected open space (tap for details)</div>
   <div data-ly="hill"><i style="background:linear-gradient(90deg,#fff,#444);border:1px solid #888"></i>Terrain shading: dark sides of bumps and cuts (USGS lidar)</div>
@@ -422,6 +423,7 @@
     <label class="chk"><input type="checkbox" id="lyFlood"> Show flood zones (FEMA)</label>
     <label class="chk"><input type="checkbox" id="lyWet"> Show wetlands (US Fish and Wildlife)</label>
     <label class="chk"><input type="checkbox" id="lyLake"> Show lake depths (state park lakes only, tap the water for the depth, not for navigation, uses mobile data)</label>
+    <label class="chk"><input type="checkbox" id="lyBoat"> Show boat launches and fishing access (state list, zoom in, some are semi-public)</label>
     <label class="chk"><input type="checkbox" id="lyNjMines"> Show New Jersey abandoned mines (state list, zoom in, only over New Jersey)</label>
     <label class="chk"><input type="checkbox" id="lyNjLand"> Show New Jersey protected open space (state, local and nonprofit, zoom in, only over New Jersey)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
@@ -509,6 +511,8 @@
     <h4>Wetlands</h4>
     <p><span class="sw" style="background:rgba(192,202,51,.35);border:1px solid #827717"></span>These are wetlands mapped by the US Fish and Wildlife Service from aerial photos. Tap one for its type and size. Open water such as lakes and rivers is left to the base map. The map is not a legal wetland determination. Small wetlands and some farmed wetlands are missing, and a wetland can be on the ground without being on the map. A decision about building or clearing needs a field survey.</p>
 
+    <h4>Boat launches and fishing access</h4>
+    <p>This layer shows the Pennsylvania Fish and Boat Commission's list of fishing and boating access areas, from about the 2 mile scale. The state describes them as public or semi-public, so some need a fee, a permit or a particular kind of visitor, and rules can change. A dot is not a promise that you may launch or park there, so check the rules and conditions before you go. Data credit: Pennsylvania Fish and Boat Commission. Only some of the fields are shown, and the Commission has not reviewed or endorsed this map.</p>
     <h4>Where each layer works</h4>
     <p>Some layers only cover certain places. The Layers list shows only the ones that cover the part of the map you are looking at, and a line at the bottom says what is not available there. Tap Show all layers to see everything. To ask for a new place, tap Request this place in Layers.</p>
     <h4>New Jersey</h4>
@@ -553,7 +557,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -757,7 +761,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.34.0 (layers follow the area on screen)";
+  var BUILD = "build 5.35.0 (Pennsylvania boat launches and water access)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -840,6 +844,10 @@
   var URL_NJ_MINES = "https://mapsdep.nj.gov/arcgis/rest/services/Features/Geology/MapServer/0/query";   // NJDEP and NJ Geological Survey, Abandoned Mines of New Jersey
   var URL_NJ_LAND  = "https://maps.nj.gov/arcgis/rest/services/Framework/Cadastral/MapServer/1/query";   // NJDEP Green Acres, State, Local and Nonprofit Open Space
   var NJ_BOX = [[38.85, -75.62], [41.4, -73.85]];   // south west, north east: the layers only ask when the screen touches this box
+  var BOAT_HOSTS = ["https://services.pasda.psu.edu/server/rest/services/pasda/PAFishBoat/MapServer/0/query", "https://imagery.pasda.psu.edu/ArcGIS/rest/services/pasda/PAFishBoat/MapServer/0/query", "https://maps.pasda.psu.edu/ArcGIS/rest/services/pasda/PAFishBoat/MapServer/0/query"];   // Pennsylvania Fish and Boat Commission access areas on PASDA
+  var BOAT_BOX = [[39.7, -80.55], [42.3, -74.65]];   // south west, north east: only ask when the screen touches Pennsylvania
+  var ZOOM_BOAT = 12;           // access dots load from about the 2 mile scale
+  var BOAT_TEXT = "From the state Fish and Boat Commission's list of fishing and boating access areas. The state calls them public or semi-public, so a fee, permit or other condition may apply, and rules can change. Check before you go. Source: Pennsylvania Fish and Boat Commission, not reviewed or endorsed by the Commission.";
   var ZOOM_NJ = 13;             // New Jersey layers load from about the 1 mile scale
   var NJ_MINE_TEXT = "From the state's list of abandoned mines. The state says the dots show both specific and general locations, so this one may be off. Old mines can have open shafts and bad air. Stay out and stay back. Source: NJDEP GIS, not verified or endorsed by NJDEP.";
   var NJ_LAND_TEXT = "From the state's open space map. Outlines are approximate, are not a property survey, and do not prove ownership. Being on this map does not mean the public may enter, so check access and rules with the managing agency. Source: NJDEP Green Acres GIS, not verified or endorsed by NJDEP.";
@@ -1502,6 +1510,7 @@
       return adj.apply(this, arguments);
     };
   })();
+  var boatOn = lsGet("ms_boat", "1") === "1";   // Pennsylvania boat launches and fishing access
   var njMinesOn = lsGet("ms_njm", "1") === "1", njLandOn = lsGet("ms_njl", "1") === "1";   // New Jersey layers: on, but they only load over New Jersey
   var lakeOn = lsGet("ms_lake", "0") === "1";     // lake depths for state park lakes, off until the person turns it on
   var hillOn = lsGet("ms_hill", "0") === "1";      // terrain shading (USGS lidar hillshade), off until the person turns it on
@@ -1616,6 +1625,8 @@
   if (quarryOn) quarryLayer.addTo(map);
   if (consOn) consLayer.addTo(map);
   if (pubOn) pubLayer.addTo(map);
+  var boatLayer = L.layerGroup();
+  if (boatOn) boatLayer.addTo(map);
   var njMinesLayer = L.layerGroup(), njLandLayer = L.layerGroup();
   if (njMinesOn) njMinesLayer.addTo(map);
   if (njLandOn) njLandLayer.addTo(map);
@@ -5189,6 +5200,54 @@
     }).addTo(amlLayer);
     layer.bringToBack();   // keeps dots above the area so they stay tappable
   }
+  // ---------- Pennsylvania boat launches and fishing access (PFBC on PASDA). Live only ----------
+  var boatTok = 0, boatTimer = null, boatKey = "";
+  function boatClear() { boatLayer.clearLayers(); boatKey = ""; boatTok++; }
+  function boatYes(v) { return /^(y|yes|true|1)/i.test(String(v == null ? "" : v).trim()); }
+  function boatRows(p) {
+    var rows = [], water = p.WATERBODY && String(p.WATERBODY).trim();
+    if (water) rows.push("Water: " + titleCase(water));
+    var where = [p.MUNICPAL, p.COUNTY].filter(function (v) { return v && String(v).trim(); }).map(function (v) { return titleCase(String(v)); });
+    if (where.length) rows.push("Where: " + where.join(", "));
+    if (p.OWNERSHIP && String(p.OWNERSHIP).trim()) rows.push("Ownership: " + titleCase(String(p.OWNERSHIP)));
+    var has = [];
+    if (boatYes(p.RAMP)) has.push("boat ramp" + (p.RAMP_PAVE && String(p.RAMP_PAVE).trim() && boatYes(p.RAMP_PAVE) ? " (paved)" : ""));
+    if (boatYes(p.DOCK)) has.push("dock");
+    if (boatYes(p.PIER)) has.push("pier");
+    if (boatYes(p.SHORE_FISH)) has.push("shore fishing");
+    if (boatYes(p.PARKING)) has.push("parking");
+    if (boatYes(p.TLR_PARK)) has.push("trailer parking");
+    if (boatYes(p.ADA_D)) has.push("accessibility features listed");
+    if (has.length) rows.push("Listed: " + has.join(", "));
+    if (boatYes(p.FEE)) rows.push("A fee may apply");
+    return rows;
+  }
+  function addBoats(g) {
+    tooMany(g, "boat launches");
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      plainDot([c[1], c[0]], "#039be5", "#01579b", 5, boatRows(p), titleCase(String(p.ACC_NAME || "Fishing and boating access")), null, BOAT_TEXT).addTo(boatLayer);
+    });
+  }
+  function boatAsk(i, params) {
+    return getLive(BOAT_HOSTS[i], params).catch(function (e) { if (i + 1 < BOAT_HOSTS.length) return boatAsk(i + 1, params); throw e; });
+  }
+  function boatLoad() {
+    if (eraOn) return;
+    if (map.getZoom() < ZOOM_BOAT || !boatOn) { boatClear(); return; }
+    var b = map.getBounds().pad(0.2);
+    if (!b.intersects(L.latLngBounds(BOAT_BOX))) { boatClear(); return; }
+    if (popupInView()) return;
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",");
+    if (key === boatKey) return;
+    boatKey = key;
+    var tok = ++boatTok;
+    boatAsk(0, { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1", outFields: "ACC_NAME,WATERBODY,COUNTY,MUNICPAL,OWNERSHIP,RAMP,RAMP_PAVE,DOCK,PIER,SHORE_FISH,PARKING,TLR_PARK,FEE,ADA_D" })
+      .then(function (g) { if (tok !== boatTok) return; boatLayer.clearLayers(); addBoats(g); })
+      .catch(function (e) { if (tok === boatTok) boatKey = ""; layerFail("Boat launches", e); });
+  }
+  map.on("moveend", function () { clearTimeout(boatTimer); boatTimer = setTimeout(boatLoad, 500); });
   // ---------- New Jersey: abandoned mines and protected open space (NJDEP). Live only, loads only over New Jersey ----------
   var njTok = 0, njTimer = null, njKey = "";
   function njClear() { njMinesLayer.clearLayers(); njLandLayer.clearLayers(); njKey = ""; njTok++; }
@@ -5264,7 +5323,7 @@
   // ---------- Where each layer works. To add a place: add a REGIONS entry and put its id in the AREA_LAYERS rows that cover it. ----------
   var REQUEST_EMAIL = "j0sh84web3@gmail.com";
   var REGIONS = {
-    pa:  { name: "Pennsylvania", miss: "mine maps, quarries, wells, public land, lake depths and pipelines (Pennsylvania only)",
+    pa:  { name: "Pennsylvania", miss: "mine maps, quarries, wells, public land, boat launches, lake depths and pipelines (Pennsylvania only)",
            poly: [[42.27,-80.52],[42.27,-79.76],[42.0,-79.76],[42.0,-75.35],[41.36,-74.69],[40.97,-75.14],[40.69,-75.19],[40.22,-74.76],[40.10,-74.85],[40.03,-74.97],[39.95,-75.13],[39.88,-75.20],[39.84,-75.33],[39.80,-75.43],[39.72,-75.79],[39.72,-80.52]] },
     nj:  { name: "New Jersey", miss: "",
            hello: "New Jersey has abandoned mine dots and protected open space. Open Layers to see what works here.",
@@ -5276,7 +5335,7 @@
     { ids: ["lyHoles"], key: "holes", areas: ["pa"] }, { ids: ["lyAml"], key: "aml", areas: ["pa"] },
     { ids: ["lyFill", "lyAlign"], areas: ["pa"] }, { ids: ["lyCross"], areas: ["pa"] },
     { ids: ["lyQuarry"], key: "quarry", areas: ["pa"] }, { ids: ["lyCons"], key: "cons", areas: ["pa"] },
-    { ids: ["lyPub"], key: "pub", areas: ["pa"] }, { ids: ["lyLake"], key: "lake", areas: ["pa"] },
+    { ids: ["lyPub"], key: "pub", areas: ["pa"] }, { ids: ["lyLake"], key: "lake", areas: ["pa"] }, { ids: ["lyBoat"], key: "boat", areas: ["pa"] },
     { ids: ["lyWells"], key: "wells", areas: ["pa"] }, { ids: ["lyWater"], areas: ["pa"] },
     { ids: ["lyPipes"], key: "pipes", areas: ["pa"] }, { ids: ["lyParcels"], areas: ["luz"] },
     { ids: ["lyNjMines"], key: "njm", areas: ["nj"] }, { ids: ["lyNjLand"], key: "njl", areas: ["nj"] }
@@ -6734,13 +6793,13 @@
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
-    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyNjLand").checked = njLandOn;
+    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyBoat").checked = boatOn; $("lyNjLand").checked = njLandOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
 
   // ---------- Eras view ----------
-  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer, njMinesLayer, njLandLayer]; }
+  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer, boatLayer, njMinesLayer, njLandLayer]; }
   function eraCounts() {
     var n = {};
     polyLayer.eachLayer(function (l) { var k = eraKey(l.feature && l.feature.properties && l.feature.properties.LASTMINED); n[k] = (n[k] || 0) + 1; });
@@ -6838,6 +6897,11 @@
   $("lyLake").onchange = function () {
     lakeOn = this.checked; lsSet("ms_lake", lakeOn ? "1" : "0"); lakeWarned = false;
     if (lakeOn) { lakeLayer.addTo(map); if (map.getZoom() < ZOOM_LAKE) toast("Zoom in a little to see lake depths."); } else map.removeLayer(lakeLayer);
+  };
+  $("lyBoat").onchange = function () {
+    boatOn = this.checked; lsSet("ms_boat", boatOn ? "1" : "0");
+    if (boatOn) boatLayer.addTo(map); else { map.removeLayer(boatLayer); boatLayer.clearLayers(); }
+    boatKey = ""; boatLoad();
   };
   $("lyNjMines").onchange = function () {
     njMinesOn = this.checked; lsSet("ms_njm", njMinesOn ? "1" : "0");
@@ -7022,7 +7086,7 @@
   };
   // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
   function legSync() {
-    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, lake: lakeOn, njm: njMinesOn, njl: njLandOn };
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, lake: lakeOn, boat: boatOn, njm: njMinesOn, njl: njLandOn };
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");

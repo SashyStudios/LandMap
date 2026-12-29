@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.35.0 (2026-12-29)
+- Boat launches and fishing access: a new Layers checkbox, on by default, shows the Pennsylvania Fish and Boat Commission's list of fishing and boating access areas as blue dots from about the 2 mile scale. Tap a dot for the water, town, ownership type, and what the state lists there (ramp, dock, pier, shore fishing, parking, trailer parking, accessibility features, possible fee). The state calls these public or semi-public, so the popup tells people to check rules and conditions before going. Pennsylvania only (it follows the area-aware Layers list), live only, not saved for use with no signal, and hidden in Eras view.
+
 ## Build 5.34.0 (2026-12-29)
 - The Layers list now follows the area on screen. Layers that only cover Pennsylvania (mine maps, quarries, wells, public land, lake depths, pipelines), Luzerne County (property lines) or New Jersey are shown only when the screen touches that area, so the list does not grow as places are added. A line at the bottom says what is not available there, with Show all layers to see everything and Request this place to email a request. Your on and off choices are kept for hidden layers, and the Key hides rows for layers that do not cover the area.
 - Press and hold on a spot outside Pennsylvania now says that mine, quarry and well data is not available there yet (New Jersey gets its own wording). A short message appears the first time the map moves into a different area during a visit.
