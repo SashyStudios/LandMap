@@ -745,7 +745,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.32.0 (lake depths for state park lakes)";
+  var BUILD = "build 5.32.1 (popups stay below the top buttons)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1472,6 +1472,18 @@
   var parcelsOn = lsGet("ms_parcels", "0") === "1";
   var groundMode = parseInt(lsGet("ms_ground", "0"), 10); if (!(groundMode >= 0 && groundMode <= 2)) groundMode = 0;
   var groundOp = parseFloat(lsGet("ms_groundop", "0.5")); if (groundOp !== 0.3 && groundOp !== 0.5 && groundOp !== 0.75) groundOp = 0.5;
+  // Map popups pan clear of the top buttons and chips, and of the bottom sheet, however many rows the top bar has
+  (function () {
+    var adj = L.Popup.prototype._adjustPan;
+    L.Popup.prototype._adjustPan = function () {
+      var tb = document.getElementById("topbar"), sh = document.getElementById("sheet"), top = 10, bot = 10, mh = (document.getElementById("map") || {}).clientHeight || 0;
+      if (tb) { var kids = tb.children, low = 0; for (var i = 0; i < kids.length; i++) { if (kids[i].offsetParent !== null) low = Math.max(low, kids[i].offsetTop + kids[i].offsetHeight); } top = Math.min(low + 12, Math.round(mh * 0.45)); }
+      if (sh && !sh.classList.contains("min") && mh) bot = Math.min(sh.offsetHeight + 10, Math.round(mh * 0.45));
+      else if (sh && mh) bot = Math.min(sh.offsetHeight + 10, 120);
+      this.options.autoPanPaddingTopLeft = [10, top]; this.options.autoPanPaddingBottomRight = [10, bot];
+      return adj.apply(this, arguments);
+    };
+  })();
   var lakeOn = lsGet("ms_lake", "0") === "1";     // lake depths for state park lakes, off until the person turns it on
   var hillOn = lsGet("ms_hill", "0") === "1";      // terrain shading (USGS lidar hillshade), off until the person turns it on
   var hillOp = parseFloat(lsGet("ms_hillop", "0.6")); if (hillOp !== 0.35 && hillOp !== 0.6 && hillOp !== 0.85) hillOp = 0.6;

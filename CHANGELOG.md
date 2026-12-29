@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.32.1 (2026-12-28)
+- Fix: map popups (quarries, mines, lake depths and the rest) no longer slide under the top buttons and loading chips. When a popup opens, the map moves so the whole popup sits below the top bar and above the bottom sheet.
+
 ## Build 5.32.0 (2026-12-28)
 - Lake depths: a new Layers checkbox, off by default, shades Pennsylvania state park lakes from light blue (shallow) to dark blue (deep), using the state's lake depth maps. Tap the water to see the mapped depth, or press and hold and the spot card shows it. Depths are for the normal water level and are not for navigation, swimming, diving or ice. Only state park lakes are mapped. It needs signal and is not saved for use with no signal. It is hidden in Eras view.
 
