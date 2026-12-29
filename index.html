@@ -761,7 +761,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.35.0 (Pennsylvania boat launches and water access)";
+  var BUILD = "build 5.35.1 (satellite falls back to USGS imagery if Esri fails)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1545,12 +1545,24 @@
   var usat = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}", { maxZoom: MAX_ZOOM, maxNativeZoom: 16, attribution: "USDA, USGS The National Map: Orthoimagery" });
   var BASES = { topo: topo, sat: sat, usat: usat, osm: osm };
   var curBase = null, topoWarned = false, overShown = false;
+  var satFailRun = 0, satBackUntil = 0;   // the Esri satellite can run out or go down, so repeated failures switch to USGS imagery for a while
   topo.on("tileerror", function () { if (!topoWarned) { topoWarned = true; toast("Some topo tiles did not load. Try Satellite or Street if the map looks blank."); } });
 
   function wantBase() {
-    if (baseMode !== "auto") return baseMode;
-    return map.getZoom() >= AUTO_SAT_ZOOM ? "sat" : "topo";
+    var w = baseMode !== "auto" ? baseMode : (map.getZoom() >= AUTO_SAT_ZOOM ? "sat" : "topo");
+    if (w === "sat" && Date.now() < satBackUntil) return "usat";
+    return w;
   }
+  sat.on("tileload", function () { satFailRun = 0; });
+  sat.on("tileerror", function () {
+    if (navigator.onLine === false) return;
+    satFailRun++;
+    if (satFailRun >= 4 && Date.now() >= satBackUntil) {
+      satFailRun = 0; satBackUntil = Date.now() + 10 * 60 * 1000;
+      toast("The sharper satellite pictures are not available right now, so the map is showing USGS aerial photos. It tries again in a few minutes.");
+      applyBase(); checkOver();
+    }
+  });
   function applyBase() {
     var w = wantBase();
     if (curBase === w) return;

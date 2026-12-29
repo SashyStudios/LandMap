@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.35.1 (2026-12-29)
+- Satellite safety net: if the Esri satellite pictures fail to load four times in a row (an outage, or the free monthly limit running out), the map switches to the USGS aerial photos on its own, shows a short message, and tries Esri again after about 10 minutes. Before this, the satellite view would have gone blank. Nothing changes while Esri is working. The USGS pictures are less sharp when zoomed in close.
+
 ## Build 5.35.0 (2026-12-29)
 - Boat launches and fishing access: a new Layers checkbox, on by default, shows the Pennsylvania Fish and Boat Commission's list of fishing and boating access areas as blue dots from about the 2 mile scale. Tap a dot for the water, town, ownership type, and what the state lists there (ramp, dock, pier, shore fishing, parking, trailer parking, accessibility features, possible fee). The state calls these public or semi-public, so the popup tells people to check rules and conditions before going. Pennsylvania only (it follows the area-aware Layers list), live only, not saved for use with no signal, and hidden in Eras view.
 
