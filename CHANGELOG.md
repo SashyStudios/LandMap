@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.33.0 (2026-12-29)
+- New Jersey: two new Layers checkboxes, on by default but only loading when the map is over New Jersey and zoomed in to about the 1 mile scale. New Jersey abandoned mines shows the state's list of abandoned mines as dots (mineral, years worked, town and county, notes). The state says the dots show specific and general locations, so a dot can be off. New Jersey protected open space outlines state, local and nonprofit parks, forests and preserves from the Green Acres program, with who manages it and what access is listed. Outlines are not surveys and being on the map does not mean the public may enter. Both are live only, are not saved for use with no signal, and are hidden in Eras view. About and the popups carry the credit statement New Jersey's data terms ask for.
+
 ## Build 5.32.1 (2026-12-28)
 - Fix: map popups (quarries, mines, lake depths and the rest) no longer slide under the top buttons and loading chips. When a popup opens, the map moves so the whole popup sits below the top bar and above the bottom sheet.
 

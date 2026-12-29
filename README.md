@@ -47,6 +47,7 @@ This map is only as accurate as the data behind it. Old mine maps are often miss
 ## Data sources
 
 - Pennsylvania DEP mining GIS services (mine areas, shafts, portals, seam elevations, quarry permit outlines and operations, abandoned mine land), with backup copies on PASDA
+- New Jersey DEP (Abandoned Mines of New Jersey) and NJDEP Green Acres (State, Local and Nonprofit Open Space), used with the credit and not-endorsed statement their data terms ask for
 - Pennsylvania DEP and DCNR abandoned mine land inventory
 - PASDA (gas and oil wells)
 - Pennsylvania DCNR (water wells, bedrock geology of Pennsylvania at 1:250,000, state park lake depth maps, state forest, park and game land boundaries, state park and state forest trails)

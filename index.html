@@ -243,6 +243,8 @@
   <div data-ly="flood"><i style="background:rgba(159,168,218,.3);border:1px dashed #5c6bc0"></i>FEMA flood zone, 0.2% annual chance (tap for details)</div>
   <div data-ly="wet"><i style="background:rgba(192,202,51,.35);border:1px solid #827717"></i>Mapped wetland (tap for details)</div>
   <div data-ly="lake"><i style="background:linear-gradient(90deg,#bfe9ff,#006eff,#002673);border:1px solid #888"></i>Lake depth: light is shallow, dark is deep (state park lakes only)</div>
+  <div data-ly="njm"><i style="background:#d81b60;border:1px solid #560027;border-radius:50%"></i>New Jersey abandoned mine, location may be general (tap for details)</div>
+  <div data-ly="njl"><i style="background:rgba(0,150,136,.18);border:2px dashed #00695c"></i>New Jersey protected open space (tap for details)</div>
   <div data-ly="hill"><i style="background:linear-gradient(90deg,#fff,#444);border:1px solid #888"></i>Terrain shading: dark sides of bumps and cuts (USGS lidar)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
@@ -418,6 +420,8 @@
     <label class="chk"><input type="checkbox" id="lyFlood"> Show flood zones (FEMA)</label>
     <label class="chk"><input type="checkbox" id="lyWet"> Show wetlands (US Fish and Wildlife)</label>
     <label class="chk"><input type="checkbox" id="lyLake"> Show lake depths (state park lakes only, tap the water for the depth, not for navigation, uses mobile data)</label>
+    <label class="chk"><input type="checkbox" id="lyNjMines"> Show New Jersey abandoned mines (state list, zoom in, only over New Jersey)</label>
+    <label class="chk"><input type="checkbox" id="lyNjLand"> Show New Jersey protected open space (state, local and nonprofit, zoom in, only over New Jersey)</label>
     <label class="chk"><input type="checkbox" id="lyWells"> Show gas and oil wells (state inventory, includes plugged)</label>
     <label class="chk"><input type="checkbox" id="lySprings"> Show springs and seeps (USGS topo maps)</label>
     <label class="chk"><input type="checkbox" id="lyWater"> Show water wells (state groundwater records)</label>
@@ -442,7 +446,7 @@
 <div class="overlay top" id="pWelcome" style="display:none">
   <div class="card">
     <h2>Welcome</h2>
-    <p>This map shows land information for any spot you choose in Pennsylvania: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
+    <p>This map shows land information for any spot you choose in Pennsylvania, plus a few New Jersey layers: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
     <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe. Call 811 before digging.</p>
     <p>Press and hold the map to learn about a spot or a property.</p>
     <p style="margin-bottom:4px"><b>What the buttons do</b></p>
@@ -502,6 +506,9 @@
     <h4>Wetlands</h4>
     <p><span class="sw" style="background:rgba(192,202,51,.35);border:1px solid #827717"></span>These are wetlands mapped by the US Fish and Wildlife Service from aerial photos. Tap one for its type and size. Open water such as lakes and rivers is left to the base map. The map is not a legal wetland determination. Small wetlands and some farmed wetlands are missing, and a wetland can be on the ground without being on the map. A decision about building or clearing needs a field survey.</p>
 
+    <h4>New Jersey</h4>
+    <p>Two layers cover New Jersey: the state's list of abandoned mines (copper, iron, zinc and others, shown as dots) and protected open space (state, local and nonprofit parks, forests and preserves). They only load when the map is over New Jersey and zoomed in to about the 1 mile scale. Mine dots show specific and general locations, so a dot can be off. Open space outlines are not property surveys, and being on this map does not mean the public may enter, so check with the managing agency. Stay out of old mines.</p>
+    <p>These layers were developed using New Jersey Department of Environmental Protection Geographic Information System digital data, but this secondary product has not been verified by NJDEP and is not state-authorized or endorsed.</p>
     <h4>Lake depths</h4>
     <p>In Layers, Show lake depths shades the state park lakes by how deep the water is, light for shallow and dark for deep. Tap the water for the depth at that spot, or press and hold it and the spot card shows it. The depths come from the state's lake depth maps, which are made for anglers and boaters. They are for the normal water level, so a lake that is drawn down, silted in or changed since it was measured will differ. They are not for navigation, and they say nothing about swimming, diving or ice. Only state park lakes are mapped. Other lakes, ponds and rivers show nothing here, and that does not mean they are shallow or safe. It needs signal and is not saved for use with no signal.</p>
     <h4>Rock key and the center label</h4>
@@ -541,7 +548,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -745,7 +752,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.32.1 (popups stay below the top buttons)";
+  var BUILD = "build 5.33.0 (New Jersey abandoned mines and protected open space)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -825,6 +832,12 @@
   var URL_HILL = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer";   // USGS 3DEP, public domain, credit asked
   var HILL_RULE = '{"rasterFunction":"Hillshade Multidirectional"}';
   var LAKE_HOSTS = ["https://gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer", "https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer", "https://www.gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer"];   // DCNR lake depth maps, same data on three addresses
+  var URL_NJ_MINES = "https://mapsdep.nj.gov/arcgis/rest/services/Features/Geology/MapServer/0/query";   // NJDEP and NJ Geological Survey, Abandoned Mines of New Jersey
+  var URL_NJ_LAND  = "https://maps.nj.gov/arcgis/rest/services/Framework/Cadastral/MapServer/1/query";   // NJDEP Green Acres, State, Local and Nonprofit Open Space
+  var NJ_BOX = [[38.85, -75.62], [41.4, -73.85]];   // south west, north east: the layers only ask when the screen touches this box
+  var ZOOM_NJ = 13;             // New Jersey layers load from about the 1 mile scale
+  var NJ_MINE_TEXT = "From the state's list of abandoned mines. The state says the dots show both specific and general locations, so this one may be off. Old mines can have open shafts and bad air. Stay out and stay back. Source: NJDEP GIS, not verified or endorsed by NJDEP.";
+  var NJ_LAND_TEXT = "From the state's open space map. Outlines are approximate, are not a property survey, and do not prove ownership. Being on this map does not mean the public may enter, so check access and rules with the managing agency. Source: NJDEP Green Acres GIS, not verified or endorsed by NJDEP.";
   var ZOOM_LAKE = 12;           // lake depths start at about the 2 mile scale
   var LAKE_TEXT = "From the state's lake depth maps, which are made for anglers and boaters. Depths are for the normal water level, and a lake can be drawn down, silted in or changed since it was measured. Not for navigation, swimming, diving or ice. Only state park lakes are mapped.";
   var HILL_WAIT = 30000;        // give a terrain tile 30 seconds before asking again
@@ -1484,6 +1497,7 @@
       return adj.apply(this, arguments);
     };
   })();
+  var njMinesOn = lsGet("ms_njm", "1") === "1", njLandOn = lsGet("ms_njl", "1") === "1";   // New Jersey layers: on, but they only load over New Jersey
   var lakeOn = lsGet("ms_lake", "0") === "1";     // lake depths for state park lakes, off until the person turns it on
   var hillOn = lsGet("ms_hill", "0") === "1";      // terrain shading (USGS lidar hillshade), off until the person turns it on
   var hillOp = parseFloat(lsGet("ms_hillop", "0.6")); if (hillOp !== 0.35 && hillOp !== 0.6 && hillOp !== 0.85) hillOp = 0.6;
@@ -1597,6 +1611,9 @@
   if (quarryOn) quarryLayer.addTo(map);
   if (consOn) consLayer.addTo(map);
   if (pubOn) pubLayer.addTo(map);
+  var njMinesLayer = L.layerGroup(), njLandLayer = L.layerGroup();
+  if (njMinesOn) njMinesLayer.addTo(map);
+  if (njLandOn) njLandLayer.addTo(map);
   if (ptOn) ptLayer.addTo(map);
   if (floodOn) floodLayer.addTo(map);
   if (wetOn) wetLayer.addTo(map);
@@ -5166,6 +5183,78 @@
     }).addTo(amlLayer);
     layer.bringToBack();   // keeps dots above the area so they stay tappable
   }
+  // ---------- New Jersey: abandoned mines and protected open space (NJDEP). Live only, loads only over New Jersey ----------
+  var njTok = 0, njTimer = null, njKey = "";
+  function njClear() { njMinesLayer.clearLayers(); njLandLayer.clearLayers(); njKey = ""; njTok++; }
+  function njSchedule() { clearTimeout(njTimer); njTimer = setTimeout(njLoad, 500); }
+  function njMineRows(p) {
+    var rows = [], m = p.MJRMINERAL, a = p.BEGDATE, b = p.ENDDATE;
+    if (m) rows.push("Mineral: " + titleCase(String(m)));
+    var ok = function (v) { return v && String(v).trim() && String(v).trim() !== "0"; };
+    if (ok(a) && ok(b)) rows.push("Worked: " + a + " to " + b); else if (ok(a)) rows.push("Opened: " + a); else if (ok(b)) rows.push("Closed: " + b);
+    var where = [p.MUN, p.COUNTY].filter(function (v) { return v && String(v).trim(); }).map(function (v) { return titleCase(String(v)); });
+    if (where.length) rows.push("Where: " + where.join(", "));
+    if (p.ALTNAME && String(p.ALTNAME).trim()) rows.push("Also called: " + p.ALTNAME);
+    if (p.COMMENTS && String(p.COMMENTS).trim()) { var c = String(p.COMMENTS).trim(); rows.push("Notes: " + (c.length > 200 ? c.slice(0, 200) + "..." : c)); }
+    return rows;
+  }
+  function addNjMines(g) {
+    tooMany(g, "New Jersey mines");
+    (g.features || []).forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      plainDot([c[1], c[0]], "#d81b60", "#560027", 5, njMineRows(p), titleCase(String(p.SITENAME || "Abandoned mine")), ["mine", "pit"], NJ_MINE_TEXT).addTo(njMinesLayer);
+    });
+  }
+  function njLandHtml(p, ll) {
+    var rows = [], pu = p.PRIMARY_USE || p.USE_LABEL, mg = p.MANAGED_BY, ot = p.OWNERTYPE, ac = Number(p.GISACRES);
+    if (ot) rows.push("Owner type: " + titleCase(String(ot)));
+    if (mg) rows.push("Managed by: " + String(mg));
+    if (pu) rows.push("Use: " + titleCase(String(pu)));
+    if (p.ACCESS_TYPE) rows.push("Access listed: " + String(p.ACCESS_TYPE));
+    if (ac > 0) rows.push("About " + fmtAcres(ac) + " acres");
+    var where = [p.MUNICIPALITY, p.COUNTY].filter(function (v) { return v && String(v).trim(); }).map(function (v) { return titleCase(String(v)); });
+    if (where.length) rows.push("Where: " + where.join(", "));
+    return "<b>" + esc(String(p.NAME_LABEL || p.FEE_SIMPLE_NAME || "Protected open space")) + "</b>" + (rows.length ? "<br>" + rows.map(esc).join("<br>") : "") + "<br><i>" + esc(NJ_LAND_TEXT) + "</i>" + coordLinks(ll.lat, ll.lng);
+  }
+  function addNjLand(g) {
+    tooMany(g, "New Jersey open space");
+    var layer = L.geoJSON(g, {
+      style: function () { return { color: "#00695c", weight: 2, dashArray: "8 5", fillColor: "#009688", fillOpacity: 0.12 }; },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(njLandHtml(f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(njLandLayer);
+    layer.bringToBack();
+  }
+  function njLoad() {
+    var z = map.getZoom();
+    if (eraOn) return;
+    if (z < ZOOM_NJ || (!njMinesOn && !njLandOn)) { njClear(); return; }
+    var b = map.getBounds().pad(0.2);
+    if (!b.intersects(L.latLngBounds(NJ_BOX))) { njClear(); return; }
+    if (popupInView()) return;
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + (njMinesOn ? 1 : 0) + (njLandOn ? 1 : 0);
+    if (key === njKey) return;
+    njKey = key;
+    var tok = ++njTok;
+    var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1" };
+    if (njMinesOn) {
+      getLive(URL_NJ_MINES, Object.assign({}, plain, { outFields: "SITENAME,ALTNAME,BEGDATE,ENDDATE,MJRMINERAL,MUN,COUNTY,COMMENTS" }))
+        .then(function (g) { if (tok !== njTok) return; njMinesLayer.clearLayers(); addNjMines(g); })
+        .catch(function (e) { if (tok === njTok) njKey = ""; layerFail("New Jersey mines", e); });
+    }
+    if (njLandOn) {
+      var off = z >= 15 ? 0.00001 : z === 14 ? 0.00003 : 0.0001;
+      getLive(URL_NJ_LAND, Object.assign({}, plain, { outFields: "NAME_LABEL,FEE_SIMPLE_NAME,PRIMARY_USE,USE_LABEL,MANAGED_BY,OWNERTYPE,ACCESS_TYPE,GISACRES,MUNICIPALITY,COUNTY", maxAllowableOffset: off }))
+        .then(function (g) { if (tok !== njTok) return; njLandLayer.clearLayers(); addNjLand(g); })
+        .catch(function (e) { if (tok === njTok) njKey = ""; layerFail("New Jersey open space", e); });
+    }
+  }
+  map.on("moveend", njSchedule);
   // ---------- Protected land: conservation easements (WeConservePA, through PASDA) ----------
   var CONS_FIELDS = "sitename,esmthldr,eholdtype,purpose,pub_access,duration,est_year,acres_gis,Eval_Cat";
   var CONS_TEXT = "Land under a conservation easement, a deed restriction held by a land trust or a government that limits uses such as building, subdividing or clearing. The land stays private, and the easement does not let the public in unless the deed says so. What is actually allowed is written in the recorded deed, which this map does not show. Outlines come from land trust and government records and can be approximate.";
@@ -6549,13 +6638,13 @@
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
-    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn;
+    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyNjLand").checked = njLandOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
 
   // ---------- Eras view ----------
-  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer]; }
+  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer, njMinesLayer, njLandLayer]; }
   function eraCounts() {
     var n = {};
     polyLayer.eachLayer(function (l) { var k = eraKey(l.feature && l.feature.properties && l.feature.properties.LASTMINED); n[k] = (n[k] || 0) + 1; });
@@ -6653,6 +6742,16 @@
   $("lyLake").onchange = function () {
     lakeOn = this.checked; lsSet("ms_lake", lakeOn ? "1" : "0"); lakeWarned = false;
     if (lakeOn) { lakeLayer.addTo(map); if (map.getZoom() < ZOOM_LAKE) toast("Zoom in a little to see lake depths."); } else map.removeLayer(lakeLayer);
+  };
+  $("lyNjMines").onchange = function () {
+    njMinesOn = this.checked; lsSet("ms_njm", njMinesOn ? "1" : "0");
+    if (njMinesOn) njMinesLayer.addTo(map); else { map.removeLayer(njMinesLayer); njMinesLayer.clearLayers(); }
+    njKey = ""; njLoad();
+  };
+  $("lyNjLand").onchange = function () {
+    njLandOn = this.checked; lsSet("ms_njl", njLandOn ? "1" : "0");
+    if (njLandOn) njLandLayer.addTo(map); else { map.removeLayer(njLandLayer); njLandLayer.clearLayers(); }
+    njKey = ""; njLoad();
   };
   $("lyHillOp").onchange = function () { hillOp = parseFloat(this.value) || 0.6; lsSet("ms_hillop", String(hillOp)); hillLayer.setOpacity(hillOp); };
   $("lyPubTrails").onchange = function () {
@@ -6827,7 +6926,7 @@
   };
   // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
   function legSync() {
-    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, lake: lakeOn };
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, lake: lakeOn, njm: njMinesOn, njl: njLandOn };
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");
