@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.48.1 (2026-12-30)
+- The federal mining claims layer now has two backup servers to try if the main one does not answer.
+
 ## Build 5.48.0 (2026-12-30)
 - The Trails panel has a new Trails near you section. Pick near my location, the middle of the map, or the spot you pressed, tap Find trails, and it lists named public trails within about 4 miles, closest first, with distance, length and who mapped it. State park and forest trails in Pennsylvania, volunteer mapped trails everywhere.
 - Tap a trail and the map zooms out to show all of it, with a card that has its details and a Back to list button. Nothing is copied into My trails.

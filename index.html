@@ -898,7 +898,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.48.0 (nearby trails list)";
+  var BUILD = "build 5.48.1 (claims backup hosts)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5993,7 +5993,7 @@
         rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); return r; } }] },
     { key: "blmclaims", id: "lyClaims", def: false, area: "us", box: US_BOX, label: "Show federal mining claims (BLM, any mineral, gold included, zoom in close)",
       legend: "Federal mining claim, placed to the nearest quarter section (tap for details)", swatch: "background:rgba(249,168,37,.25);border:2px solid #f9a825",
-      parts: [{ label: "Federal mining claims", kind: "poly", hosts: ["https://gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/FeatureServer/0/query"], minZ: 12, fields: "CSE_NAME,BLM_PROD,CSE_DISP,CSE_NR", fieldsFb: "CSE_NAME,CSE_NR",
+      parts: [{ label: "Federal mining claims", kind: "poly", hosts: ["https://gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/FeatureServer/0/query", "https://gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/MapServer/0/query", "https://gis.blm.gov/nlsdb/rest/services/Mining_Claims/MiningClaims/MapServer/1/query"], minZ: 12, fields: "CSE_NAME,BLM_PROD,CSE_DISP,CSE_NR", fieldsFb: "CSE_NAME,CSE_NR",
         style: { color: "#f9a825", weight: 2, fillColor: "#f9a825", fillOpacity: 0.12 },
         note: "From the Bureau of Land Management's mining claim records (public domain). The BLM places each claim only to the nearest quarter section, about 160 acres, so the shape here is NOT the real claim boundary. The true corners are staked on the ground and filed with the BLM state office. Claims can be for any mineral, not only gold. Many are old or inactive, and some have no map shape at all. A claim does not make the land open to the public or to you. Do not dig, pan or camp on a claim that is someone else's. Check with the BLM before you go.",
         title: function (p) { return titleCase(flGet(p, ["cse_name"]) || "Mining claim"); },
