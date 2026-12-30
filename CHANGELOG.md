@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.43.1 (2026-12-30)
+- The map credits (Leaflet, USGS, OpenStreetMap and the others) now fold into a small i button at the bottom left of the map. Tap it to read them, and it closes by itself. The full list stays in the ? panel.
+- The yellow notices under the top strip no longer run underneath the Search, Key and ? squares.
+
 ## Build 5.43.0 (2026-12-30)
 - New layout. The two rows of round buttons at the top are gone. The top now holds one thin strip with the GPS status in green monospace, with Search, Key and the ? button as small squares on the right.
 - A bottom bar holds Layers, Pins, a green Follow button in the middle (it glows while it follows you), Trails and More. More holds Add a pin, Draw, Rocks and gems, and Eras.

@@ -184,6 +184,11 @@
   #status { width:100%; min-height:42px; display:flex; align-items:center; gap:9px; border-radius:12px; background:rgba(10,10,10,.9); border:1px solid #333; color:var(--green); font-family:ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; font-size:12.5px; padding:0 14px; box-shadow:0 6px 18px rgba(0,0,0,.35); }
   #status::before { content:""; flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
   #keyBtn, #helpBtn, #hudSearch { width:46px; height:46px; padding:0; border-radius:12px; background:rgba(10,10,10,.9); border:1px solid #333; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,.35); }
+  #topbar .chip:not(#status) { max-width:calc(100% - 68px); }
+  /* Map credits fold into a small info button. Tap it to read them. The full list is also in the ? panel. */
+  .leaflet-control-attribution:not(.open) { width:30px; height:30px; padding:0; margin:0 0 8px 8px; border-radius:50%; font-size:0; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; background:rgba(10,10,10,.88) !important; border:1px solid #333; }
+  .leaflet-control-attribution:not(.open)::before { content:"i"; font:italic 700 15px Georgia, serif; color:#fff; }
+  .leaflet-control-attribution.open { max-width:calc(100vw - 16px); }
   #hudSearch { position:absolute; right:12px; top:64px; z-index:1001; cursor:pointer; }
   #hudSearch svg { stroke:var(--green); }
   #navbar { position:absolute; left:0; right:0; bottom:0; height:var(--barH); z-index:1100; display:flex; background:#0a0a0a; border-top:1px solid #333; padding:0 6px; }
@@ -861,7 +866,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.43.0 (bottom bar)";
+  var BUILD = "build 5.43.1 (credits button)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1658,6 +1663,18 @@
 
   // ---------- Map and base layers ----------
   var map = L.map("map", { zoomControl: false, attributionControl: true, maxZoom: MAX_ZOOM }).setView(PA_CENTER, 6);
+  (function () {
+    var box = null, timer = null;
+    try { box = map.attributionControl.getContainer(); } catch (e) {}
+    if (!box || !box.addEventListener) return;
+    box.addEventListener("click", function (e) {
+      var open = !/\bopen\b/.test(box.className);
+      if (!open && e.target && e.target.tagName === "A") return;   // a credit link tapped while the credits are open
+      box.className = open ? box.className + " open" : box.className.replace(/\s*\bopen\b/, "");
+      clearTimeout(timer);
+      if (open) timer = setTimeout(function () { box.className = box.className.replace(/\s*\bopen\b/, ""); }, 15000);
+    });
+  })();
   L.control.zoom({ position: "bottomright" }).addTo(map);
   L.control.scale({ position: "bottomleft", metric: false, imperial: true, maxWidth: 120 }).addTo(map);
   // Locate button, stacked above the zoom buttons
