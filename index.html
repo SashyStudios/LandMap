@@ -898,7 +898,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.48.1 (claims backup hosts)";
+  var BUILD = "build 5.49.0 (saved copies for new layers)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1199,6 +1199,12 @@
       { key: "pipes", label: "gas pipelines", urls: [URL_PIPES, URL_PIPES_B, URL_PIPES_C], fields: "*", off: 0.00005, where: "1=1", fixed: true },
       { key: "parcels", label: "property lines", urls: [URL_PARCELS], fields: "PIN,MUNICIPA_1", off: 0.000003, luz: true }
     ];
+    // The state, federal and nationwide layers from the table: each one is saved too, only for areas that touch where the layer works
+    (typeof FL_LAYERS !== "undefined" ? FL_LAYERS : []).forEach(function (e) {
+      e.parts.forEach(function (pt, i) {
+        offLayerList.push({ key: "t_" + e.key + "_" + i, label: pt.label.toLowerCase(), urls: pt.hosts.slice(), fields: pt.fields, where: pt.where, off: pt.kind === "point" ? 0 : 0.00003, box: e.box || null, fixed: !!pt.where });
+      });
+    });
     return offLayerList;
   }
   function offKeyFor(url) {
@@ -1449,7 +1455,7 @@
   // Save (or refresh) an area. ui = { layer(label, i, n), count(k) }. Resolves to { rec, failed, cancelled }.
   function offSave(name, box, existing, ui) {
     var id = existing ? existing.id : "a" + Date.now().toString(36);
-    var layers = offLayers().filter(function (L1) { return !L1.luz || offTouchesLuz(box); });
+    var layers = offLayers().filter(function (L1) { return (!L1.luz || offTouchesLuz(box)) && (!L1.box || (box[0] <= L1.box[1][1] && box[2] >= L1.box[0][1] && box[1] <= L1.box[1][0] && box[3] >= L1.box[0][0])); });
     var rec = existing ? Object.assign({}, existing, { layers: Object.assign({}, existing.layers) }) : { id: id, name: name, box: box, ts: 0, bytes: 0, layers: {} };
     var failed = [], idx = 0, okN = 0;
     offCancel = false; offSaving = true;
@@ -6004,7 +6010,7 @@
         } }] },
     { key: "mrdsgold", id: "lyGold", def: true, area: "us", box: US_BOX, label: "Show gold mines and prospects (USGS records, old and rough, zoom in, stay out)",
       legend: "Gold mine, prospect or occurrence from USGS records (tap for details)", swatch: "background:#ffd600;border:1px solid #7a5c00;border-radius:50%",
-      parts: [{ label: "Gold mines and prospects", kind: "point", hosts: ["https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Mineral_Resources_Data_System_MRDS_Compact_Version/FeatureServer/0/query"], minZ: 10, fields: "SITE_NAME,DEV_STAT,URL,CODE_LIST", fieldsFb: "SITE_NAME,DEV_STAT,URL",
+      parts: [{ label: "Gold mines and prospects", kind: "point", hosts: ["https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Mineral_Resources_Data_System_MRDS_Compact_Version/FeatureServer/0/query", "https://energy.usgs.gov/arcgis/rest/services/Hosted/Mineral_Resource_Data_System/FeatureServer/0/query"], minZ: 10, fields: "SITE_NAME,DEV_STAT,URL,CODE_LIST", fieldsFb: "SITE_NAME,DEV_STAT,URL",
         where: "CODE_LIST LIKE '%AU%'",
         keep: function (p) { var c = String(pickCI(p, "code_list") || "").toUpperCase(); return !c || /(^|[^A-Z])AU([^A-Z]|$)/.test(c); },
         color: "#ffd600", stroke: "#7a5c00", r: 5, cats: ["pit"],
@@ -6147,7 +6153,7 @@
     return getLive(pt.hosts[i], params).catch(function (e) {
       if (i + 1 < pt.hosts.length) return flAsk(pt, i + 1, params);
       if (pt.fieldsFb && params.outFields !== pt.fieldsFb) return flAsk(pt, 0, Object.assign({}, params, { outFields: pt.fieldsFb }));
-      throw e;
+      return offFallback(pt.hosts[0], params, e);
     });
   }
   function flLoad() {

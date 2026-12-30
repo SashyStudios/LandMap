@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.49.0 (2026-12-30)
+- Saved areas now also keep the newer layers (gold records, mining claims, wildfire burn areas, public land, and the Colorado, California and Florida layers) for the places they cover. If the live server is down or you have no signal, the layer shows the saved copy for that area. Saving an area takes a little longer because of the extra layers, and it skips layers that do not cover that area.
+- The gold records layer has a backup server.
+
 ## Build 5.48.1 (2026-12-30)
 - The federal mining claims layer now has two backup servers to try if the main one does not answer.
 
