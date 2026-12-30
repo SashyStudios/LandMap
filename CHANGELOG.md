@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.40.1 (2026-12-30)
+- Fixed the NOAA boat charts layer. The first version asked NOAA for pre-made tiles that its server rejects, so no chart showed. It now asks NOAA's chart display service for chart pictures directly. Charts start showing at zoom 7.
+
 ## Build 5.40.0 (2026-12-30)
 - NOAA boat charts: a new layer in Layers that draws NOAA Office of Coast Survey nautical charts (water depths, channels, markers and hazards) for US coastal waters. Off until you turn it on, uses mobile data, and shows a not-for-navigation notice when you turn it on, in the Key, in the map credit line and in About.
 
