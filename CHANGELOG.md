@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.42.1 (2026-12-30)
+- The in-app browser notice no longer assumes Chrome. On Android its button is now Open in my browser and opens the link in whatever browser the phone uses by default. Copy link and the app's own Open in browser menu remain as backups.
+
 ## Build 5.42.0 (2026-12-30)
 - Links opened inside Messenger, Facebook, Instagram, Snapchat or TikTok now show a notice: those apps use their own browser with its own empty pin list. On Android an Open in Chrome button tries to reopen the same link in Chrome, with a Copy link button as a backup.
 - The card for received pins now warns when you are in one of those browsers, since pins added there stay there only.
