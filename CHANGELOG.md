@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.40.2 (2026-12-30)
+- Boat charts no longer paint NOAA's land color over the map. Only depths, hazards, buoys, lights and boating services draw now, so inland areas keep their normal topo map.
+
 ## Build 5.40.1 (2026-12-30)
 - Fixed the NOAA boat charts layer. The first version asked NOAA for pre-made tiles that its server rejects, so no chart showed. It now asks NOAA's chart display service for chart pictures directly. Charts start showing at zoom 7.
 
