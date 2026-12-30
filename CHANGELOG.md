@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.46.0 (2026-12-30)
+- Also new: past wildfire burn areas since 2000 (US, off by default), and for Colorado earthquake faults, mapped landslides and state park and wildlife area boat ramps. State trust land was left out on purpose because most of it is closed to the public.
+- New gold layer across the US from the USGS old mineral records: mines, prospects and places where gold was noted. On by default, with a note that locations are rough and the sites are dangerous. Tap a dot for the USGS record.
+
 ## Build 5.45.0 (2026-12-30)
 - Colorado is now a covered area. New layers: abandoned mine openings on national forest land (Colorado Geological Survey), oil and gas wells (state), and state parks and wildlife areas (Colorado Parks and Wildlife).
 - New nationwide layer: federal mining claims from the Bureau of Land Management, gold included. Claims are only placed to the nearest quarter section, so the popup says the outline is rough, and claimant names are not requested or shown. It is off until you turn it on.

@@ -609,7 +609,12 @@
     <p>The mine list is mines that report to the state, not every old or abandoned mine, and it does not show who owns or runs them. Abandoned mine locations are not on the map because the state does not publish them openly. Fault lines are drawn at a broad scale and are not a hazard map. Boat launches cover the coast and bays only. A dot or outline is not permission to go there, so check the managing agency first.</p>
     <h4>Colorado</h4>
     <p>Colorado has abandoned mine openings on national forest land, oil and gas wells, and state parks and wildlife areas. They only load over Colorado, they need a signal, and they show when you zoom in to about the neighborhood scale. Mine openings and parks are on by default, and wells are in Layers.</p>
+    <p>Colorado also has state fault lines, mapped landslides and state park and wildlife area boat ramps. Faults and landslides are off until you turn them on and are not hazard maps. Colorado state trust land is left off on purpose, because most of it is closed to the public.</p>
     <p>The mine openings come from a survey of national forest land done in the 1990s. Positions are estimates, many openings are missing, and nothing is shown on private or BLM land. Never enter an old mine. Quarry permits, mine outlines and water wells are not on the map for Colorado yet.</p>
+    <h4>Gold mines and prospects</h4>
+    <p>The Layers list has a gold layer from the US Geological Survey's old mineral records. It shows mines, prospects and places where gold was noted, anywhere in the US. The records were gathered from reports over many decades and the USGS stopped updating them in 2011, so locations can be rough and some sites are missing. Tap a dot for its record on the USGS site. Most of these places are on claims or private land and old workings can kill you, so this is for learning, not for going in.</p>
+    <h4>Wildfire burn areas</h4>
+    <p>The Layers list has a wildfire layer showing federal fire perimeters since 2000, anywhere in the US. It is off until you turn it on. Outlines are rough and small fires can be missing. Burned slopes can slide and flood after rain, so check with the land manager.</p>
     <h4>Federal mining claims</h4>
     <p>The Layers list has a mining claims layer from the Bureau of Land Management. It covers claims for any mineral, gold included, in the western states. The BLM only records each claim to the nearest quarter section, so the outline is a rough area, not the real boundary, and claimant names are not shown. A claim means someone has rights to the minerals. It does not mean you can dig, pan or camp there, so check with the BLM first.</p>
     <h4>Public land across the US</h4>
@@ -661,7 +666,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), Colorado Geological Survey (abandoned mine openings), Colorado Energy and Carbon Management Commission (oil and gas wells), Colorado Parks and Wildlife (state parks and wildlife areas), Bureau of Land Management (mining claims), California Department of Conservation (mines, oil and gas wells, earthquake faults), California State Parks (parks and campgrounds), California Department of Fish and Wildlife (public lands, coastal boat launches), USGS Gap Analysis Project (public land managers), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), Colorado Geological Survey (abandoned mine openings), Colorado Energy and Carbon Management Commission (oil and gas wells), Colorado Parks and Wildlife (state parks, wildlife areas and boat ramps), the National Interagency Fire Center (wildfire burn areas), the Nevada Bureau of Mines and Geology for the Colorado Geological Survey (faults), Bureau of Land Management (mining claims), US Geological Survey (old mine and prospect records), California Department of Conservation (mines, oil and gas wells, earthquake faults), California State Parks (parks and campgrounds), California Department of Fish and Wildlife (public lands, coastal boat launches), USGS Gap Analysis Project (public land managers), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -881,7 +886,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.45.0 (Colorado, mining claims)";
+  var BUILD = "build 5.46.0 (gold mines and prospects)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5985,6 +5990,21 @@
           flRowIf(r, "Kind", titleCase(flGet(p, ["blm_prod"]))); flRowIf(r, "Status", titleCase(flGet(p, ["cse_disp"]))); flRowIf(r, "BLM case number", flGet(p, ["cse_nr"]));
           return r;
         } }] },
+    { key: "mrdsgold", id: "lyGold", def: true, area: "us", box: US_BOX, label: "Show gold mines and prospects (USGS records, old and rough, zoom in, stay out)",
+      legend: "Gold mine, prospect or occurrence from USGS records (tap for details)", swatch: "background:#ffd600;border:1px solid #7a5c00;border-radius:50%",
+      parts: [{ label: "Gold mines and prospects", kind: "point", hosts: ["https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Mineral_Resources_Data_System_MRDS_Compact_Version/FeatureServer/0/query"], minZ: 10, fields: "SITE_NAME,DEV_STAT,URL,CODE_LIST", fieldsFb: "SITE_NAME,DEV_STAT,URL",
+        where: "CODE_LIST LIKE '%AU%'",
+        keep: function (p) { var c = String(pickCI(p, "code_list") || "").toUpperCase(); return !c || /(^|[^A-Z])AU([^A-Z]|$)/.test(c); },
+        color: "#ffd600", stroke: "#7a5c00", r: 5, cats: ["pit"],
+        note: "From the US Geological Survey's Mineral Resources Data System (public domain), built from old reports. The USGS stopped updating it in 2011. Locations are often rough and some are wrong by a mile or more. A dot can be a big mine, a small prospect hole or only a place where gold was noted. Most of these sites are on claims or private land, and old workings have bad air, weak ground and hidden shafts. Never go in. Sites in some counties may be missing.",
+        title: function (p) { return titleCase(flGet(p, ["site_name"]) || "Gold site"); },
+        link: function (p) { return flGet(p, ["url"]); },
+        rows: function (p) {
+          var r = [], d = String(flGet(p, ["dev_stat"]) || "");
+          var k = { "Producer": "Working mine when recorded", "Past Producer": "Mine that has produced, closed when recorded", "Prospect": "Prospect (test digging, never a full mine)", "Occurrence": "Occurrence (gold noted, no mine)", "Plant": "Processing plant", "Unknown": "Status unknown" }[d];
+          r.push("Kind: " + (k || d || "Status unknown"));
+          return r;
+        } }] },
     { key: "coaml", id: "lyCoAml", def: true, area: "co", box: CO_BOX, label: "Show Colorado abandoned mine openings (national forest land, 1990s survey, zoom in, stay out)",
       legend: "Colorado abandoned mine opening on national forest land (tap for details)", swatch: "background:#d32f2f;border:1px solid #5d0000;border-radius:50%",
       parts: [{ label: "Colorado abandoned mine openings", kind: "point", hosts: ["https://cgsarcimage.mines.edu/arcgis/rest/services/AML/CGS_USFS_AML/MapServer/1/query"], minZ: 12, fields: "SITENAME_1,HTYPE,COMMOD_T,CONDITION,HAZ_RATING,COMMENTS", fieldsFb: "SITENAME_1,HTYPE",
@@ -6012,6 +6032,38 @@
         note: "From Colorado Parks and Wildlife through the state's GIS office. Boundaries are for reference and are not official property lines. Parks and wildlife areas can need a pass, a permit or a fee, close for seasons, and have their own rules on camping, fires, dogs and hunting. Check Colorado Parks and Wildlife before you go.",
         title: function (p) { return titleCase(flGet(p, ["propname"]) || "State park or wildlife area"); },
         rows: function () { return []; } }] },
+    { key: "firehist", id: "lyFire", def: false, area: "us", box: US_BOX, label: "Show wildfire burn areas since 2000 (federal records, zoom in)",
+      legend: "Past wildfire burn area (tap for details)", swatch: "background:rgba(229,57,53,.2);border:2px solid #c62828",
+      parts: [{ label: "Wildfire burn areas", kind: "poly", hosts: ["https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query"], minZ: 9, fields: "INCIDENT,FIRE_YEAR_INT,GIS_ACRES", fieldsFb: "INCIDENT,FIRE_YEAR_INT",
+        where: "FIRE_YEAR_INT>=2000",
+        style: { color: "#c62828", weight: 2, fillColor: "#e53935", fillOpacity: 0.16 },
+        note: "From the National Interagency Fire Center's fire history, which gathers perimeters from the Forest Service, BLM, Park Service and other federal agencies. Outlines are rough, small fires may be missing, and the year is when the fire started. Burned slopes can slide, drop trees and flood after rain, so check with the land manager before you go.",
+        title: function (p) { var n = flGet(p, ["incident"]), y = pickCI(p, "fire_year_int"); return (n ? titleCase(n) : "Wildfire") + (isNum(y) && y > 1900 ? " (" + y + ")" : ""); },
+        rows: function (p) { var r = [], ac = Number(pickCI(p, "gis_acres")); if (ac > 0) r.push("About " + fmtAcres(ac) + " acres"); return r; } }] },
+    { key: "cofault", id: "lyCoFault", def: false, area: "co", box: CO_BOX, label: "Show Colorado earthquake faults (state geological survey, zoom in)",
+      legend: "Colorado fault that has moved in the last 2.6 million years (tap for details)", swatch: "background:none;border-top:3px solid #d81b60",
+      parts: [{ label: "Colorado faults", kind: "line", hosts: ["https://web2.nbmg.unr.edu/ArcGIS/rest/services/CO_Data/COActiveFaults/MapServer/0/query"], minZ: 8, fields: "Name,IntervalSinceMovement,PositionAccuracy,MovementType", fieldsFb: "Name",
+        note: "From the Colorado Geological Survey, provided by the Nevada Bureau of Mines and Geology. Fault lines are drawn at a broad scale and can be off by a lot. These faults have moved in the geologic recent past, which is a very long time in human terms. This is not a hazard map or a guide for buying or building.",
+        title: function (p) { return flGet(p, ["name"]) || "Fault"; },
+        lineColor: function () { return "#d81b60"; },
+        rows: function (p) { var r = []; flRowIf(r, "Last moved", flGet(p, ["intervalsincemovement"])); flRowIf(r, "Kind of movement", titleCase(flGet(p, ["movementtype"]))); flRowIf(r, "Position accuracy", flGet(p, ["positionaccuracy"])); return r; } }] },
+    { key: "colslide", id: "lyCoSlide", def: false, area: "co", box: CO_BOX, label: "Show Colorado mapped landslides (state geological survey, zoom in)",
+      legend: "Colorado mapped landslide (tap for details)", swatch: "background:rgba(121,85,72,.25);border:2px solid #5d4037",
+      parts: [{ label: "Colorado landslides (LiDAR maps)", kind: "poly", hosts: ["https://cgsarcimage.mines.edu/arcgis/rest/services/cgs_services/Colorado_landslide_inventory_new/MapServer/0/query"], minZ: 11, fields: "*",
+        style: { color: "#5d4037", weight: 1.5, fillColor: "#795548", fillOpacity: 0.22 },
+        note: "From the Colorado Geological Survey's landslide inventory (updated 2015), compiled from LiDAR and other maps. It shows ground that has slid, not every slope that could. A missing outline does not mean a slope is safe. This is not a hazard map or a guide for buying or building.",
+        title: function () { return "Mapped landslide"; }, rows: function () { return ["Source: LiDAR maps"]; } },
+        { label: "Colorado landslides (24K maps)", kind: "poly", hosts: ["https://cgsarcimage.mines.edu/arcgis/rest/services/cgs_services/Colorado_landslide_inventory_new/MapServer/1/query"], minZ: 11, fields: "*",
+        style: { color: "#5d4037", weight: 1.5, fillColor: "#795548", fillOpacity: 0.22 },
+        note: "From the Colorado Geological Survey's landslide inventory (updated 2015), compiled from 1:24,000 geologic maps. It shows ground that has slid, not every slope that could. A missing outline does not mean a slope is safe. This is not a hazard map or a guide for buying or building.",
+        title: function () { return "Mapped landslide"; }, rows: function () { return ["Source: 24K geologic maps"]; } }] },
+    { key: "coboat", id: "lyCoBoat", def: true, area: "co", box: CO_BOX, label: "Show Colorado state park and wildlife area boat ramps (state list, zoom in)",
+      legend: "Colorado Parks and Wildlife boat ramp (tap for details)", swatch: "background:#039be5;border:1px solid #01579b;border-radius:50%",
+      parts: [{ label: "Colorado boat ramps", kind: "point", hosts: ["https://ndismaps.nrel.colostate.edu/arcgis/rest/services/HuntingAtlas/HuntingAtlas_Base_Map/MapServer/55/query"], minZ: 11, fields: "PROPNAME,FAC_NAME,TYPE_DETAIL,HANDI_ACCESS,CONDITION", fieldsFb: "PROPNAME,FAC_NAME",
+        color: "#039be5", stroke: "#01579b", r: 5,
+        note: "From Colorado Parks and Wildlife. It covers ramps at state parks and wildlife areas only, not every ramp on federal or private lakes, and it was compiled from aerial photos. Ramps close for low water, ice and seasons, and some need a pass or an inspection for invasive mussels. Check with the park before you go.",
+        title: function (p) { return titleCase(flGet(p, ["fac_name"]) || "Boat ramp"); },
+        rows: function (p) { var r = []; flRowIf(r, "Park or area", titleCase(flGet(p, ["propname"]))); flRowIf(r, "Detail", titleCase(flGet(p, ["type_detail"]))); flRowIf(r, "Condition noted", titleCase(flGet(p, ["condition"]))); return r; } }] },
     { key: "padus", id: "lyPadus", def: false, area: "us", box: US_BOX, label: "Show public land managers across the US (BLM, Forest Service, Park Service, state and local, zoom in)",
       legend: "Public land by manager: yellow BLM, green Forest Service, brown Park Service, teal Fish and Wildlife, purple military, blue other (tap for details)", swatch: "background:rgba(92,107,192,.2);border:2px solid #5c6bc0",
       parts: [{ label: "Public land managers", kind: "poly", hosts: ["https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0/query"], minZ: 10, fields: "Unit_Nm,Mang_Name,Mang_Type,Des_Tp,Pub_Access,GIS_Acres,Category",
@@ -6040,6 +6092,7 @@
       (g.features || []).forEach(function (f) {
         if (!f.geometry || f.geometry.type !== "Point") return;
         var c = f.geometry.coordinates, p = f.properties || {};
+        if (pt.keep && !pt.keep(p)) return;
         plainDot([c[1], c[0]], pt.color, pt.stroke, pt.r || 5, pt.rows(p), pt.title(p), pt.cats || null, pt.note).addTo(pt.lg);
       });
       return;
@@ -6076,6 +6129,7 @@
       e.parts.forEach(function (pt) {
         if (!e.on || z < pt.minZ || !b.intersects(L.latLngBounds(e.box || FL_BOX))) { pt.lg.clearLayers(); pt.tok++; return; }
         var tok = ++pt.tok, params = Object.assign({}, base, { outFields: pt.fields });
+        if (pt.where) params.where = pt.where;
         if (pt.kind !== "point") params.maxAllowableOffset = off;
         flAsk(pt, 0, params)
           .then(function (g) { if (tok !== pt.tok) return; pt.lg.clearLayers(); flAdd(pt, g); })
