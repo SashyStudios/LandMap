@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.37.1 (2026-12-29)
+- Outside the United States the map no longer asks the state and federal data services for anything, so the "still loading" message for water wells, wetlands and springs no longer appears there. Public trails from OpenStreetMap still load anywhere.
+- Rock lookups outside Pennsylvania now say the rock map only covers Pennsylvania so far, instead of saying no rock unit is recorded.
+- The "Property lines are off" line no longer shows on the card for a spot outside the United States.
+
 ## Build 5.37.0 (2026-12-29)
 - Sun and moon: the card for a pressed spot now shows today's first light, sunrise, sunset and last light for that spot, in your phone's time zone, plus the moon's phase and how much of it is lit. Worked out on the phone from the date and the spot, so it works with no signal and anywhere in the world.
 - Coordinate format: a new setting in Layers switches how spots are shown and copied between decimal degrees, degrees and decimal minutes (many handheld GPS units), degrees minutes seconds, and UTM grid. Links to a spot still carry exact decimal degrees.

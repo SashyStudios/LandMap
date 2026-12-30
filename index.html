@@ -777,7 +777,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.37.0 (sun and moon times, coordinate formats, pin export to GPX)";
+  var BUILD = "build 5.37.1 (no US-only loading outside the US, honest rock messages abroad)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1951,13 +1951,18 @@
     var lon = ll.lng, lat = ll.lat;
     return { f: "json", geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: "4326", layers: "all", tolerance: String(tol), mapExtent: (lon - 0.01) + "," + (lat - 0.01) + "," + (lon + 0.01) + "," + (lat + 0.01), imageDisplay: "400,400,96", returnGeometry: "false" };
   }
+  // Only Pennsylvania has a rock map so far, so a spot elsewhere gets an honest answer instead of "no rock unit"
+  function noRockText(ll) {
+    if (ll && typeof ll.lat === "number" && !regionHasPoint("pa", ll.lat, ll.lng)) return "The rock map only covers Pennsylvania so far, so there is no rock information for this spot yet.";
+    return "No rock unit is recorded here on the state map.";
+  }
   // First choice: ask the same state map service that draws the colors what is under the tapped spot
   function bedLookupIdentify(ll) {
     return Promise.all([getJSON(URL_GEO + "/identify", idParams(ll, 2)), loadGeoLegend().catch(function () { return []; })]).then(function (a) {
       var res = a[0].results || [], legend = a[1] || [];
       var fault = res.some(function (r) { return /fault/i.test(String(r.layerName || "")); });
       var hit = ownAge(res)[0];
-      if (!hit) return fault ? "No rock unit found here. A mapped fault line is very close." : "No rock unit is recorded here on the state map.";
+      if (!hit) return fault ? "No rock unit found here. A mapped fault line is very close." : noRockText(ll);
       var at = hit.attributes || {}, rows = [], chip = "", seen = {};
       legend.forEach(function (ly) { if (ly.layerId === hit.layerId) { var gs = legendGroups(ly); if (gs.length === 1) chip = swatchImg(gs[0]) + " "; } });
       rows.push("Rock age: " + chip + esc(ci(at, "age") || hit.layerName));
@@ -1976,7 +1981,7 @@
   function bedLookupPasda(ll) {
     return getJSON(URL_BEDQ, { f: "json", geometry: ll.lng + "," + ll.lat, geometryType: "esriGeometryPoint", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "NAME,LITH2,LITH3,L_DESC", returnGeometry: "false" }).then(function (g) {
       var f = (g.features || [])[0];
-      if (!f) return "No rock unit is recorded here on the state map.";
+      if (!f) return noRockText(ll);
       var a = f.attributes || {}, rows = [], nm = ci(a, "name"), l2 = ci(a, "lith2"), l3 = ci(a, "lith3"), ds = ci(a, "l_desc");
       if (nm) rows.push("Rock unit: " + esc(nm));
       if (l2) rows.push("Rock type: " + esc(l2));
@@ -2747,7 +2752,7 @@
     } else {
       $("cardTitle").textContent = "Selected spot";
       $("cardSub").textContent = coordFmt === "dec" ? t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5) : coordText(t.ll.lat, t.ll.lng);
-      $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t) + lakeChip(t);
+      $("cardChips").innerHTML = (noOutlineText(t.ll) ? '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" : "") + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t) + lakeChip(t);
     }
     $("cardChips").innerHTML += areaChip(t);
     try { $("cardSun").textContent = sunMoonText(t.ll.lat, t.ll.lng); } catch (e) { $("cardSun").textContent = ""; }
@@ -2760,6 +2765,7 @@
   }
   // Why there is no parcel card for a pressed spot. Zoomed far out the property lines are simply not loaded yet.
   function noOutlineText(ll) {
+    if (!inUS(ll.lat, ll.lng) && !showAllLayers) return "";
     if (!parcelsOn) return "Property lines are off. Turn them on in Layers to select a whole parcel.";
     var inLuz = ll.lng > LUZ_BOX[0] && ll.lng < LUZ_BOX[2] && ll.lat > LUZ_BOX[1] && ll.lat < LUZ_BOX[3];
     if (!inLuz) return "No property outline here (Luzerne County only)";
@@ -4996,7 +5002,7 @@
     out.push('<span class="mute">' + esc("Based on the state rock map, not on collector records. Recorded USGS mineral spots are shown only when one is within about 25 miles.") + "</span>");
     if (rk.length) {
       if (rock && rock.err) out.push("Could not check the rock here right now.");
-      else if (!rock || !rock.hit) out.push("No rock unit is recorded here on the state map.");
+      else if (!rock || !rock.hit) out.push(noRockText(ll));
       else {
         var nm = rock.hit.value && rock.hit.value !== "Null" ? String(rock.hit.value) : String(rock.hit.layerName || "Unnamed unit");
         var at = rock.hit.attributes || {}, ageTx = String(ci(at, "age") || rock.hit.layerName || "");
@@ -5123,7 +5129,9 @@
     // Old dots stay on screen until the first new result for that layer arrives
     function fresh(layer) { var id = L.stamp(layer); if (!cleared[id]) { cleared[id] = 1; layer.clearLayers(); } }
 
-    if (mineOk) {
+    // Outside the United States every state and federal layer is skipped, so nothing waits on services that cannot answer
+    var abroad = !showAllLayers && !mapInUS();
+    if (mineOk && !abroad) {
       mineBusy += eraOn ? 1 : 3; mineFailed = false; mineCover = b;
       // Ask for a wider box when the overlay is shifted so nothing is cut off at the screen edge
       var q1 = inv(b.getSouth(), b.getWest()), q2 = inv(b.getNorth(), b.getEast()), q3 = inv(b.getSouth(), b.getEast()), q4 = inv(b.getNorth(), b.getWest());
@@ -5145,6 +5153,13 @@
 
     // Eras view shows only the mine outlines, so nothing else is asked for
     if (eraOn) return;
+    if (abroad) {
+      if (ptOn && z >= ZOOM_TRAILS) {
+        if (z >= ZOOM_OSMTR) track("public trails", trailsAsk({}, b, true, true))
+          .then(function (r) { if (tok !== viewTok) return; fresh(ptLayer); addTrails(r); }).catch(function (e) { layerFail("Public trails", e); });
+      }
+      return;
+    }
     // Other state layers use their own published positions, so the mine alignment is not applied to them
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
     if (amlOn && ptsOk) {
@@ -6254,13 +6269,14 @@
     var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
     return "[out:json][timeout:25];way[\"highway\"~\"^(path|footway|cycleway|bridleway)$\"][\"name\"][\"footway\"!~\"^(sidewalk|crossing)$\"][\"access\"!~\"^(private|no)$\"](" + bb + ");out geom tags " + OSM_TR_MAX + ";";
   }
-  function trailsAsk(base, b, withOsm) {
-    var f = trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
-    var k = trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
+  function trailsAsk(base, b, withOsm, osmOnly) {
+    var f = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
+    var k = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
     var o = withOsm ? getLive(URL_OSM_TRAILS, { data: osmQuery(b) }, true) : Promise.resolve(null);
     function wrap(pr) { return pr.then(function (g) { return { g: g }; }, function (e) { return { e: e }; }); }
     return Promise.all([wrap(f), wrap(k), wrap(o)]).then(function (r) {
-      if (r[0].e && r[1].e && (!withOsm || r[2].e)) throw r[0].e;
+      if (!osmOnly && r[0].e && r[1].e && (!withOsm || r[2].e)) throw r[0].e;
+      if (osmOnly && r[2].e) throw r[2].e;
       return { forest: r[0].g || null, park: r[1].g || null, osm: r[2].g || null, osmFailed: !!(withOsm && r[2].e) };
     });
   }
