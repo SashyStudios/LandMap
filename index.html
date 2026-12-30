@@ -249,6 +249,7 @@
   <div data-ly="boat"><i style="background:#039be5;border:1px solid #01579b;border-radius:50%"></i>Boat launch or fishing access, rules and fees vary (tap for details)</div>
   <div data-ly="njm"><i style="background:#d81b60;border:1px solid #560027;border-radius:50%"></i>New Jersey abandoned mine, location may be general (tap for details)</div>
   <div data-ly="njl"><i style="background:rgba(0,150,136,.18);border:2px dashed #00695c"></i>New Jersey protected open space (tap for details)</div>
+  <div data-ly="charts"><i style="background:linear-gradient(90deg,#e8f1fb,#a9d3f5,#f5ecc0)"></i>NOAA boat chart: blue tints are shallow water, numbers are depths from past surveys. Not for navigation.</div>
   <div data-ly="world"><i style="background:linear-gradient(90deg,#8bc34a,#ffb74d,#ba68c8,#4fc3f7)"></i>World rock map: colors show rock type and age. Tap a spot for the rock name.</div>
   <div data-ly="hill"><i style="background:linear-gradient(90deg,#fff,#444);border:1px solid #888"></i>Terrain shading: dark sides of bumps and cuts (USGS lidar)</div>
   <div id="legFind" style="display:none"></div>
@@ -408,6 +409,7 @@
       <option value="0.75">Strong</option>
     </select>
     <div id="lyGroundNote" style="font-size:12px;color:var(--mute);margin:2px 0 8px;display:none"></div>
+    <label class="chk"><input type="checkbox" id="lyCharts"> Show NOAA boat charts (water depths, channels and hazards for US coastal waters, NOT for navigation, uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyWorld"> Show the world rock map (rock type and age anywhere, tap a spot for the name, uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHill"> Show terrain shading (USGS lidar, zoom in, shows bumps and cuts in the ground, uses mobile data)</label>
     <label>Terrain shading strength</label>
@@ -530,6 +532,9 @@
     <h4>New Jersey</h4>
     <p>Two layers cover New Jersey: the state's list of abandoned mines (copper, iron, zinc and others, shown as dots) and protected open space (state, local and nonprofit parks, forests and preserves). They only load when the map is over New Jersey and zoomed in to about the 1 mile scale. Mine dots show specific and general locations, so a dot can be off. Open space outlines are not property surveys, and being on this map does not mean the public may enter, so check with the managing agency. Stay out of old mines.</p>
     <p>These layers were developed using New Jersey Department of Environmental Protection Geographic Information System digital data, but this secondary product has not been verified by NJDEP and is not state-authorized or endorsed.</p>
+    <h4>Boat charts</h4>
+    <p>The boat charts layer draws NOAA's nautical charts over the map: water depths, channels, markers and hazards for US coastal waters. It is off until you turn it on in Layers, and it uses mobile data. The data comes from the NOAA Office of Coast Survey, which dedicates the data it acquires to the public domain.</p>
+    <p>These charts are not for navigation. Depths come from past surveys, and sandbars, flats and channels move, especially after storms. NOAA says its chart viewers and services are not certified for navigation. Before you take a boat out, use current official charts and local knowledge, and watch your depth sounder.</p>
     <h4>Florida</h4>
     <p>Florida has its own layers: springs, wildlife management areas and their entrances, state parks and their entrances, state forests, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes and lake depth lines. They only load over Florida, they need a signal, and most start showing when you zoom in to about the neighborhood scale to keep the phone quick. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers.</p>
     <p>Property lines are also available for Lee County, Florida, from the county GIS and the Lee County Property Appraiser. They only show the line, the parcel number, the land use, the zoning and the size. Owner names, addresses and tax values are not requested. They are off until you turn them on, and they appear when you zoom in close.</p>
@@ -581,7 +586,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -786,7 +791,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.39.1 (Florida forests, Lee County parcels)";
+  var BUILD = "build 5.40.0 (NOAA boat charts)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1767,6 +1772,20 @@
     if (hillBad >= 4 && hillOk === 0 && !hillWarned) { hillWarned = true; toast("Terrain shading did not load. The USGS server may be busy or you have no signal. Move the map to try again."); }
   });
   if (hillOn) hillLayer.addTo(map);
+  // NOAA boat charts: NOAA Office of Coast Survey chart tiles (public domain data, not certified for navigation).
+  var URL_CHARTS = "https://gis.charttools.noaa.gov/arcgis/rest/services/MarineChart_Services/NOAACharts/MapServer/WMTS/tile/1.0.0/MarineChart_Services_NOAACharts/default/GoogleMapsCompatible/{z}/{y}/{x}.png";
+  var chartsOn = lsGet("ms_charts", "0") === "1";
+  map.createPane("charts"); map.getPane("charts").style.zIndex = 252; map.getPane("charts").style.pointerEvents = "none";
+  var chartsLayer = L.tileLayer(URL_CHARTS, { pane: "charts", minZoom: 5, maxZoom: MAX_ZOOM, maxNativeZoom: 16, opacity: 0.85, errorTileUrl: BLANK_TILE, attribution: 'Charts: <a href="https://nauticalcharts.noaa.gov" target="_blank" rel="noopener">NOAA Office of Coast Survey</a>, not for navigation' });
+  var chartsOk = 0, chartsBad = 0, chartsWarned = false;
+  chartsLayer.on("loading", function () { chartsOk = 0; chartsBad = 0; });
+  chartsLayer.on("tileload", function () { chartsOk++; });
+  chartsLayer.on("tileerror", function () {
+    chartsBad++;
+    if (navigator.onLine === false) return;
+    if (chartsBad >= 4 && chartsOk === 0 && !chartsWarned) { chartsWarned = true; toast("The boat charts did not load. The NOAA server may be busy, you have no signal, or this spot has no chart. Move the map to try again."); }
+  });
+  if (chartsOn) chartsLayer.addTo(map);
   // World rock map: Macrostrat tiles (CC BY 4.0). Pane sits between the ground colors and the terrain shading.
   var URL_WORLD = "https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png", URL_WORLD_API = "https://macrostrat.org/api/v2/geologic_units/map";
   var worldOn = lsGet("ms_world", "0") === "1";
@@ -5569,7 +5588,7 @@
     { ids: ["lyWells"], key: "wells", areas: ["pa"] }, { ids: ["lyWater"], areas: ["pa"] },
     { ids: ["lyPipes"], key: "pipes", areas: ["pa"] }, { ids: ["lyParcels"], areas: ["luz"] },
     { ids: ["lyNjMines"], key: "njm", areas: ["nj"] }, { ids: ["lyNjLand"], key: "njl", areas: ["nj"] },
-    { ids: ["lyFlood"], key: "flood", areas: ["us"] }, { ids: ["lyWet"], key: "wet", areas: ["us"] }, { ids: ["lySprings"], key: "springs", areas: ["us"] },
+    { ids: ["lyCharts"], key: "charts", areas: ["us"] }, { ids: ["lyFlood"], key: "flood", areas: ["us"] }, { ids: ["lyWet"], key: "wet", areas: ["us"] }, { ids: ["lySprings"], key: "springs", areas: ["us"] },
     { ids: ["lyHill", "lyHillOp"], key: "hill", areas: ["us"] }, { ids: ["lyGround", "lyGroundOp", "lyGroundNote"], areas: ["us"] }
   ];
 
@@ -7272,7 +7291,7 @@
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
-    $("lyWorld").checked = worldOn; $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyBoat").checked = boatOn; $("lyNjLand").checked = njLandOn;
+    $("lyWorld").checked = worldOn; $("lyCharts").checked = chartsOn; $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyBoat").checked = boatOn; $("lyNjLand").checked = njLandOn;
     FL_LAYERS.forEach(function (e) { $(e.id).checked = e.on; });
     show("pLayers", true);
   };
@@ -7369,6 +7388,10 @@
   $("lyPub").onchange = function () {
     pubOn = this.checked; lsSet("ms_pub", pubOn ? "1" : "0");
     if (pubOn) { pubLayer.addTo(map); reloadData(); } else { map.removeLayer(pubLayer); pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+  };
+  $("lyCharts").onchange = function () {
+    chartsOn = this.checked; lsSet("ms_charts", chartsOn ? "1" : "0"); chartsWarned = false;
+    if (chartsOn) { chartsLayer.addTo(map); toast("NOAA charts show depths from past surveys. Sandbars and channels move. Not for navigation."); } else map.removeLayer(chartsLayer);
   };
   $("lyWorld").onchange = function () {
     worldOn = this.checked; lsSet("ms_world", worldOn ? "1" : "0"); worldWarned = false;
@@ -7572,7 +7595,7 @@
   };
   // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
   function legSync() {
-    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, world: worldOn, lake: lakeOn, boat: boatOn, njm: njMinesOn, njl: njLandOn };
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, charts: chartsOn, world: worldOn, lake: lakeOn, boat: boatOn, njm: njMinesOn, njl: njLandOn };
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");

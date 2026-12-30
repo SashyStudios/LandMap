@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.40.0 (2026-12-30)
+- NOAA boat charts: a new layer in Layers that draws NOAA Office of Coast Survey nautical charts (water depths, channels, markers and hazards) for US coastal waters. Off until you turn it on, uses mobile data, and shows a not-for-navigation notice when you turn it on, in the Key, in the map credit line and in About.
+
 ## Build 5.39.1 (2026-12-29)
 - Florida state forests (Florida Forest Service) added to the Florida layers, on by default.
 - Property lines for Lee County, Florida (Lee County GIS and the Lee County Property Appraiser): the line, parcel number, land use, zoning and size only. Owner names, addresses, sale prices and tax values are not requested. Off until you turn it on in Layers, and it shows when you zoom in close over Lee County.
