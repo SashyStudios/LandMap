@@ -368,7 +368,7 @@
     <p style="font-size:12px;color:var(--mute);margin:-4px 0 8px" id="buildTag"></p>
     <p>We are doing the best we can with the data we have been given. This map is only as accurate as what has been reported.</p>
     <p>Old mine maps are missing workings, have position errors, and depth numbers are estimates. Never use this app to decide whether it is safe to dig, build, enter an opening, or walk on unstable ground. Stay out of mine openings and off subsiding ground.</p>
-    <p>Call 811 at least three business days before any digging. This app does not show most utility lines. The gas pipelines it draws are approximate, and any other utility marks are only what people entered.</p>
+    <p>Before any digging, have buried utility lines marked. In the United States, call 811 at least three business days ahead. Elsewhere, contact your local utility companies or the authority that handles dig safety. This app does not show most utility lines. The gas pipelines it draws are approximate, and any other utility marks are only what people entered.</p>
     <div class="btns"><button class="btn" id="ok">I understand</button></div>
   </div>
 </div>
@@ -379,7 +379,7 @@
     <h2>Layers</h2>
     <label>Base map</label>
     <select id="lyBase">
-      <option value="auto">Auto (topo, satellite when zoomed in)</option>
+      <option value="auto">Auto (topo in the US, street map elsewhere, satellite when zoomed in)</option>
       <option value="topo">Topo only</option>
       <option value="sat">Satellite only</option>
       <option value="usat">Satellite, USGS (to compare)</option>
@@ -452,7 +452,7 @@
   <div class="card">
     <h2>Welcome</h2>
     <p>This map shows land information for any spot you choose in Pennsylvania, plus a few New Jersey layers: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
-    <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe. Call 811 before digging.</p>
+    <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe. Call 811 (United States) or your local dig safety authority before digging.</p>
     <p>Press and hold the map to learn about a spot or a property.</p>
     <p style="margin-bottom:4px"><b>What the buttons do</b></p>
     <p style="margin:0 0 6px"><b>Follow:</b> the map follows your phone's location, and the panel at the bottom shows what is under you.</p>
@@ -581,7 +581,7 @@
       <label>Kind</label>
       <select id="fKind"></select>
     </div>
-    <div id="fUtilWarn" class="warnbox" style="display:none">Utility locations here are marked by whoever entered them. They are approximate, can be wrong, and may be out of date. This is not a substitute for calling 811 before you dig.</div>
+    <div id="fUtilWarn" class="warnbox" style="display:none">Utility locations here are marked by whoever entered them. They are approximate, can be wrong, and may be out of date. This is not a substitute for calling 811 (United States) or your local dig safety authority before you dig.</div>
     <label>Status</label>
     <select id="fStatus">
       <option value="confirmed">Confirmed</option>
@@ -608,7 +608,7 @@
     <div id="fAvg"></div>
     <div id="fWarn"></div>
     <div id="fShapeInfo" style="display:none;font-size:12px;color:var(--mute);margin-top:6px">To change the outline of a drawn shape, delete it and draw it again.</div>
-    <div class="note811">Call 811 before any digging. This app does not show most utility lines. Pipelines are approximate, and utility pins are only what someone entered.</div>
+    <div class="note811">Call 811 (United States) or your local dig safety authority before any digging. This app does not show most utility lines. Pipelines are approximate, and utility pins are only what someone entered.</div>
     <div id="fPointTools">
       <div class="btns">
         <button class="btn alt" id="fHere">Average my GPS</button>
@@ -642,7 +642,7 @@
     <div id="dBy" style="font-size:13px;color:var(--mute);margin-top:4px"></div>
     <div id="walk"><div id="arrow">&#9650;</div><div><b id="dDist">...</b><div id="dBear" style="color:var(--mute);font-size:13px"></div></div></div>
     <div id="dNote" style="white-space:pre-wrap;line-height:1.45"></div>
-    <div id="dUtilWarn" class="warnbox" style="display:none">Entered by the person who added it. Approximate and may be wrong or out of date. Call 811 before you dig.</div>
+    <div id="dUtilWarn" class="warnbox" style="display:none">Entered by the person who added it. Approximate and may be wrong or out of date. Call 811 (United States) or your local dig safety authority before you dig.</div>
     <img id="dPhoto" alt="" style="display:none">
     <div id="dPhotoMeta"></div>
     <div id="dLoc" style="font-size:12px;color:var(--mute);margin-top:8px"></div>
@@ -761,7 +761,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.35.1 (satellite falls back to USGS imagery if Esri fails)";
+  var BUILD = "build 5.36.0 (worldwide search and a working map outside the US)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -868,6 +868,15 @@
   var ZONE_M = 152;             // about 500 ft "trust" circle around matched entrances
   var MAX_ZOOM = 24;            // about 10 ft across a typical phone screen
   var AUTO_SAT_ZOOM = 17;       // auto mode switches from topo to satellite at this zoom
+  // Rough outline of the lower 48 states plus boxes for Alaska, Hawaii and Puerto Rico. The USGS topo map only covers the United States,
+  // so outside this outline the map uses the street map instead. Coarse on purpose: the map picture can always be chosen by hand.
+  var US_POLY = [[49.0,-123.3],[49.0,-95.15],[49.4,-94.8],[48.9,-94.6],[48.1,-89.5],[46.9,-84.9],[46.5,-84.4],[45.4,-82.6],[43.0,-82.4],[42.3,-83.1],[42.0,-82.5],[42.5,-80.5],[42.9,-79.2],[43.3,-79.1],[43.7,-77.0],[44.1,-76.3],[44.9,-75.3],[45.0,-74.7],[45.0,-71.5],[45.3,-71.1],[46.9,-70.0],[47.45,-69.2],[47.35,-68.3],[46.5,-67.8],[45.9,-67.8],[45.2,-67.4],[44.8,-66.95],[41.5,-69.0],[38.0,-73.5],[35.0,-74.5],[31.0,-79.0],[28.0,-79.5],[25.2,-79.7],[24.2,-80.8],[24.2,-82.2],[25.2,-82.9],[27.8,-83.5],[29.3,-84.2],[29.0,-85.5],[29.0,-88.5],[28.7,-89.8],[28.7,-91.5],[28.8,-93.5],[27.5,-96.5],[25.8,-96.9],[25.96,-97.15],[26.1,-98.0],[27.5,-99.5],[28.7,-100.5],[29.8,-101.4],[29.5,-102.7],[29.0,-103.1],[29.8,-104.5],[31.0,-106.0],[31.7,-106.55],[31.7,-108.2],[31.33,-108.2],[31.33,-111.07],[32.5,-114.8],[32.53,-117.12],[32.0,-118.5],[34.0,-121.5],[40.3,-125.0],[46.0,-124.8],[48.4,-125.0]];
+  var US_BOXES = [[51.0,-170.0,71.6,-129.0],[18.7,-160.7,22.5,-154.6],[17.8,-67.4,18.6,-65.1]];   // south, west, north, east
+  function inUS(la, lo) {
+    if (inPoly(US_POLY, la, lo)) return true;
+    return US_BOXES.some(function (b) { return la >= b[0] && la <= b[2] && lo >= b[1] && lo <= b[3]; });
+  }
+  function mapInUS() { try { var c = map.getCenter(); if (!c || typeof c.lat !== "number" || typeof c.lng !== "number" || !isFinite(c.lat) || !isFinite(c.lng)) return true; return inUS(c.lat, c.lng); } catch (e) { return true; } }   // when the position is unknown, assume home
   var FILL = [0, 0.06, 0.16];   // mine area fill opacity: Off, Light, Medium
 
   var CATS = {
@@ -1549,8 +1558,8 @@
   topo.on("tileerror", function () { if (!topoWarned) { topoWarned = true; toast("Some topo tiles did not load. Try Satellite or Street if the map looks blank."); } });
 
   function wantBase() {
-    var w = baseMode !== "auto" ? baseMode : (map.getZoom() >= AUTO_SAT_ZOOM ? "sat" : "topo");
-    if (w === "sat" && Date.now() < satBackUntil) return "usat";
+    var w = baseMode !== "auto" ? baseMode : (map.getZoom() >= AUTO_SAT_ZOOM ? "sat" : (mapInUS() ? "topo" : "osm"));
+    if (w === "sat" && Date.now() < satBackUntil) return mapInUS() ? "usat" : "osm";
     return w;
   }
   sat.on("tileload", function () { satFailRun = 0; });
@@ -1559,7 +1568,7 @@
     satFailRun++;
     if (satFailRun >= 4 && Date.now() >= satBackUntil) {
       satFailRun = 0; satBackUntil = Date.now() + 10 * 60 * 1000;
-      toast("The sharper satellite pictures are not available right now, so the map is showing USGS aerial photos. It tries again in a few minutes.");
+      toast("The sharper satellite pictures are not available right now, so the map is showing " + (mapInUS() ? "USGS aerial photos" : "the street map") + ". It tries again in a few minutes.");
       applyBase(); checkOver();
     }
   });
@@ -1577,6 +1586,7 @@
     else if (!over) overShown = false;
   }
   map.on("zoomend", function () { applyBase(); checkOver(); });
+  map.on("moveend", function () { applyBase(); });   // crossing the edge of the United States changes the Auto map
   applyBase();
 
   // Mine areas: outline first, light fill. Not tappable, so taps always reach the map.
@@ -2752,7 +2762,7 @@
       (areaKind === "drawn" ? "The boundary is the outline you drew, so it is only as good as your tracing. It is not a survey.<br><br>" : areaKind === "circle" ? "The area is a circle around the spot you pressed. It is not a property boundary.<br><br>" : "") +
       "The rock map is a broad statewide geologic map. The soil survey is a county survey drawn at about 1:12,000 to 1:63,360." + (depthDown ? "" : " The depth to rock figure comes from a state model built on well records on a 100 meter grid.") + "<br><br>" +
       "On mined, filled or reclaimed ground, the rock, soil and depth maps describe the ground as it was before it was moved. Treat them as clues.<br><br>" +
-      "Nothing here replaces a surveyor, a test pit or a drill. Call 811 before digging.";
+      "Nothing here replaces a surveyor, a test pit or a drill. Call 811 (United States) or your local dig safety authority before digging.";
   }
   function setSec(id, html) {
     if (!rep) return;
@@ -3557,7 +3567,7 @@
     t.push("Location: " + coordText(p.lat, p.lon) + (isPoint(p) ? "" : " (nearest point of the outline)"));
     t.push(mapsUrl(p.lat, p.lon));
     if (p.cat === "mine" || p.cat === "pit") t.push("Stay out and stay back.");
-    if (p.cat === "utility") t.push("Approximate. Call 811 before you dig.");
+    if (p.cat === "utility") t.push("Approximate. Call 811 (United States) or your local dig safety authority before you dig.");
     t.push((withPhoto ? "Add this pin and its photo to your MineSeeker map: " : "Add this pin to your MineSeeker map: ") + link);
     t.push("Or just look at this spot in MineSeeker: " + goUrl(p.lat, p.lon));
     return t.join("\n");
@@ -4146,7 +4156,7 @@
     if (nsl === "s") la = -Math.abs(la);
     if (ewl === "w") lo = -Math.abs(lo);
     if (!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180)) return null;
-    if (lo > 0 && !ewl && la >= 24 && la <= 50 && lo >= 66 && lo <= 125) {
+    if (lo > 0 && !ewl && la >= 24 && la <= 50 && lo >= 66 && lo <= 125 && mapInUS()) {
       return [{ lat: la, lon: -lo, note: "Longitude read as west (most likely)" }, { lat: la, lon: lo, note: "Longitude read as east, as typed" }];
     }
     return [{ lat: la, lon: lo, note: "" }];
@@ -4504,6 +4514,7 @@
   }
   function runSearch(wide) {
     var q = $("seInput").value.trim();
+    if (!wide && !mapInUS()) wide = true;   // away from the United States there is no Pennsylvania search to try first
     $("seWide").style.display = "none";
     if (q.length < 2) { searchRes = []; searchRender("Type at least 2 characters."); return; }
     searchRes = [];
@@ -4526,29 +4537,33 @@
     if (searchBusy) return;
     searchBusy = true; searchWide = !!wide;
     searchRender("Searching...");
-    placeFetch(placeQueries(q), 0, wide);
+    placeFetch(placeQueries(q, wide), 0, wide);
   }
   var STREET_WORDS = "road|rd|street|st|avenue|ave|lane|ln|drive|dr|highway|hwy|route|rt|way|court|ct|boulevard|blvd|pike|circle|cir";
   // The lookups to try in order: as typed, then without the house number, then with commas and the state spelled out,
   // then just the town. Many country roads have no house numbers on the free map, and some have no street at all.
-  function placeQueries(q) {
+  function placeQueries(q, wide) {
     var list = [{ q: q, note: "" }], s1 = q.replace(/^\d+[a-z]?\s+(?=\S)/i, ""), stripped = s1 !== q;
     if (stripped) list.push({ q: s1, note: "That house number is not on the map, so these are the street. " });
     var m = new RegExp("^(.*?\\b(?:" + STREET_WORDS + ")\\b)\\.?[ ,]+(.+)$", "i").exec(s1);
     if (m) {
-      var town = m[2].replace(/[ ,]*\b(pa|penn|penna|pennsylvania)\b\.?\s*$/i, "").trim();
-      if (town) list.push({ q: m[1] + ", " + town + ", Pennsylvania", note: stripped ? "That house number is not on the map, so these are the street. " : "" });
-      if (town) list.push({ q: town + ", Pennsylvania", note: "I could not find that street, so these are the town. " });
+      var town = m[2].replace(/[ ,]*\b(pa|penn|penna|pennsylvania)\b\.?\s*$/i, "").trim(), st = wide ? "" : ", Pennsylvania";   // searching everywhere must not add Pennsylvania
+      if (town) list.push({ q: m[1] + ", " + town + st, note: stripped ? "That house number is not on the map, so these are the street. " : "" });
+      if (town) list.push({ q: town + st, note: "I could not find that street, so these are the town. " });
     }
     var seen = {};
     return list.filter(function (x) { var k = x.q.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+  // Searching everywhere covers the whole world, with results near the part of the map on screen listed first
+  function searchBias() {
+    try { var b = map.getBounds(); return "&viewbox=" + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(function (x) { return x.toFixed(4); }).join(","); } catch (e) { return ""; }
   }
   function placeFetch(list, i, wide) {
     var q = list[i].q, note = list[i].note;
     var wait = Math.max(0, 1100 - (Date.now() - searchLast));   // the free service allows about one search a second
     setTimeout(function () {
       searchLast = Date.now();
-      var url = SEARCH_URL + "?format=jsonv2&limit=8&countrycodes=us&accept-language=en&q=" + encodeURIComponent(q) + (wide ? "" : "&viewbox=" + PA_BOX + "&bounded=1");
+      var url = SEARCH_URL + "?format=jsonv2&limit=8" + (wide ? "" : "&countrycodes=us") + "&accept-language=en&q=" + encodeURIComponent(q) + (wide ? searchBias() : "&viewbox=" + PA_BOX + "&bounded=1");
       var ctl = window.AbortController ? new AbortController() : null, to = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
       fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
         clearTimeout(to);
@@ -4563,7 +4578,7 @@
         searchBusy = false;
         var have = searchRes.length;
         $("seWide").style.display = wide ? "none" : "";
-        searchRender(have ? (n ? note : "") + "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town or state." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
+        searchRender(have ? (n ? note : "") + "Tap a result to go there." : (wide ? "No match anywhere. Try adding the town, state or country." : "No match in Pennsylvania. Try Search everywhere, or add the town name.") + (mineNone ? " No mine or quarry name matched either. Try just the main name." : ""));
       }).catch(function (e) {
         clearTimeout(to); searchBusy = false;
         $("seWide").style.display = "none";
@@ -6296,7 +6311,7 @@
         if (st) rows.push("Status: " + st);
         rows.push("Source: federal energy data that appears to date from about 2020. Positions can be off by hundreds of feet or more, and newer lines may be missing.");
         rows.push("To record the real route, trace it with Draw as a Utility line (Gas or oil).");
-        rows.push("Not for digging. Call 811 before you dig, and check your deed for easements.");
+        rows.push("Not for digging. Call 811 (United States) or your local dig safety authority before you dig, and check your deed for easements.");
         layer.bindPopup("<b>Natural gas transmission pipeline</b><br>" + rows.map(esc).join("<br>"));
         layer.on("click", function (e) {
           if (drawing) { layer.closePopup(); addVertex(e.latlng); return; }

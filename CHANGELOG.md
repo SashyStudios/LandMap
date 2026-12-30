@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.36.0 (2026-12-29)
+- Works outside the United States: place and address search now covers the whole world when the map is away from the United States, and the Search everywhere button now searches the whole world instead of only the United States. Results near the part of the map on screen come first.
+- Auto map picture: away from the United States (the USGS topo map only covers the US) Auto now shows the street map instead of empty squares, and still switches to satellite when zoomed in close. It follows you as you cross the edge of the US. The satellite safety net uses the street map outside the US.
+- The utility line warning no longer assumes the United States. Where it said to call 811, it now says to call 811 in the United States, and elsewhere to contact the local utility companies or the authority that handles dig safety.
+- Typed coordinates are only read as west longitude by default when the map is over the United States.
+
 ## Build 5.35.1 (2026-12-29)
 - Satellite safety net: if the Esri satellite pictures fail to load four times in a row (an outage, or the free monthly limit running out), the map switches to the USGS aerial photos on its own, shows a short message, and tries Esri again after about 10 minutes. Before this, the satellite view would have gone blank. Nothing changes while Esri is working. The USGS pictures are less sharp when zoomed in close.
 
