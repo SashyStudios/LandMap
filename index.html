@@ -627,6 +627,9 @@
     <p>The Layers list has a gold layer from the US Geological Survey's old mineral records. It shows mines, prospects and places where gold was noted, anywhere in the US. The records were gathered from reports over many decades and the USGS stopped updating them in 2011, so locations can be rough and some sites are missing. Tap a dot for its record on the USGS site. Most of these places are on claims or private land and old workings can kill you, so this is for learning, not for going in.</p>
     <h4>Wildfire burn areas</h4>
     <p>The Layers list has a wildfire layer showing federal fire perimeters since 2000, anywhere in the US. It is off until you turn it on. Outlines are rough and small fires can be missing. Burned slopes can slide and flood after rain, so check with the land manager.</p>
+    <h4>New York</h4>
+    <p>New York has its own layers: state regulated mines, oil and gas wells, state parks, DEC forest and wildlife lands, boat launches, fire towers, lean-tos and scenic views on state land, the Adirondack Park land classes, and conservation easements that carry public recreation rights. They only load over New York, they need a signal, and most start showing when you zoom in to about the neighborhood scale. Mines, parks, DEC lands, boat launches and fire towers are on by default, and the rest are in Layers.</p>
+    <p>The mine list covers most mines permitted since 1983, not every old or abandoned mine, and it does not show who owns or runs them. The land classes and boundaries are not legal boundaries, and private land is mixed in. A fire tower, lean-to or outline is not permission to go there or to light a fire, so check the DEC first. Abandoned mine locations, quarry permits and water wells are not on the map for New York yet.</p>
     <h4>Federal mining claims</h4>
     <p>The Layers list has a mining claims layer from the Bureau of Land Management. It covers claims for any mineral, gold included, in the western states. The BLM only records each claim to the nearest quarter section, so the outline is a rough area, not the real boundary, and claimant names are not shown. A claim means someone has rights to the minerals. It does not mean you can dig, pan or camp there, so check with the BLM first.</p>
     <h4>Public land across the US</h4>
@@ -678,7 +681,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), Colorado Geological Survey (abandoned mine openings), Colorado Energy and Carbon Management Commission (oil and gas wells), Colorado Parks and Wildlife (state parks, wildlife areas and boat ramps), the National Interagency Fire Center (wildfire burn areas), the Nevada Bureau of Mines and Geology for the Colorado Geological Survey (faults), Bureau of Land Management (mining claims, Colorado recreation sites), US Geological Survey (old mine and prospect records), California Department of Conservation (mines, oil and gas wells, earthquake faults), California State Parks (parks and campgrounds), California Department of Fish and Wildlife (public lands, coastal boat launches), USGS Gap Analysis Project (public land managers), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), New York State DEC, Office of Parks, Recreation and Historic Preservation and Adirondack Park Agency (mines, wells, parks, state lands, boat launches, fire towers, lean-tos, Adirondack land classes, easements), Colorado Geological Survey (abandoned mine openings), Colorado Energy and Carbon Management Commission (oil and gas wells), Colorado Parks and Wildlife (state parks, wildlife areas and boat ramps), the National Interagency Fire Center (wildfire burn areas), the Nevada Bureau of Mines and Geology for the Colorado Geological Survey (faults), Bureau of Land Management (mining claims, Colorado recreation sites), US Geological Survey (old mine and prospect records), California Department of Conservation (mines, oil and gas wells, earthquake faults), California State Parks (parks and campgrounds), California Department of Fish and Wildlife (public lands, coastal boat launches), USGS Gap Analysis Project (public land managers), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -898,7 +901,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.49.0 (saved copies for new layers)";
+  var BUILD = "build 5.50.0 (New York)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5743,6 +5746,10 @@
            hello: "Colorado has abandoned mine openings on national forest land, oil and gas wells, state parks and wildlife areas, and federal mining claims. Open Layers to see what works here.",
            spot: "Colorado: abandoned mine openings on national forest land, oil and gas wells, state parks and wildlife areas and federal mining claims are on the map. Mine outlines, quarry permits and water wells are not available here yet.",
            poly: [[41.0,-109.05],[41.0,-102.05],[37.0,-102.05],[37.0,-109.05]] },
+    ny:  { name: "New York", miss: "",
+           hello: "New York has state mines, oil and gas wells, state parks, DEC forest and wildlife lands, fire towers and lean-tos, the Adirondack land classes and boat launches. Open Layers to see what works here.",
+           spot: "New York: state regulated mines, oil and gas wells, state parks, DEC forest and wildlife lands, fire towers, lean-tos, the Adirondack land classes and boat launches are on the map. Abandoned mine locations, quarry permits and water wells are not available here yet.",
+           poly: [[45.02,-74.75],[45.02,-73.33],[42.75,-73.27],[42.05,-73.49],[41.30,-73.65],[41.0,-73.65],[41.1,-71.85],[40.5,-71.85],[40.5,-74.25],[40.6,-74.2],[41.36,-74.69],[42.0,-75.35],[42.0,-79.76],[42.5,-79.76],[43.25,-79.07],[43.55,-76.2],[44.1,-76.3]] },
     lee: { name: "Lee County, Florida", miss: "", quiet: true, box: null },
     luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null },
     us:  { name: "United States", miss: "flood zones, wetlands, springs, soils and terrain shading (United States only)", quiet: true, box: null }   // the nationwide layers; hidden elsewhere until a country is added
@@ -5924,7 +5931,7 @@
         } }] }
   ];
   // ---------- California (state agencies and USGS, live only) and the nationwide public land layer. They use the same loader as Florida. ----------
-  var CO_BOX = [[36.95, -109.10], [41.05, -102.00]], CA_BOX = [[32.4, -124.6], [42.1, -114.0]], US_BOX = [[18.5, -179.5], [72.0, -66.5]];
+  var NY_BOX = [[40.45, -79.80], [45.05, -71.80]], CO_BOX = [[36.95, -109.10], [41.05, -102.00]], CA_BOX = [[32.4, -124.6], [42.1, -114.0]], US_BOX = [[18.5, -179.5], [72.0, -66.5]];
   var CA_PARK_NOTE = "From California State Parks. Boundaries are for reference and are not official property lines. Hours, fees and rules are on the State Parks website, and some parks have closures.";
   function caPadColor(m) {
     var k = String(m || "").toUpperCase();
@@ -6105,6 +6112,65 @@
         { label: "BLM boat ramps", kind: "point", hosts: ["https://gis.blm.gov/coarcgis/rest/services/recreation/BLM_CO_Recreation/FeatureServer/27/query"], minZ: 10, fields: "*", color: "#f9a825", stroke: "#7a5c00", r: 5,
           note: "From the Bureau of Land Management, Colorado. Ramps can be closed for low water, ice and seasons. Check the BLM before you go.",
           title: function (p) { return titleCase(flGet(p, ["fet_name", "name"]) || "BLM boat ramp"); }, rows: function () { return ["Kind: boat ramp"]; } }] },
+    { key: "nymine", id: "lyNyMine", def: true, area: "ny", box: NY_BOX, label: "Show New York mines (state regulated mines, zoom in, stay out)",
+      legend: "New York regulated mine (tap for details)", swatch: "background:#ef6c00;border:1px solid #6d3a00;border-radius:50%",
+      parts: [{ label: "New York mines", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/mines_and_wells/MapServer/0/query"], minZ: 10, fields: "MINENAME,COMMODITY,STATUS,COUNTY,TOWN,LINK", fieldsFb: "MINENAME,COMMODITY,STATUS",
+        color: "#ef6c00", stroke: "#6d3a00", r: 5, cats: ["pit"],
+        note: "From the New York State Department of Environmental Conservation. It covers most mines permitted since 1983 and only some older ones, and the state says the dots show general locations, not entrances or buildings. Mines and quarries are private property, and pits, walls and old workings are dangerous. Stay out.",
+        title: function (p) { return titleCase(flGet(p, ["minename"]) || "Mine"); },
+        link: function (p) { return flGet(p, ["link"]); },
+        rows: function (p) { var r = []; flRowIf(r, "Status", titleCase(flGet(p, ["status"]))); flRowIf(r, "Mined", titleCase(flGet(p, ["commodity"]))); flRowIf(r, "Town", titleCase(flGet(p, ["town"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); return r; } }] },
+    { key: "nywell", id: "lyNyWell", def: false, area: "ny", box: NY_BOX, label: "Show New York oil and gas wells (state list, includes plugged, zoom in)",
+      legend: "New York oil or gas well (tap for details)", swatch: "background:#8d6e63;border:1px solid #3e2723;border-radius:50%",
+      parts: [{ label: "New York oil and gas wells", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/mines_and_wells/MapServer/1/query"], minZ: 12, fields: "WELL_NAME,API_WELLNO,GENERALWELLSTATUS,GENERALWELLTYPE,DATE_SPUDDED,COUNTY,LINK", fieldsFb: "WELL_NAME,API_WELLNO",
+        color: "#8d6e63", stroke: "#3e2723", r: 5, cats: ["well"],
+        note: "From the New York State Department of Environmental Conservation, Division of Mineral Resources. Locations are mapped by the state but some old wells are approximate, and thousands of old wells are not on any list. Old and plugged wells can still leak or be unstable, so do not dig near one.",
+        title: function (p) { return titleCase(flGet(p, ["well_name"]) || "Well"); },
+        link: function (p) { return flGet(p, ["link"]); },
+        rows: function (p) { var r = []; flRowIf(r, "Status", titleCase(flGet(p, ["generalwellstatus"]))); flRowIf(r, "Kind", titleCase(flGet(p, ["generalwelltype"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); flRowIf(r, "Drilled", flDate(pickCI(p, "date_spudded"))); flRowIf(r, "API number", flGet(p, ["api_wellno"])); return r; } }] },
+    { key: "nydec", id: "lyNyDec", def: true, area: "ny", box: NY_BOX, label: "Show New York DEC state lands (forests, wildlife areas, forest preserve, zoom in, rules vary)",
+      legend: "New York DEC state land (tap for details)", swatch: "background:rgba(46,125,50,.18);border:2px solid #1b5e20",
+      parts: [{ label: "New York DEC state lands", kind: "poly", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/reference/MapServer/2/query", "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/NYS_DEC_Lands/FeatureServer/0/query"], minZ: 9, fields: "*",
+        style: { color: "#1b5e20", weight: 2, fillColor: "#2e7d32", fillOpacity: 0.12 },
+        note: "From the New York State Department of Environmental Conservation: state forests, wildlife management areas, unique areas and the Forest Preserve. Boundaries are for reference and are not a survey, and private land can sit inside them. Rules differ by property, such as camping limits, closures and hunting seasons. Check the DEC page for the land before you go.",
+        title: function (p) { return titleCase(flNyName(p) || "DEC state land"); },
+        rows: function (p) { var r = [], c = flGet(p, ["category", "land_class", "type"]), ac = Number(pickCI(p, "acres") || pickCI(p, "gis_acres")); flRowIf(r, "Kind", titleCase(c)); if (ac > 0) r.push("About " + fmtAcres(ac) + " acres"); return r; } }] },
+    { key: "nypark", id: "lyNyPark", def: true, area: "ny", box: NY_BOX, label: "Show New York state parks (state, zoom in)",
+      legend: "New York state park (tap for details)", swatch: "background:rgba(0,137,123,.18);border:2px solid #00695c",
+      parts: [{ label: "New York state parks", kind: "poly", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/reference/MapServer/3/query", "https://gisportaldev.dot.ny.gov/server/rest/services/CulturalResources/Cultural_Resources/MapServer/16/query"], minZ: 9, fields: "NAME", fieldsFb: "*",
+        style: { color: "#00695c", weight: 2, fillColor: "#00897b", fillOpacity: 0.12 },
+        note: "From the New York State Office of Parks, Recreation and Historic Preservation. Boundaries are for reference and are not official property lines. Hours, fees, passes and rules are on the State Parks website, and some parks have closures.",
+        title: function (p) { return titleCase(flGet(p, ["name"]) || "State park"); }, rows: function () { return []; } }] },
+    { key: "nyboat", id: "lyNyBoat", def: true, area: "ny", box: NY_BOX, label: "Show New York boat launches (DEC list, zoom in)",
+      legend: "New York boat launch (tap for details)", swatch: "background:#039be5;border:1px solid #01579b;border-radius:50%",
+      parts: [{ label: "New York boat launches", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/dec_backcountry_features/MapServer/3/query"], minZ: 10, fields: "WATERBODY,ACCESS_TYP,COUNTY,INVASIVE,COMMENTS,WEBLINK", fieldsFb: "WATERBODY,ACCESS_TYP",
+        color: "#039be5", stroke: "#01579b", r: 5,
+        note: "From the New York DEC Bureau of Fisheries, last updated in 2020. A launch may be closed, seasonal or need a boat wash or inspection to stop invasive species. Check before you go.",
+        link: function (p) { return flGet(p, ["weblink"]); },
+        title: function (p) { return titleCase(flGet(p, ["waterbody"]) || "Boat launch"); },
+        rows: function (p) { var r = [], c = flGet(p, ["comments"]); flRowIf(r, "Kind", titleCase(flGet(p, ["access_typ"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); flRowIf(r, "Invasive species rules", flGet(p, ["invasive"])); if (c) r.push("Note: " + (c.length > 160 ? c.slice(0, 160) + "..." : c)); return r; } }] },
+    { key: "nyfire", id: "lyNyFire", def: true, area: "ny", box: NY_BOX, label: "Show fire towers, lean-tos and scenic views on DEC land (Adirondacks, Catskills and more, zoom in)",
+      legend: "Fire tower, lean-to, viewpoint or campsite on DEC land (tap for details)", swatch: "background:#fdd835;border:1px solid #7a5c00;border-radius:50%",
+      parts: [{ label: "DEC fire towers, lean-tos and views", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/dec_backcountry_features/MapServer/0/query"], minZ: 10, fields: "NAME,ASSET,UNIT,DESCRIP,ACCESSIBLE", fieldsFb: "NAME,ASSET",
+        where: "UPPER(ASSET) IN ('FIRE TOWER','LEAN-TO','SCENIC VISTA','VIEWING PLATFORM','PRIMITIVE CAMPSITE')",
+        color: "#fdd835", stroke: "#7a5c00", r: 5,
+        note: "From the New York DEC's list of structures on state land. Lean-tos are first come, first served. Fire towers can be closed and some are not safe to climb. Camp only where the DEC allows it, and campfires are only allowed where the rules say so. Check the DEC page for the area before you go.",
+        title: function (p) { return titleCase(flGet(p, ["name"]) || flGet(p, ["asset"]) || "State land feature"); },
+        rows: function (p) { var r = [], d = flGet(p, ["descrip"]); flRowIf(r, "Kind", titleCase(flGet(p, ["asset"]))); flRowIf(r, "Area", titleCase(flGet(p, ["unit"]))); if (d) r.push(d.length > 180 ? d.slice(0, 180) + "..." : d); return r; } }] },
+    { key: "nyadk", id: "lyNyAdk", def: false, area: "ny", box: [[43.2, -75.4], [44.95, -73.4]], label: "Show Adirondack Park land classes (Wilderness, Wild Forest and more, zoom in)",
+      legend: "Adirondack land class: dark green Wilderness, green Wild Forest, other classes in other colors (tap for details)", swatch: "background:rgba(27,94,32,.3);border:2px solid #1b5e20",
+      parts: [{ label: "Adirondack land classes", kind: "poly", hosts: ["https://services2.arcgis.com/8krRUWgifzA4cgL3/arcgis/rest/services/AdirondackParkLandClassification/FeatureServer/0/query"], minZ: 9, fields: "*",
+        styleFn: function (p) { var c = nyClassColor(nyClassOf(p)); return { color: c, weight: 1.5, fillColor: c, fillOpacity: 0.2 }; },
+        note: "From the Adirondack Park Agency. It shows how the state sorts land inside the Park, such as Wilderness, Wild Forest or Primitive, and what is private. The Agency says it is not meant for legal jurisdictional decisions. The class sets the rules, such as no motors in Wilderness, but a class is not permission to enter, and private land is mixed in. Check the DEC and the Agency before you go.",
+        title: function (p) { return nyClassOf(p) || "Adirondack Park land"; },
+        rows: function (p) { var r = [], ac = Number(pickCI(p, "acres") || pickCI(p, "gis_acres") || pickCI(p, "acreage")); if (ac > 0) r.push("About " + fmtAcres(ac) + " acres"); return r; } }] },
+    { key: "nyeasement", id: "lyNyEase", def: false, area: "ny", box: NY_BOX, label: "Show New York conservation easements with public recreation rights (zoom in)",
+      legend: "New York conservation easement with public recreation rights (tap for details)", swatch: "background:rgba(121,134,203,.2);border:2px solid #3949ab",
+      parts: [{ label: "New York conservation easements", kind: "poly", hosts: ["https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Conservation_Easements/FeatureServer/0/query"], minZ: 10, fields: "*",
+        style: { color: "#3949ab", weight: 2, fillColor: "#5c6bc0", fillOpacity: 0.14 },
+        note: "From the New York DEC. These are private lands where the state bought public recreation rights. The rights are often limited to certain uses, trails or seasons, and the rest of the land stays private. Read the DEC rules for the specific easement and stay on the allowed routes.",
+        title: function (p) { return titleCase(flNyName(p) || "Conservation easement"); },
+        rows: function (p) { var r = [], ac = Number(pickCI(p, "acres") || pickCI(p, "gis_acres")); if (ac > 0) r.push("About " + fmtAcres(ac) + " acres"); return r; } }] },
     { key: "padus", id: "lyPadus", def: false, area: "us", box: US_BOX, label: "Show public land managers across the US (BLM, Forest Service, Park Service, state and local, zoom in)",
       legend: "Public land by manager: yellow BLM, green Forest Service, brown Park Service, teal Fish and Wildlife, purple military, blue other (tap for details)", swatch: "background:rgba(92,107,192,.2);border:2px solid #5c6bc0",
       parts: [{ label: "Public land managers", kind: "poly", hosts: ["https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0/query"], minZ: 10, fields: "Unit_Nm,Mang_Name,Mang_Type,Des_Tp,Pub_Access,GIS_Acres,Category",
@@ -6120,6 +6186,22 @@
           return r;
         } }] }
   ].forEach(function (e) { FL_LAYERS.push(e); });
+  function flNyName(p) {
+    var k = ["facility", "name", "unit_name", "unit", "wma", "sf_name", "site_name", "category"];
+    for (var i = 0; i < k.length; i++) { var v = flGet(p, [k[i]]); if (v) return v; }
+    return "";
+  }
+  function nyClassOf(p) {
+    var re = /(wilderness|wild forest|primitive|canoe|intensive use|historic|state administrative|moderate intensity|low intensity|rural use|hamlet|resource management|industrial use|water|private)/i;
+    for (var k in p) { var v = p[k]; if (typeof v === "string" && re.test(v)) return titleCase(v); }
+    return "";
+  }
+  function nyClassColor(c) {
+    var t = String(c || "").toLowerCase();
+    if (/wilderness/.test(t)) return "#1b5e20"; if (/wild forest/.test(t)) return "#43a047"; if (/primitive|canoe/.test(t)) return "#00796b";
+    if (/intensive|historic|administrative/.test(t)) return "#ef6c00"; if (/hamlet|moderate|low intensity|rural|resource|industrial|private/.test(t)) return "#8d6e63"; if (/water/.test(t)) return "#1e88e5";
+    return "#7b7b7b";
+  }
   var flTok = 0, flTimer = null, flKey = "";
   function flSchedule() { clearTimeout(flTimer); flTimer = setTimeout(flLoad, 500); }
   function flClearAll() { FL_LAYERS.forEach(function (e) { e.parts.forEach(function (pt) { pt.lg.clearLayers(); pt.tok++; }); }); flKey = ""; }
@@ -6240,7 +6322,7 @@
       });
       if (row.key) { var kr = $("legend").querySelector('[data-ly="' + row.key + '"]'); if (kr) areaFlip(kr, !ok); }
     });
-    var anyMain = areaHit.pa || areaHit.nj || areaHit.fl || areaHit.ca || areaHit.co, parts = [], abroad = !showAllLayers && !areaHit.us;
+    var anyMain = areaHit.pa || areaHit.nj || areaHit.fl || areaHit.ca || areaHit.co || areaHit.ny, parts = [], abroad = !showAllLayers && !areaHit.us;
     for (k in missing) if (REGIONS[k].miss && !(k === "luz" && !areaHit.pa)) parts.push(REGIONS[k].miss);
     var txt = showAllLayers ? "Showing every layer, including ones with no data on this part of the map." : (abroad ? "No land data covers this part of the world yet, so those layers are hidden. Pins, trails, photos and the map pictures work anywhere. " : (anyMain ? "" : "No state data covers this area yet, so only the nationwide layers are shown. "));
     if (!showAllLayers && parts.length && !abroad) txt += "Not available here: " + parts.join("; ") + ".";
