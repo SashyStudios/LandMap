@@ -249,6 +249,7 @@
   <div data-ly="boat"><i style="background:#039be5;border:1px solid #01579b;border-radius:50%"></i>Boat launch or fishing access, rules and fees vary (tap for details)</div>
   <div data-ly="njm"><i style="background:#d81b60;border:1px solid #560027;border-radius:50%"></i>New Jersey abandoned mine, location may be general (tap for details)</div>
   <div data-ly="njl"><i style="background:rgba(0,150,136,.18);border:2px dashed #00695c"></i>New Jersey protected open space (tap for details)</div>
+  <div data-ly="world"><i style="background:linear-gradient(90deg,#8bc34a,#ffb74d,#ba68c8,#4fc3f7)"></i>World rock map: colors show rock type and age. Tap a spot for the rock name.</div>
   <div data-ly="hill"><i style="background:linear-gradient(90deg,#fff,#444);border:1px solid #888"></i>Terrain shading: dark sides of bumps and cuts (USGS lidar)</div>
   <div id="legFind" style="display:none"></div>
   <div><i style="background:none;border-top:3px dashed #76ff03;height:0;width:16px;vertical-align:middle"></i>Your recorded trail (tap for details)</div>
@@ -330,6 +331,7 @@
   <p class="csub" id="cardSub"></p>
   <div id="cardChips"></div>
   <div class="csun" id="cardSun"></div>
+  <div class="csun" id="cardRock"></div>
   <div id="cardRadRow" style="display:none;margin:2px 0 8px"><div class="mute" style="font-size:12px;margin-bottom:4px">What the report covers</div><select id="cardRad"><option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option></select></div>
   <button class="btn" id="cardMore">Learn about this property</button>
   <div class="btns"><button class="btn alt" id="cardUg">Underground report here</button><button class="btn alt" id="cardPin">Drop a pin here</button></div>
@@ -406,6 +408,7 @@
       <option value="0.75">Strong</option>
     </select>
     <div id="lyGroundNote" style="font-size:12px;color:var(--mute);margin:2px 0 8px;display:none"></div>
+    <label class="chk"><input type="checkbox" id="lyWorld"> Show the world rock map (rock type and age anywhere, tap a spot for the name, uses mobile data)</label>
     <label class="chk"><input type="checkbox" id="lyHill"> Show terrain shading (USGS lidar, zoom in, shows bumps and cuts in the ground, uses mobile data)</label>
     <label>Terrain shading strength</label>
     <select id="lyHillOp">
@@ -545,6 +548,8 @@
     <h4>Saved areas</h4>
     <p>In Layers, Saved areas keeps a copy of the map data for the part of the map on your screen, up to about 10 by 10 miles, on your phone. Press and hold reports and the layers use that copy only when a state or federal server does not answer or you have no signal, and the screen says so with the date. With signal the app always asks the live servers first, so a saved copy never hides newer data. Saved copies do not update by themselves. Tap Refresh on a saved area to download it again, and the app reminds you when one is over 30 days old. Show jumps the map to a saved area, Rename changes its name, and typing its name in Search takes you there too. The map pictures themselves are not saved yet, so with no signal the background is blank. Your location still works with no signal.</p>
 
+    <h4>World rock map</h4>
+    <p>In Layers, the world rock map colors the ground by the kind and age of the rock under it, anywhere in the world. Tap a spot and its card names the rock, its age and the map it came from. The pictures and lookups come from Macrostrat, a university project that combines many geologic surveys' maps, so the detail depends on the country, and parts of the world have only coarse maps. It is not a test of the spot, and on mined or filled ground it can be well off. It needs a signal and is not saved offline.</p>
     <h4>Sun and moon times</h4>
     <p>The card for a pressed spot shows today's first light, sunrise, sunset and last light for that spot, in your phone's time zone, and the moon's phase. They are worked out on your phone from the date and the spot, so they work with no signal. They can be off by a few minutes. First and last light are when the sun is 6 degrees below the horizon. Legal hunting and fishing hours differ from place to place, so check the rules where you are.</p>
     <h4>Coordinate formats</h4>
@@ -777,7 +782,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.37.1 (no US-only loading outside the US, honest rock messages abroad)";
+  var BUILD = "build 5.38.0 (world rock map)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1758,6 +1763,57 @@
     if (hillBad >= 4 && hillOk === 0 && !hillWarned) { hillWarned = true; toast("Terrain shading did not load. The USGS server may be busy or you have no signal. Move the map to try again."); }
   });
   if (hillOn) hillLayer.addTo(map);
+  // World rock map: Macrostrat tiles (CC BY 4.0). Pane sits between the ground colors and the terrain shading.
+  var URL_WORLD = "https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png", URL_WORLD_API = "https://macrostrat.org/api/v2/geologic_units/map";
+  var worldOn = lsGet("ms_world", "0") === "1";
+  map.createPane("world"); map.getPane("world").style.zIndex = 251; map.getPane("world").style.pointerEvents = "none";
+  var worldLayer = L.tileLayer(URL_WORLD, { pane: "world", minZoom: 2, maxZoom: MAX_ZOOM, maxNativeZoom: 12, opacity: 0.6, errorTileUrl: BLANK_TILE, attribution: 'Rock map: <a href="https://macrostrat.org" target="_blank" rel="noopener">Macrostrat</a> (CC BY 4.0) and the geologic surveys that made the original maps' });
+  var worldOk = 0, worldBad = 0, worldWarned = false;
+  worldLayer.on("loading", function () { worldOk = 0; worldBad = 0; });
+  worldLayer.on("tileload", function () { worldOk++; });
+  worldLayer.on("tileerror", function () {
+    worldBad++;
+    if (navigator.onLine === false) return;
+    if (worldBad >= 4 && worldOk === 0 && !worldWarned) { worldWarned = true; toast("The world rock map did not load. The Macrostrat server may be busy or you have no signal. Move the map to try again."); }
+  });
+  if (worldOn) worldLayer.addTo(map);
+  // Tap lookup. The detailed records are preferred over the coarse worldwide ones.
+  var worldCache = {}, worldSeq = 0;
+  function worldPick(list) {
+    var rank = { large: 0, medium: 1, small: 2, tiny: 3 }, best = null;
+    (list || []).forEach(function (r) {
+      if (!r || !r.name) return;
+      var k = rank[r.scale] == null ? 4 : rank[r.scale];
+      if (!best || k < best.k) best = { k: k, r: r };
+    });
+    return best ? best.r : null;
+  }
+  function worldRockText(res) {
+    var d = (res && res.success && res.success.data) || [], refs = (res && res.success && res.success.refs) || {}, r = worldPick(d);
+    if (!r) return "The world rock map has no rock unit recorded for this spot.";
+    function m(v) { return v >= 100 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toString(); }
+    var age = r.best_int_name ? String(r.best_int_name) : "", span = (typeof r.t_age === "number" && typeof r.b_age === "number") ? m(r.t_age) + " to " + m(r.b_age) + " million years old" : "";
+    var out = "Rock here (world rock map): " + String(r.name).trim();
+    if (age || span) out += ", " + [age, span ? "about " + span : ""].filter(Boolean).join(", ");
+    out += ".";
+    var lith = String(r.lith || "").replace(/(Major|Minor|Incidental):\{([^}]*)\}/g, function (a, k, v) { return k === "Major" ? v.replace(/,/g, ", ") : ""; }).replace(/[,\s]+$/, "").replace(/^[,\s]+/, "").trim();
+    if (lith) out += " Mostly " + lith + ".";
+    var ref = refs[String(r.source_id)];
+    if (ref) out += " Map source: " + String(ref).replace(/\s+/g, " ").slice(0, 160) + ".";
+    return out;
+  }
+  function worldRockLine(t) {
+    var el = $("cardRock"); el.textContent = "";
+    if (!worldOn || !t || !t.ll) return;
+    var lat = t.ll.lat, lng = t.ll.lng, key = lat.toFixed(4) + "," + lng.toFixed(4), seq = ++worldSeq;
+    if (worldCache[key]) { el.textContent = worldCache[key]; return; }
+    el.textContent = "Looking up the rock...";
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+    fetch(URL_WORLD_API + "?lat=" + lat.toFixed(5) + "&lng=" + lng.toFixed(5) + "&response=long", ctl ? { signal: ctl.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { clearTimeout(timer); var tx = worldRockText(j); worldCache[key] = tx; if (seq === worldSeq) el.textContent = tx; })
+      .catch(function () { clearTimeout(timer); if (seq === worldSeq) el.textContent = "The world rock map did not answer for this spot. Press it again to retry."; });
+  }
   // Lake depths: the state's map service draws its own blue depth shading for each tile. Live only.
   map.createPane("lake"); map.getPane("lake").style.zIndex = 254; map.getPane("lake").style.pointerEvents = "none";
   function lakeUrls(box, sz) {
@@ -2756,6 +2812,7 @@
     }
     $("cardChips").innerHTML += areaChip(t);
     try { $("cardSun").textContent = sunMoonText(t.ll.lat, t.ll.lng); } catch (e) { $("cardSun").textContent = ""; }
+    try { worldRockLine(t); } catch (e) { $("cardRock").textContent = ""; }
     $("cardMore").textContent = moreLabel(t);
   }
   function panForCard() {
@@ -6961,7 +7018,7 @@
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
-    $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyBoat").checked = boatOn; $("lyNjLand").checked = njLandOn;
+    $("lyWorld").checked = worldOn; $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyBoat").checked = boatOn; $("lyNjLand").checked = njLandOn;
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
@@ -7057,6 +7114,11 @@
   $("lyPub").onchange = function () {
     pubOn = this.checked; lsSet("ms_pub", pubOn ? "1" : "0");
     if (pubOn) { pubLayer.addTo(map); reloadData(); } else { map.removeLayer(pubLayer); pubLayer.clearLayers(); pubData = []; pubState = "none"; }
+  };
+  $("lyWorld").onchange = function () {
+    worldOn = this.checked; lsSet("ms_world", worldOn ? "1" : "0"); worldWarned = false;
+    if (worldOn) worldLayer.addTo(map); else map.removeLayer(worldLayer);
+    if (sel) refreshCard();
   };
   $("lyHill").onchange = function () {
     hillOn = this.checked; lsSet("ms_hill", hillOn ? "1" : "0"); hillWarned = false;
@@ -7255,7 +7317,7 @@
   };
   // Only list the layers that are switched on, so the Key stays short enough to read without scrolling
   function legSync() {
-    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, lake: lakeOn, boat: boatOn, njm: njMinesOn, njl: njLandOn };
+    var on = { holes: holesOn, aml: amlOn, quarry: quarryOn, cons: consOn, pub: pubOn, flood: floodOn, wet: wetOn, wells: wellsOn, springs: springsOn, pipes: pipesOn, trails: ptOn, hill: hillOn, world: worldOn, lake: lakeOn, boat: boatOn, njm: njMinesOn, njl: njLandOn };
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");

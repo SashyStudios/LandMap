@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.38.0 (2026-12-29)
+- World rock map: a new checkbox in Layers colors the ground by rock type and age anywhere in the world, from Macrostrat (CC BY 4.0, credited on the map). With it on, the card for a pressed spot names the rock, its age and the original map it came from. It is visible everywhere, not only in the United States, needs a signal, and is not saved offline.
+
 ## Build 5.37.1 (2026-12-29)
 - Outside the United States the map no longer asks the state and federal data services for anything, so the "still loading" message for water wells, wetlands and springs no longer appears there. Public trails from OpenStreetMap still load anywhere.
 - Rock lookups outside Pennsylvania now say the rock map only covers Pennsylvania so far, instead of saying no rock unit is recorded.
