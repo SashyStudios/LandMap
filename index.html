@@ -531,7 +531,8 @@
     <p>Two layers cover New Jersey: the state's list of abandoned mines (copper, iron, zinc and others, shown as dots) and protected open space (state, local and nonprofit parks, forests and preserves). They only load when the map is over New Jersey and zoomed in to about the 1 mile scale. Mine dots show specific and general locations, so a dot can be off. Open space outlines are not property surveys, and being on this map does not mean the public may enter, so check with the managing agency. Stay out of old mines.</p>
     <p>These layers were developed using New Jersey Department of Environmental Protection Geographic Information System digital data, but this secondary product has not been verified by NJDEP and is not state-authorized or endorsed.</p>
     <h4>Florida</h4>
-    <p>Florida has its own layers: springs, wildlife management areas and their entrances, state parks and their entrances, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes and lake depth lines. They only load over Florida, they need a signal, and most start showing when you zoom in to about the neighborhood scale to keep the phone quick. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers.</p>
+    <p>Florida has its own layers: springs, wildlife management areas and their entrances, state parks and their entrances, state forests, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes and lake depth lines. They only load over Florida, they need a signal, and most start showing when you zoom in to about the neighborhood scale to keep the phone quick. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers.</p>
+    <p>Property lines are also available for Lee County, Florida, from the county GIS and the Lee County Property Appraiser. They only show the line, the parcel number, the land use, the zoning and the size. Owner names, addresses and tax values are not requested. They are off until you turn them on, and they appear when you zoom in close.</p>
     <p>A dot or outline is not permission to go there. Springs can be on private land, and wildlife areas, parks and ramps can need permits or fees or be closed, so check the managing agency first. Sinkhole dots are reports made by people, mostly not checked in the field, and they show where something was reported, not where one will open. Oil and gas wells and phosphate mine areas are approximate, and mine ground is private and can be unstable. Lake depth lines cover select lakes surveyed in 2005 to 2011 and are not for navigation. The state agencies provide this data as is, without a warranty, and this map has not been approved by them.</p>
     <h4>Lake depths</h4>
     <p>In Layers, Show lake depths shades the state park lakes by how deep the water is, light for shallow and dark for deep. Tap the water for the depth at that spot, or press and hold it and the spot card shows it. The depths come from the state's lake depth maps, which are made for anglers and boaters. They are for the normal water level, so a lake that is drawn down, silted in or changed since it was measured will differ. They are not for navigation, and they say nothing about swimming, diving or ice. Only state park lakes are mapped. Other lakes, ponds and rivers show nothing here, and that does not mean they are shallow or safe. It needs signal and is not saved for use with no signal.</p>
@@ -580,7 +581,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -785,7 +786,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.39.0 (Florida)";
+  var BUILD = "build 5.39.1 (Florida forests, Lee County parcels)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5556,6 +5557,7 @@
            hello: "Florida has springs, state parks, wildlife management areas, boat ramps, oil and gas wells, phosphate mines, sinkhole reports and lake depths. Open Layers to see what works here.",
            spot: "Florida: springs, state parks, wildlife management areas, boat ramps, oil and gas wells, phosphate mines, sinkhole reports and lake depths are on the map. Mine outlines, quarry and water well records are not available here yet.",
            poly: [[31.0,-87.7],[31.0,-85.0],[30.70,-84.86],[30.58,-84.0],[30.55,-82.2],[30.72,-81.4],[30.0,-81.0],[28.5,-80.3],[26.5,-79.9],[25.0,-80.0],[24.4,-81.0],[24.4,-82.3],[25.8,-81.8],[27.5,-82.8],[29.0,-83.2],[30.0,-84.2],[29.7,-85.3],[30.2,-86.5],[30.35,-87.7]] },
+    lee: { name: "Lee County, Florida", miss: "", quiet: true, box: null },
     luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null },
     us:  { name: "United States", miss: "flood zones, wetlands, springs, soils and terrain shading (United States only)", quiet: true, box: null }   // the nationwide layers; hidden elsewhere until a country is added
   };
@@ -5573,6 +5575,7 @@
 
   // ---------- Florida (state agencies, live only, loads only over Florida) ----------
   var FL_BOX = [[24.3, -87.8], [31.05, -79.8]];
+  var LEE_BOX = [-82.30, 26.30, -81.06, 26.82];   // west, south, east, north: Lee County, Florida
   var FL_DEP = ["https://ca.dep.state.fl.us/arcgis/rest/services/OpenData/", "https://ags.dep.state.fl.us/arcgis/rest/services/OpenData/"];
   var FL_FWC = "https://gis.myfwc.com/mapping/rest/services/Open_Data/";
   function flDep(path) { return FL_DEP.map(function (h) { return h + path + "/query"; }); }
@@ -5638,6 +5641,14 @@
           note: "A Florida state park entrance, from the Florida Department of Environmental Protection, Division of Recreation and Parks. Hours and fees are on the park's page.",
           title: function (p) { return flGet(p, ["site_name"]) || "State park entrance"; },
           rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "Note", flGet(p, ["comment_", "comment"])); return r; } }] },
+    { key: "flforest", id: "lyFlForest", def: true, label: "Show Florida state forests (state, zoom in, rules and fees vary)",
+      legend: "Florida state forest (tap for details)", swatch: "background:rgba(85,139,47,.2);border:2px solid #33691e",
+      parts: [{ label: "Florida state forests", kind: "poly", hosts: ["https://services1.arcgis.com/T0NPfOCJr9tmBN93/ArcGIS/rest/services/FloridaStateForests/FeatureServer/0/query"], minZ: 9, fields: "DOF_NAME,ACRES,WEBSITE",
+        style: { color: "#33691e", weight: 2, fillColor: "#558b2f", fillOpacity: 0.12 },
+        note: "From the Florida Forest Service, part of the Florida Department of Agriculture and Consumer Services. Rules, fees and closures vary by forest and season, so check the forest's page before you go.",
+        title: function (p) { return titleCase(flGet(p, ["dof_name"]) || "State forest"); },
+        link: function (p) { return flGet(p, ["website"]); },
+        rows: function (p) { var r = [], ac = Number(pickCI(p, "acres")); if (ac > 0) r.push("About " + fmtAcres(ac) + " acres"); return r; } }] },
     { key: "flcamp", id: "lyFlCamp", def: false, label: "Show Florida state park campsites (state list, zoom in close)",
       legend: "Florida state park campsite (tap for details)", swatch: "background:#fb8c00;border:1px solid #6d3a00;border-radius:50%",
       parts: [{ label: "Florida state park campsites", kind: "point", hosts: flDep("PARKS_BOUNDARIES/MapServer/1"), minZ: 14, fields: "*", color: "#fb8c00", stroke: "#6d3a00", r: 5,
@@ -5713,6 +5724,18 @@
         title: function (p) { var d = Number(pickCI(p, "depthf")); return isNum(d) ? "Lake depth line: " + d + " ft" : "Lake depth line"; },
         lineColor: function (p) { return flLakeColor(Number(pickCI(p, "depthf"))); },
         rows: function (p) { var r = [], m = Number(pickCI(p, "depthm")); if (isNum(m) && m > 0) r.push("About " + (Math.round(m * 10) / 10) + " m"); return r; } }] }
+    ,{ key: "fllee", id: "lyFlLee", def: false, area: "lee", box: [[26.30, -82.30], [26.82, -81.06]], label: "Show property lines (Lee County, Florida only, zoom in close, tap a lot for info)",
+      legend: "Lee County, Florida property line (tap for details)", swatch: "background:none;border:2px solid #ffb300",
+      parts: [{ label: "Lee County property lines", kind: "poly", hosts: ["https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/ArcGIS/rest/services/Lee_County_Parcels/FeatureServer/0/query"], minZ: 15, fields: "STRAP,FOLIOID,GISACRES,LANDUSEDES,ZONING",
+        style: { color: "#ffb300", weight: 1.5, fillColor: "#ffb300", fillOpacity: 0.03 },
+        note: "From Lee County GIS and the Lee County Property Appraiser. Lines are for general information, are not a survey, and do not show legal boundaries. Owner and tax details are on the Property Appraiser's website. Not shown here.",
+        title: function (p) { var s = flGet(p, ["strap"]); return s ? "Parcel " + s : "Parcel"; },
+        rows: function (p) {
+          var r = [], ac = Number(pickCI(p, "gisacres"));
+          flRowIf(r, "Land use", titleCase(flGet(p, ["landusedes"]))); flRowIf(r, "Zoning", flGet(p, ["zoning"]));
+          if (ac > 0) r.push("About " + fmtAcres(ac) + " acres");
+          return r;
+        } }] }
   ];
   var flTok = 0, flTimer = null, flKey = "";
   function flSchedule() { clearTimeout(flTimer); flTimer = setTimeout(flLoad, 500); }
@@ -5761,7 +5784,7 @@
     var off = z >= 15 ? 0.00001 : z === 14 ? 0.00003 : z >= 12 ? 0.0001 : 0.0004;
     FL_LAYERS.forEach(function (e) {
       e.parts.forEach(function (pt) {
-        if (!e.on || z < pt.minZ) { pt.lg.clearLayers(); pt.tok++; return; }
+        if (!e.on || z < pt.minZ || (e.box && !b.intersects(L.latLngBounds(e.box)))) { pt.lg.clearLayers(); pt.tok++; return; }
         var tok = ++pt.tok, params = Object.assign({}, base, { outFields: pt.fields });
         if (pt.kind !== "point") params.maxAllowableOffset = off;
         flAsk(pt, 0, params)
@@ -5783,7 +5806,7 @@
       var row = document.createElement("div"); row.setAttribute("data-ly", e.key);
       row.innerHTML = '<i style="' + e.swatch + '"></i>' + esc(e.legend);
       if (leg && legEnd && legEnd.parentNode === leg) leg.insertBefore(row, legEnd); else if (leg) leg.appendChild(row);
-      AREA_LAYERS.push({ ids: [e.id], key: e.key, areas: ["fl"] });
+      AREA_LAYERS.push({ ids: [e.id], key: e.key, areas: [e.area || "fl"] });
       $(e.id).onchange = function () {
         e.on = this.checked; lsSet("ms_fl_" + e.key, e.on ? "1" : "0");
         if (e.on) e.group.addTo(map); else { map.removeLayer(e.group); e.parts.forEach(function (pt) { pt.lg.clearLayers(); pt.tok++; }); }
@@ -5803,6 +5826,7 @@
     return c;
   }
   function regionHasPoint(id, lat, lng) {
+    if (id === "lee") return lng > LEE_BOX[0] && lng < LEE_BOX[2] && lat > LEE_BOX[1] && lat < LEE_BOX[3];
     if (id === "luz") return lng > LUZ_BOX[0] && lng < LUZ_BOX[2] && lat > LUZ_BOX[1] && lat < LUZ_BOX[3];
     if (id === "us") return inUS(lat, lng);
     return inPoly(REGIONS[id].poly, lat, lng);
@@ -5856,7 +5880,7 @@
   function areaHello() {
     if (map.getZoom() < 8) return;
     var c = map.getCenter(), key = "none", id;
-    for (id in REGIONS) if (id !== "luz" && id !== "us" && regionHasPoint(id, c.lat, c.lng)) key = id;
+    for (id in REGIONS) if (id !== "luz" && id !== "lee" && id !== "us" && regionHasPoint(id, c.lat, c.lng)) key = id;
     var was = areaLast; areaLast = key;
     if (was === null || key === was || key === "pa" || areaTold[key]) return;
     areaTold[key] = true;

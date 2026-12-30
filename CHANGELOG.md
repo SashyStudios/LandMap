@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.39.1 (2026-12-29)
+- Florida state forests (Florida Forest Service) added to the Florida layers, on by default.
+- Property lines for Lee County, Florida (Lee County GIS and the Lee County Property Appraiser): the line, parcel number, land use, zoning and size only. Owner names, addresses, sale prices and tax values are not requested. Off until you turn it on in Layers, and it shows when you zoom in close over Lee County.
+
 ## Build 5.39.0 (2026-12-29)
 - Florida: nine new layers that only load over Florida (they need a signal and most appear when you zoom in to about the neighborhood scale): springs, wildlife management areas with their entrances, state parks with their entrances, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes, and lake depth lines for select lakes. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers. Data is from the Florida Department of Environmental Protection, its Florida Geological Survey, and the Florida Fish and Wildlife Conservation Commission, credited in About and in each tap card. Sinkhole dots are worded as reports because the state did not check most of them. The Layers list, Key, first-visit message and spot card know about Florida.
 
