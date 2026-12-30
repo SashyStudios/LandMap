@@ -6,18 +6,18 @@
 <title>MineSeeker</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  :root { --bg:#14110f; --panel:#1d1915; --line:#3a332b; --text:#f2ece4; --mute:#a99d8e; --accent:#f5a524; --bad:#ef5350; --ok:#66bb6a; --sheetH:58px; }
+  :root { --bg:#14110f; --panel:#1d1915; --line:#3a332b; --text:#f2ece4; --mute:#a99d8e; --accent:#f5a524; --bad:#ef5350; --ok:#66bb6a; --sheetH:58px; --barH:68px; --green:#00ff88; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: -apple-system, Roboto, "Segoe UI", sans-serif; overflow:hidden; }
   @supports (height:100dvh) { html, body { height:100dvh; } }
   #map { position:absolute; inset:0; }
-  .leaflet-bottom { bottom: var(--sheetH); }
+  .leaflet-bottom { bottom: calc(var(--sheetH) + var(--barH)); }
   #topbar { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; flex-wrap:wrap; gap:6px; padding:8px; pointer-events:none; }
   .chip { pointer-events:auto; background:rgba(29,25,21,.92); border:1px solid var(--line); color:var(--text); border-radius:20px; padding:7px 11px; font-size:13px; font-family:inherit; }
   button.chip { cursor:pointer; }
   button.chip.on { background:var(--accent); color:#1a1200; border-color:var(--accent); font-weight:600; }
   #status { flex-basis:100%; width:fit-content; max-width:100%; font-size:12px; padding:5px 10px; color:var(--mute); }
-  #sheet { position:absolute; left:0; right:0; bottom:0; z-index:1000; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; max-height:55vh; display:flex; flex-direction:column; }
+  #sheet { position:absolute; left:0; right:0; bottom:var(--barH); z-index:1000; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; max-height:55vh; display:flex; flex-direction:column; }
   #sheet.min #body { display:none; }
   #grabCoord { display:none; padding:0 16px 10px; font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; user-select:text; }
   #sheet.min #grabCoord { display:block; }
@@ -70,11 +70,11 @@
   .two { display:flex; gap:8px; }
   .two > div { flex:1; }
   #fPhotoPrev { width:100%; border-radius:8px; margin-top:8px; display:none; }
-  .legend { display:none; position:absolute; right:8px; top:150px; max-width:66vw; max-height:44vh; overflow-y:auto; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
-  #keyBtn { position:absolute; right:8px; top:112px; z-index:1001; }
-  #helpBtn { position:absolute; right:66px; top:112px; z-index:1001; font-weight:700; padding:7px 14px; }
+  .legend { display:none; position:absolute; right:68px; top:120px; max-width:66vw; max-height:44vh; overflow-y:auto; z-index:1000; background:rgba(29,25,21,.92); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:11px; color:var(--mute); }
+  #keyBtn { position:absolute; right:12px; top:120px; z-index:1001; }
+  #helpBtn { position:absolute; right:12px; top:176px; z-index:1001; font-weight:700; }
   a.how { color:var(--accent); text-decoration:underline; font-size:13px; cursor:pointer; }
-  #geoKeyBtn { position:absolute; right:8px; top:148px; z-index:1001; }
+  #geoKeyBtn { position:absolute; right:12px; top:232px; z-index:1001; }
   .legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
   .leaflet-container { background:#222; }
   .pin { width:32px; height:32px; border-radius:50%; border:3px solid #fff; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 2px 6px rgba(0,0,0,.6); }
@@ -85,15 +85,15 @@
   #walk { display:flex; align-items:center; gap:14px; padding:12px; border-radius:10px; background:#262019; border:1px solid var(--line); margin:10px 0; }
   #arrow { font-size:38px; line-height:1; color:var(--accent); transition: transform .2s; width:44px; text-align:center; }
   #dPhoto { width:100%; border-radius:8px; margin-top:8px; }
-  #toast { pointer-events:none; position:absolute; left:50%; bottom:80px; transform:translateX(-50%); z-index:4000; background:#000; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; display:none; max-width:90%; text-align:center; }
+  #toast { pointer-events:none; position:absolute; left:50%; bottom:calc(var(--barH) + 80px); transform:translateX(-50%); z-index:4000; background:#000; color:#fff; padding:10px 16px; border-radius:20px; font-size:14px; display:none; max-width:90%; text-align:center; }
   .prow { padding:12px 0; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; cursor:pointer; }
   .prow .ic { font-size:22px; width:32px; text-align:center; }
   .prow .mid { flex:1; min-width:0; }
   .prow .mid b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .prow .dd { color:var(--accent); font-weight:700; white-space:nowrap; }
-  #drawBar { display:none; position:absolute; top:112px; left:8px; z-index:1200; width:236px; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; }
+  #drawBar { display:none; position:absolute; top:72px; left:12px; z-index:1200; width:236px; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; }
   #drawBar .btn { padding:9px; font-size:13px; }
-  #eraBar { display:none; position:absolute; left:8px; right:8px; bottom:calc(var(--sheetH) + 8px); z-index:1120; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; flex-direction:column; gap:8px; }
+  #eraBar { display:none; position:absolute; left:8px; right:8px; bottom:calc(var(--sheetH) + var(--barH) + 8px); z-index:1120; background:rgba(29,25,21,.96); border:1px solid var(--accent); border-radius:12px; padding:10px; flex-direction:column; gap:8px; }
   #eraHint { font-size:12px; color:var(--mute); line-height:1.35; }
   #eraChips { display:flex; flex-wrap:wrap; gap:6px; }
   #eraChips button, #eraBtns button { font-family:inherit; font-size:13px; border-radius:18px; padding:7px 11px; border:1px solid var(--line); background:rgba(0,0,0,.35); color:var(--text); cursor:pointer; }
@@ -121,7 +121,7 @@
   @keyframes lb { 0% { left:-35%; } 100% { left:100%; } }
   #loadChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); }
   /* keep the notices clear of the Key and Rock color key buttons on the right */
-  #loadChip, #zoomChip { max-width:calc(100% - 140px); }
+  #loadChip, #zoomChip { max-width:calc(100% - 76px); }
   .plink { color:#0d47a1; font-weight:600; font-size:13px; }
   #zoomChip { display:none; font-size:12px; color:var(--accent); border-color:var(--accent); cursor:pointer; }
   .abt h4 { margin:14px 0 4px; color:var(--accent); font-size:14px; }
@@ -129,7 +129,7 @@
   .abt .sw { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; vertical-align:middle; }
   .csun { font-size:12px; color:var(--mute); line-height:1.4; margin:6px 0 8px; }
   .note811 { font-size:12px; color:var(--mute); margin-top:10px; line-height:1.4; }
-  #pCard { display:none; position:absolute; left:0; right:0; bottom:0; z-index:1150; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; padding:14px 16px 16px; max-height:72vh; overflow-y:auto; }
+  #pCard { display:none; position:absolute; left:0; right:0; bottom:var(--barH); z-index:1150; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; padding:14px 16px 16px; max-height:72vh; overflow-y:auto; }
   #pCard .ctitle { margin:0; font-size:17px; font-weight:600; padding-right:54px; }
   #pCard .csub { margin:2px 0 0; font-size:13px; color:var(--mute); padding-right:54px; }
   #pCard .btn { width:100%; }
@@ -177,6 +177,31 @@
   .trrow .mt { color:var(--mute); font-size:12px; margin-top:2px; }
   .trrow .bs { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .trrow .bs .btn { flex:1 1 28%; padding:9px; font-size:13px; }
+
+  /* Night HUD layout: monospace strip on top, tab bar at the bottom. The old chip buttons stay in the page, hidden, and the new buttons press them. */
+  #btnFollow, #btnAdd, #btnDraw, #btnList, #btnSearch, #btnFind, #btnTrails, #btnLayers, #btnEras { display:none; }
+  #topbar { padding:10px 12px; gap:8px; }
+  #status { width:100%; min-height:42px; display:flex; align-items:center; gap:9px; border-radius:12px; background:rgba(10,10,10,.9); border:1px solid #333; color:var(--green); font-family:ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; font-size:12.5px; padding:0 14px; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  #status::before { content:""; flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
+  #keyBtn, #helpBtn, #hudSearch { width:46px; height:46px; padding:0; border-radius:12px; background:rgba(10,10,10,.9); border:1px solid #333; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,.35); }
+  #hudSearch { position:absolute; right:12px; top:64px; z-index:1001; cursor:pointer; }
+  #hudSearch svg { stroke:var(--green); }
+  #navbar { position:absolute; left:0; right:0; bottom:0; height:var(--barH); z-index:1100; display:flex; background:#0a0a0a; border-top:1px solid #333; padding:0 6px; }
+  #navbar button.nv { flex:1; background:none; border:0; color:#9a9a9a; font-family:inherit; font-size:10.5px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; }
+  #navbar button.nv:active { color:#fff; }
+  #navbar button.nv svg { stroke:currentColor; }
+  #navbar .nvc { flex:1; display:flex; align-items:center; justify-content:center; }
+  #nvFollow { width:58px; height:58px; margin-top:-32px; border-radius:50%; border:1px solid var(--green); background:#111; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 0 0 rgba(0,255,136,0); transition:background .2s, box-shadow .2s; }
+  #nvFollow svg { stroke:var(--green); }
+  #nvFollow.on { background:var(--green); box-shadow:0 0 22px rgba(0,255,136,.55); animation:nvpulse 2.6s ease-in-out infinite; }
+  #nvFollow.on svg { stroke:#04140c; }
+  @keyframes nvpulse { 0%, 100% { box-shadow:0 0 14px rgba(0,255,136,.4); } 50% { box-shadow:0 0 28px rgba(0,255,136,.7); } }
+  @media (prefers-reduced-motion: reduce) { #nvFollow.on { animation:none; } }
+  .tsw { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; color:var(--text); }
+  .tsw input { flex:0 0 auto; }
+  #pMore { align-items:flex-end; }
+  #pMore .card { border-color:#333; }
+  #pMore .btn { width:100%; margin-top:8px; text-align:left; background:#111; color:var(--text); border:1px solid #333; }
   #xhair { display:none; position:fixed; inset:0; z-index:450; pointer-events:none; }
   #xhPlus { position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; }
   #xhPlus::before, #xhPlus::after { content:""; position:absolute; background:#fff; box-shadow:0 0 0 1px #14110f; }
@@ -208,6 +233,25 @@
   <button class="chip" id="trailChip" style="display:none;border-color:#ff4081;color:#ff4081"></button>
 </div>
 
+<nav id="navbar" aria-label="Main">
+  <button class="nv" id="nvLayers" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
+  <button class="nv" id="nvPins" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg>Pins</button>
+  <div class="nvc"><button id="nvFollow" class="on" type="button" aria-label="Follow my location"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button></div>
+  <button class="nv" id="nvTrails" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h6a3.5 3.5 0 000-7h-4a3.5 3.5 0 010-7h6"/></svg>Trails</button>
+  <button class="nv" id="nvMore" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>More</button>
+</nav>
+
+<div class="overlay" id="pMore" style="display:none">
+  <div class="card">
+    <h2>More</h2>
+    <button class="btn" id="mAdd" type="button">Add a pin at my spot</button>
+    <button class="btn" id="mDraw" type="button">Draw an area or line</button>
+    <button class="btn" id="mFind" type="button">Rocks and gems</button>
+    <button class="btn" id="mEras" type="button">Eras view</button>
+    <div class="btns"><button class="btn alt" id="mClose" type="button" style="text-align:center">Close</button></div>
+  </div>
+</div>
+
 <div id="drawBar">
   <div style="font-weight:700;margin-bottom:6px">Draw on the map</div>
   <select id="dKind">
@@ -226,6 +270,7 @@
   <div id="eraBtns"><button id="eraAll">Show all</button><button id="eraDone" class="go">Hide this box</button><button id="eraOff">Exit Eras</button></div>
 </div>
 
+<button id="hudSearch" aria-label="Search" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
 <button class="chip" id="keyBtn">Key</button>
 <button class="chip" id="helpBtn" aria-label="About the map">?</button>
 <button class="chip" id="geoKeyBtn" style="display:none">Rock color key</button>
@@ -273,7 +318,12 @@
 <!-- Trails list -->
 <div class="overlay" id="pTrails" style="display:none">
   <div class="card">
-    <h2>My trails</h2>
+    <h2>Trails</h2>
+    <p style="font-size:13px;color:var(--mute);margin:0 0 4px">Public trails are mapped by parks and volunteers. My trails are the ones you record yourself.</p>
+    <h4>On the map</h4>
+    <label class="tsw"><input type="checkbox" id="trSwPub"> Public trails</label>
+    <label class="tsw"><input type="checkbox" id="trSwMine"> My recorded trails</label>
+    <h4>My trails</h4>
     <p id="trSum" style="color:var(--mute);font-size:13px"></p>
     <div class="btns" style="margin-top:8px"><button class="btn" id="trRec">Record a new trail</button></div>
     <div id="trRows"></div>
@@ -699,6 +749,7 @@
 <div class="overlay" id="pList" style="display:none">
   <div class="card">
     <h2>My pins</h2>
+    <div class="btns" style="margin:0 0 10px"><button class="btn" id="lAdd" type="button">+ Add a pin at my spot</button></div>
     <div class="two">
       <div><select id="lCat"></select></div>
       <div><select id="lSeason"><option value="all">Any time</option><option value="now">In season now</option></select></div>
@@ -810,7 +861,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.42.2 (browser notice wording)";
+  var BUILD = "build 5.43.0 (bottom bar)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -7814,6 +7865,27 @@
   });
   map.on("contextmenu", function (e) { if (!pickingOnMap && !drawing) selectAt(e.latlng); });
   map.on("dragstart", function () { if (follow) { follow = false; $("btnFollow").classList.remove("on"); } });
+
+  // ---------- Bottom bar ----------
+  function pressHidden(id) { var b = $(id); if (b && b.click) b.click(); }
+  function syncTrailSwitches() { $("trSwPub").checked = !!$("lyPubTrails").checked; $("trSwMine").checked = !!$("lyTrails").checked; }
+  function proxyLayer(id) { return function () { var t = $(id); t.checked = this.checked; if (t.onchange) t.onchange.call(t); }; }
+  $("trSwPub").onchange = proxyLayer("lyPubTrails");
+  $("trSwMine").onchange = proxyLayer("lyTrails");
+  $("nvLayers").onclick = function () { pressHidden("btnLayers"); };
+  $("nvPins").onclick = function () { pressHidden("btnList"); };
+  $("nvTrails").onclick = function () { syncTrailSwitches(); pressHidden("btnTrails"); };
+  $("nvFollow").onclick = function () { pressHidden("btnFollow"); };
+  $("nvMore").onclick = function () { show("pMore", true); };
+  $("hudSearch").onclick = function () { pressHidden("btnSearch"); };
+  $("mClose").onclick = function () { show("pMore", false); };
+  [["mAdd", "btnAdd"], ["mDraw", "btnDraw"], ["mFind", "btnFind"], ["mEras", "btnEras"]].forEach(function (a) {
+    $(a[0]).onclick = function () { show("pMore", false); pressHidden(a[1]); };
+  });
+  $("lAdd").onclick = function () { show("pList", false); pressHidden("btnAdd"); };
+  function syncFollowBtn() { try { $("nvFollow").classList.toggle("on", $("btnFollow").classList.contains("on")); } catch (e) {} }
+  try { if (typeof MutationObserver !== "undefined") new MutationObserver(syncFollowBtn).observe($("btnFollow"), { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  syncFollowBtn();
 
   // ---------- Start ----------
   initForm();

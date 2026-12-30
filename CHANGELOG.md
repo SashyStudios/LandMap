@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.43.0 (2026-12-30)
+- New layout. The two rows of round buttons at the top are gone. The top now holds one thin strip with the GPS status in green monospace, with Search, Key and the ? button as small squares on the right.
+- A bottom bar holds Layers, Pins, a green Follow button in the middle (it glows while it follows you), Trails and More. More holds Add a pin, Draw, Rocks and gems, and Eras.
+- Add a pin is also the first button in the My pins list.
+- The Trails panel now starts with two switches, Public trails and My recorded trails (the same switches as in Layers), then your own recorded trails below.
+
 ## Build 5.42.2 (2026-12-30)
 - The in-app browser notice now says Messenger or Facebook when it cannot tell which of the two opened the link, since they look the same to the app.
 
