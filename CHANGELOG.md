@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.47.0 (2026-12-30)
+- Colorado hot springs from the state geological survey (on by default), and BLM Colorado campgrounds, trailheads and boat ramps (off by default).
+- Left out on purpose: avalanche terrain (no open state data), and state trust land (mostly closed to the public).
+
 ## Build 5.46.0 (2026-12-30)
 - Also new: past wildfire burn areas since 2000 (US, off by default), and for Colorado earthquake faults, mapped landslides and state park and wildlife area boat ramps. State trust land was left out on purpose because most of it is closed to the public.
 - New gold layer across the US from the USGS old mineral records: mines, prospects and places where gold was noted. On by default, with a note that locations are rough and the sites are dangerous. Tap a dot for the USGS record.
