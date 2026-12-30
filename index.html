@@ -810,7 +810,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.42.1 (open in default browser)";
+  var BUILD = "build 5.42.2 (browser notice wording)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4278,10 +4278,10 @@
     if (!/FBAN|FBAV|FB_IAB|FBIOS|Orca-Android|Instagram|Snapchat|TikTok|musical_ly|MicroMessenger/i.test(ua)) return "";
     if (/Instagram/i.test(ua)) return "Instagram";
     if (/Orca-Android|Messenger/i.test(ua)) return "Messenger";
-    if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return "Facebook";
+    if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return "Messenger or Facebook";
     if (/Snapchat/i.test(ua)) return "Snapchat";
     if (/TikTok|musical_ly/i.test(ua)) return "TikTok";
-    return "this app";
+    return "WeChat";
   })();
   var isAndroid = /Android/i.test(navigator.userAgent || "");
   function chromeIntent(u) {
@@ -4289,12 +4289,12 @@
     return m ? "intent://" + m[1] + (m[2] || "") + "#Intent;scheme=https;S.browser_fallback_url=" + encodeURIComponent(u) + ";end" : "";
   }
   function iabNote() {
-    return "This is " + inApp + "'s built-in browser, so your saved pins are not here and anything you save here stays here only.";
+    return "This is the " + inApp + " built-in browser, so your saved pins are not here and anything you save here stays here only.";
   }
   function showIab() {
     if (!inApp) return;
     try { if (sessionStorage.getItem("ms_iab") === "1") return; } catch (e) {}
-    $("zTitle").textContent = "You are in " + inApp + "'s browser";
+    $("zTitle").textContent = "You are in the " + inApp + " browser";
     $("zText").textContent = iabNote() + (isAndroid ? " Open this in your own browser to see your own pins. If the button does nothing, tap the three dots at the top and choose Open in browser, or copy the link." : " Open this in Safari or your usual browser to see your own pins: tap the menu at the top and choose Open in browser, or copy the link.");
     $("zOpen").style.display = isAndroid ? "" : "none";
     show("pIab", true);

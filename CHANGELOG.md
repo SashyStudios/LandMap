@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.42.2 (2026-12-30)
+- The in-app browser notice now says Messenger or Facebook when it cannot tell which of the two opened the link, since they look the same to the app.
+
 ## Build 5.42.1 (2026-12-30)
 - The in-app browser notice no longer assumes Chrome. On Android its button is now Open in my browser and opens the link in whatever browser the phone uses by default. Copy link and the app's own Open in browser menu remain as backups.
 
