@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.39.0 (2026-12-29)
+- Florida: nine new layers that only load over Florida (they need a signal and most appear when you zoom in to about the neighborhood scale): springs, wildlife management areas with their entrances, state parks with their entrances, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes, and lake depth lines for select lakes. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers. Data is from the Florida Department of Environmental Protection, its Florida Geological Survey, and the Florida Fish and Wildlife Conservation Commission, credited in About and in each tap card. Sinkhole dots are worded as reports because the state did not check most of them. The Layers list, Key, first-visit message and spot card know about Florida.
+
 ## Build 5.38.0 (2026-12-29)
 - World rock map: a new checkbox in Layers colors the ground by rock type and age anywhere in the world, from Macrostrat (CC BY 4.0, credited on the map). With it on, the card for a pressed spot names the rock, its age and the original map it came from. It is visible everywhere, not only in the United States, needs a signal, and is not saved offline.
 

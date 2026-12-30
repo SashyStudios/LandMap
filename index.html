@@ -530,6 +530,9 @@
     <h4>New Jersey</h4>
     <p>Two layers cover New Jersey: the state's list of abandoned mines (copper, iron, zinc and others, shown as dots) and protected open space (state, local and nonprofit parks, forests and preserves). They only load when the map is over New Jersey and zoomed in to about the 1 mile scale. Mine dots show specific and general locations, so a dot can be off. Open space outlines are not property surveys, and being on this map does not mean the public may enter, so check with the managing agency. Stay out of old mines.</p>
     <p>These layers were developed using New Jersey Department of Environmental Protection Geographic Information System digital data, but this secondary product has not been verified by NJDEP and is not state-authorized or endorsed.</p>
+    <h4>Florida</h4>
+    <p>Florida has its own layers: springs, wildlife management areas and their entrances, state parks and their entrances, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes and lake depth lines. They only load over Florida, they need a signal, and most start showing when you zoom in to about the neighborhood scale to keep the phone quick. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers.</p>
+    <p>A dot or outline is not permission to go there. Springs can be on private land, and wildlife areas, parks and ramps can need permits or fees or be closed, so check the managing agency first. Sinkhole dots are reports made by people, mostly not checked in the field, and they show where something was reported, not where one will open. Oil and gas wells and phosphate mine areas are approximate, and mine ground is private and can be unstable. Lake depth lines cover select lakes surveyed in 2005 to 2011 and are not for navigation. The state agencies provide this data as is, without a warranty, and this map has not been approved by them.</p>
     <h4>Lake depths</h4>
     <p>In Layers, Show lake depths shades the state park lakes by how deep the water is, light for shallow and dark for deep. Tap the water for the depth at that spot, or press and hold it and the spot card shows it. The depths come from the state's lake depth maps, which are made for anglers and boaters. They are for the normal water level, so a lake that is drawn down, silted in or changed since it was measured will differ. They are not for navigation, and they say nothing about swimming, diving or ice. Only state park lakes are mapped. Other lakes, ponds and rivers show nothing here, and that does not mean they are shallow or safe. It needs signal and is not saved for use with no signal.</p>
     <h4>Rock key and the center label</h4>
@@ -577,7 +580,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -782,7 +785,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.38.0 (world rock map)";
+  var BUILD = "build 5.39.0 (Florida)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5549,6 +5552,10 @@
            hello: "New Jersey has abandoned mine dots and protected open space. Open Layers to see what works here.",
            spot: "New Jersey: the state's abandoned mine dots and protected open space are on the map. Mine outlines, quarry and well records are not available here yet.",
            poly: [[41.36,-74.69],[40.99,-73.93],[40.45,-74.0],[39.75,-74.1],[39.4,-74.45],[38.93,-74.9],[39.2,-75.5],[39.55,-75.55],[39.80,-75.43],[39.84,-75.33],[39.88,-75.20],[39.95,-75.13],[40.03,-74.97],[40.10,-74.85],[40.22,-74.76],[40.69,-75.19],[40.97,-75.14]] },
+    fl:  { name: "Florida", miss: "",
+           hello: "Florida has springs, state parks, wildlife management areas, boat ramps, oil and gas wells, phosphate mines, sinkhole reports and lake depths. Open Layers to see what works here.",
+           spot: "Florida: springs, state parks, wildlife management areas, boat ramps, oil and gas wells, phosphate mines, sinkhole reports and lake depths are on the map. Mine outlines, quarry and water well records are not available here yet.",
+           poly: [[31.0,-87.7],[31.0,-85.0],[30.70,-84.86],[30.58,-84.0],[30.55,-82.2],[30.72,-81.4],[30.0,-81.0],[28.5,-80.3],[26.5,-79.9],[25.0,-80.0],[24.4,-81.0],[24.4,-82.3],[25.8,-81.8],[27.5,-82.8],[29.0,-83.2],[30.0,-84.2],[29.7,-85.3],[30.2,-86.5],[30.35,-87.7]] },
     luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null },
     us:  { name: "United States", miss: "flood zones, wetlands, springs, soils and terrain shading (United States only)", quiet: true, box: null }   // the nationwide layers; hidden elsewhere until a country is added
   };
@@ -5563,6 +5570,229 @@
     { ids: ["lyFlood"], key: "flood", areas: ["us"] }, { ids: ["lyWet"], key: "wet", areas: ["us"] }, { ids: ["lySprings"], key: "springs", areas: ["us"] },
     { ids: ["lyHill", "lyHillOp"], key: "hill", areas: ["us"] }, { ids: ["lyGround", "lyGroundOp", "lyGroundNote"], areas: ["us"] }
   ];
+
+  // ---------- Florida (state agencies, live only, loads only over Florida) ----------
+  var FL_BOX = [[24.3, -87.8], [31.05, -79.8]];
+  var FL_DEP = ["https://ca.dep.state.fl.us/arcgis/rest/services/OpenData/", "https://ags.dep.state.fl.us/arcgis/rest/services/OpenData/"];
+  var FL_FWC = "https://gis.myfwc.com/mapping/rest/services/Open_Data/";
+  function flDep(path) { return FL_DEP.map(function (h) { return h + path + "/query"; }); }
+  function flNice(v) { var t = String(v == null ? "" : v).trim(); return /^(null|none|n\/a|na|unknown|<null>|0|-+)$/i.test(t) ? "" : t; }
+  function flGet(p, names) { for (var i = 0; i < names.length; i++) { var t = flNice(pickCI(p, names[i])); if (t) return t; } return ""; }
+  function flDate(v) {
+    if (isNum(v) && v > 0) { var d = new Date(v); return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); }
+    var t = flNice(v); return t.length > 40 ? "" : t;
+  }
+  function flYesNo(v) { var t = flNice(v); if (/^(y|yes|true|1)$/i.test(t)) return "yes"; if (/^(n|no|false)$/i.test(t)) return "no"; return t.toLowerCase(); }
+  function flRowIf(rows, label, v) { if (v) rows.push(label + ": " + v); }
+  function flLakeColor(ft) {
+    var t = Math.max(0, Math.min(1, (isNum(ft) ? ft : 0) / 40)), a = [191, 233, 255], b = [0, 38, 115];
+    return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(",") + ")";
+  }
+  var FL_LAYERS = [
+    { key: "flsp", id: "lyFlSprings", def: true, label: "Show Florida springs (state list, zoom in, some are on private land)",
+      legend: "Florida spring (state list, tap for details)", swatch: "background:#00acc1;border:1px solid #006064;border-radius:50%",
+      parts: [{ label: "Florida springs", kind: "point", hosts: flDep("SPRINGS/MapServer/1"), minZ: 9, fields: "*", color: "#00acc1", stroke: "#006064", r: 5,
+        note: "From the Florida Department of Environmental Protection's springs list. It marks where springs were studied or visited, so a dot may be a vent, a seep or a spring run. Some springs are on private land. A dot is not permission to enter.",
+        title: function (p) { return titleCase(flGet(p, ["wtrbdyname", "spring_name", "stn_alias"]) || "Spring"); },
+        rows: function (p) {
+          var r = [], mag = flGet(p, ["magnitude"]), cty = flGet(p, ["county"]), al = flGet(p, ["stn_alias"]), nm = flGet(p, ["wtrbdyname", "spring_name"]);
+          flRowIf(r, "Kind", titleCase(flGet(p, ["resource", "resource_"])));
+          if (/^[1-8]$/.test(mag)) r.push("Size class: " + mag + " (1 is the largest)");
+          if (al && al !== nm) r.push("Also called: " + titleCase(al));
+          if (cty && cty.length > 2) r.push("County: " + titleCase(cty));
+          return r;
+        } }] },
+    { key: "flwma", id: "lyFlWma", def: true, label: "Show Florida wildlife management areas and their entrances (state, zoom in, permits and rules vary)",
+      legend: "Florida wildlife management area and entrance (tap for details)", swatch: "background:rgba(142,36,170,.15);border:2px dashed #6a1b9a",
+      parts: [
+        { label: "Wildlife management areas", kind: "poly", hosts: [FL_FWC + "Wildlife_Management_Areas_Florida/MapServer/1/query"], minZ: 9, fields: "*",
+          style: { color: "#6a1b9a", weight: 2, dashArray: "8 5", fillColor: "#8e24aa", fillOpacity: 0.12 },
+          note: "From the Florida Fish and Wildlife Conservation Commission. The state manages these areas for wildlife and public use, and rules differ by area and season. Some need a permit or fee, and parts can close. Check the area's page before you go.",
+          title: function (p) { return titleCase(flGet(p, ["name", "name_short"]) || "Wildlife management area"); },
+          link: function (p) { return flGet(p, ["website"]); },
+          rows: function (p) {
+            var r = [], sq = Number(pickCI(p, "area_sqmi")), ac = sq > 0 ? sq * 640 : 0;
+            flRowIf(r, "Type", titleCase(flGet(p, ["type"]))); flRowIf(r, "Managed as", titleCase(flGet(p, ["mgt_type"])));
+            if (ac > 0) r.push("About " + fmtAcres(ac) + " acres");
+            return r;
+          } },
+        { label: "Wildlife area entrances", kind: "point", hosts: [FL_FWC + "Wildlife_Management_Area_Entrances_Florida/MapServer/0/query"], minZ: 11, fields: "*", color: "#8e24aa", stroke: "#4a148c", r: 5,
+          note: "An entrance to a Florida wildlife management area, from the Florida Fish and Wildlife Conservation Commission. Rules, permits and closures vary, so check the area's page before you go.",
+          title: function (p) { return titleCase(flGet(p, ["name_ent", "name_wma"]) || "Entrance"); },
+          rows: function (p) { var r = []; flRowIf(r, "Area", titleCase(flGet(p, ["name_wma"]))); flRowIf(r, "Entrance type", titleCase(flGet(p, ["type_ent"]))); return r; } }] },
+    { key: "flpark", id: "lyFlPark", def: true, label: "Show Florida state parks and their entrances (state, zoom in)",
+      legend: "Florida state park and entrance (tap for details)", swatch: "background:rgba(46,125,50,.18);border:2px solid #1b5e20",
+      parts: [
+        { label: "Florida state parks", kind: "poly", hosts: flDep("PARKS_BOUNDARIES/MapServer/0"), minZ: 9, fields: "*",
+          style: { color: "#1b5e20", weight: 2, fillColor: "#2e7d32", fillOpacity: 0.12 },
+          note: "From the Florida Department of Environmental Protection, Division of Recreation and Parks. This boundary map is not a survey. Hours, fees and rules are on the park's page.",
+          title: function (p) { return flGet(p, ["site_name"]) || "State park"; },
+          link: function (p) { return flGet(p, ["url"]); },
+          rows: function (p) {
+            var r = [], ac = Number(pickCI(p, "acreage"));
+            flRowIf(r, "Access", flGet(p, ["public_acc"])); flRowIf(r, "County", titleCase(flGet(p, ["county"])));
+            if (ac > 0) r.push("About " + fmtAcres(ac) + " acres");
+            return r;
+          } },
+        { label: "Florida state park entrances", kind: "point", hosts: flDep("PARKS_BOUNDARIES/MapServer/2"), minZ: 11, fields: "*", color: "#1b5e20", stroke: "#003300", r: 5,
+          note: "A Florida state park entrance, from the Florida Department of Environmental Protection, Division of Recreation and Parks. Hours and fees are on the park's page.",
+          title: function (p) { return flGet(p, ["site_name"]) || "State park entrance"; },
+          rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "Note", flGet(p, ["comment_", "comment"])); return r; } }] },
+    { key: "flcamp", id: "lyFlCamp", def: false, label: "Show Florida state park campsites (state list, zoom in close)",
+      legend: "Florida state park campsite (tap for details)", swatch: "background:#fb8c00;border:1px solid #6d3a00;border-radius:50%",
+      parts: [{ label: "Florida state park campsites", kind: "point", hosts: flDep("PARKS_BOUNDARIES/MapServer/1"), minZ: 14, fields: "*", color: "#fb8c00", stroke: "#6d3a00", r: 5,
+        note: "From the Florida Department of Environmental Protection, Division of Recreation and Parks. The list may be out of date. Reserve and check the rules on the park's page. Fires are only allowed where the park says so.",
+        title: function (p) { return flGet(p, ["camp_name", "site_name"]) || "Campsite"; },
+        rows: function (p) {
+          var r = [], pk = flGet(p, ["site_name"]), cn = flGet(p, ["camp_name"]);
+          if (pk && pk !== cn) r.push("Park: " + pk);
+          flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "Electric", flYesNo(pickCI(p, "elec_service")));
+          flRowIf(r, "Water", flYesNo(pickCI(p, "water_service"))); flRowIf(r, "Reservable", flYesNo(pickCI(p, "reservable")));
+          flRowIf(r, "Equipment", flGet(p, ["equipment_type"]));
+          return r;
+        } }] },
+    { key: "flboat", id: "lyFlBoat", def: true, label: "Show Florida boat ramps (state list, zoom in, check status and fees)",
+      legend: "Florida boat ramp (tap for details)", swatch: "background:#039be5;border:1px solid #01579b;border-radius:50%",
+      parts: [{ label: "Florida boat ramps", kind: "point", hosts: [FL_FWC + "FWC_Florida_Boat_Ramp_Inventory/MapServer/4/query"], minZ: 11, fields: "*", color: "#039be5", stroke: "#01579b", r: 5,
+        note: "From the Florida Fish and Wildlife Conservation Commission's boat ramp list. Some entries are still being checked, and fees, hours and closures change. Check before you go.",
+        title: function (p) { return titleCase(flGet(p, ["rampname"]) || "Boat ramp"); },
+        rows: function (p) {
+          var r = [], fee = flYesNo(pickCI(p, "isfeerequired")), amt = flGet(p, ["feeamount"]);
+          flRowIf(r, "Water", titleCase(flGet(p, ["waterbodyname"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"])));
+          flRowIf(r, "Kind", titleCase(flGet(p, ["ramptype"]))); flRowIf(r, "Access", titleCase(flGet(p, ["accesstype"])));
+          flRowIf(r, "Status", titleCase(flGet(p, ["status"]))); flRowIf(r, "Lanes", flGet(p, ["totallanes"]));
+          if (fee) r.push("Fee: " + fee + (fee === "yes" && amt ? " (" + amt + ")" : ""));
+          flRowIf(r, "Hours", flGet(p, ["hours"])); flRowIf(r, "Amenities", flGet(p, ["amenities"]));
+          var c = flGet(p, ["rampstatuscomments"]); if (c) r.push("Notes: " + (c.length > 200 ? c.slice(0, 200) + "..." : c));
+          flRowIf(r, "Phone", flGet(p, ["contactphone"]));
+          return r;
+        } }] },
+    { key: "flwell", id: "lyFlWells", def: false, label: "Show Florida oil and gas wells (state list, includes plugged, zoom in)",
+      legend: "Florida oil or gas well, location approximate (tap for details)", swatch: "background:#8d6e63;border:1px solid #3e2723;border-radius:50%",
+      parts: [{ label: "Florida oil and gas wells", kind: "point", hosts: flDep("OIL_WELLS/MapServer/0"), minZ: 11, fields: "*", color: "#8d6e63", stroke: "#3e2723", r: 5, cats: ["well"],
+        note: "From the Florida Department of Environmental Protection's oil and gas well list. The state says locations are approximate and the map is illustrative only. Old and plugged wells can still be hazards, so do not dig near one.",
+        title: function (p) { return flGet(p, ["well_name"]) || "Oil or gas well"; },
+        rows: function (p) {
+          var r = [], t = flGet(p, ["tvd"]);
+          flRowIf(r, "Status", titleCase(flGet(p, ["current_status"]))); flRowIf(r, "History", titleCase(flGet(p, ["historical_status"])));
+          flRowIf(r, "Field", titleCase(flGet(p, ["oil_field"]))); flRowIf(r, "Operator", titleCase(flGet(p, ["company"])));
+          flRowIf(r, "County", titleCase(flGet(p, ["county"]))); flRowIf(r, "Drilled", flDate(pickCI(p, "spud_date")));
+          flRowIf(r, "Plugged", flDate(pickCI(p, "plug_date"))); if (t) r.push("Depth: " + t + " ft");
+          return r;
+        } }] },
+    { key: "flphos", id: "lyFlPhos", def: false, label: "Show Florida phosphate mines (state list, zoom in)",
+      legend: "Florida phosphate mine area (tap for details)", swatch: "background:rgba(239,108,0,.2);border:2px solid #e65100",
+      parts: [{ label: "Florida phosphate mines", kind: "poly", hosts: flDep("MMP_MANPHO/MapServer/15"), minZ: 9, fields: "*",
+        style: { color: "#e65100", weight: 2, fillColor: "#ef6c00", fillOpacity: 0.18 },
+        note: "From the Florida Department of Environmental Protection's mandatory phosphate mine boundaries. The state calls this a work in progress that may contain errors. Mines are private property, and mined and reclaimed ground can be unstable. Stay out.",
+        title: function (p) { return titleCase(flGet(p, ["mine_name"]) || "Phosphate mine"); },
+        rows: function (p) {
+          var r = [], ac = Number(pickCI(p, "gis_acres"));
+          flRowIf(r, "Operator", titleCase(flGet(p, ["mine_operator"]))); flRowIf(r, "Mining status", titleCase(flGet(p, ["mining_status"])));
+          flRowIf(r, "Opened", flDate(pickCI(p, "mine_begin")));
+          if (ac > 0) r.push("About " + fmtAcres(ac) + " acres");
+          return r;
+        } }] },
+    { key: "flsink", id: "lyFlSink", def: false, label: "Show Florida sinkhole reports (state list of reports, zoom in)",
+      legend: "Florida reported sinkhole or ground collapse (tap for details)", swatch: "background:#e53935;border:1px solid #7f0000;border-radius:50%",
+      parts: [{ label: "Florida sinkhole reports", kind: "point", hosts: flDep("FGS_SUBSIDENCE/MapServer/0"), minZ: 11, fields: "REF_NUM,EVENT_DATE,TRUE_SINK,COUNTY,ACCURACY", fieldsFb: "REF_NUM,EVENT_DATE,TRUE_SINK,COUNTY", color: "#e53935", stroke: "#7f0000", r: 5, cats: ["pit"],
+        note: "From the Florida Geological Survey's subsidence incident reports. These are reports made by people, and most were never checked in the field, so a dot shows where something was reported and the spot may be off. It does not show where a sinkhole will open.",
+        title: function () { return "Reported sinkhole or ground collapse"; },
+        rows: function (p) {
+          var r = [], ts = String(flGet(p, ["true_sink"])).toUpperCase().charAt(0), cty = flGet(p, ["county"]);
+          flRowIf(r, "Reported", flDate(pickCI(p, "event_date")));
+          if (ts === "Y") r.push("Checked as a true sinkhole: yes"); else if (ts === "N") r.push("Checked as a true sinkhole: no"); else r.push("Checked as a true sinkhole: not known");
+          flRowIf(r, "Location accuracy", titleCase(flGet(p, ["accuracy"]))); if (cty) r.push("County: " + titleCase(cty));
+          flRowIf(r, "Report number", flGet(p, ["ref_num"]));
+          return r;
+        } }] },
+    { key: "fllake", id: "lyFlLake", def: false, label: "Show Florida lake depth lines (select lakes, zoom in close, tap a line, not for navigation)",
+      legend: "Florida lake depth line: light is shallow, dark is deep (select lakes)", swatch: "background:linear-gradient(90deg,#bfe9ff,#006eff,#002673);border:1px solid #888",
+      parts: [{ label: "Florida lake depths", kind: "line", hosts: ["https://gis.myfwc.com/hosting/rest/services/Open_Data/Bathymetry_of_Select_Lakes_in_Florida/MapServer/3/query"], minZ: 14, fields: "DEPTHF,DEPTHM",
+        note: "Depth lines at 1 foot steps for select Florida lakes, from surveys in 2005 to 2011, by the Florida Fish and Wildlife Conservation Commission's Fish and Wildlife Research Institute with ReMetrix and BioSonics. Water levels and lake bottoms change. Not for navigation.",
+        title: function (p) { var d = Number(pickCI(p, "depthf")); return isNum(d) ? "Lake depth line: " + d + " ft" : "Lake depth line"; },
+        lineColor: function (p) { return flLakeColor(Number(pickCI(p, "depthf"))); },
+        rows: function (p) { var r = [], m = Number(pickCI(p, "depthm")); if (isNum(m) && m > 0) r.push("About " + (Math.round(m * 10) / 10) + " m"); return r; } }] }
+  ];
+  var flTok = 0, flTimer = null, flKey = "";
+  function flSchedule() { clearTimeout(flTimer); flTimer = setTimeout(flLoad, 500); }
+  function flClearAll() { FL_LAYERS.forEach(function (e) { e.parts.forEach(function (pt) { pt.lg.clearLayers(); pt.tok++; }); }); flKey = ""; }
+  function flHtml(pt, p, ll) {
+    var r = pt.rows(p), url = pt.link ? pt.link(p) : "", a = /^https?:\/\//i.test(url) ? '<br><a href="' + esc(url) + '" target="_blank" rel="noopener">Official page</a>' : "";
+    return "<b>" + esc(pt.title(p)) + "</b>" + (r.length ? "<br>" + r.map(esc).join("<br>") : "") + "<br><i>" + esc(pt.note) + "</i>" + a + coordLinks(ll.lat, ll.lng);
+  }
+  function flAdd(pt, g) {
+    tooMany(g, pt.label);
+    if (pt.kind === "point") {
+      (g.features || []).forEach(function (f) {
+        if (!f.geometry || f.geometry.type !== "Point") return;
+        var c = f.geometry.coordinates, p = f.properties || {};
+        plainDot([c[1], c[0]], pt.color, pt.stroke, pt.r || 5, pt.rows(p), pt.title(p), pt.cats || null, pt.note).addTo(pt.lg);
+      });
+      return;
+    }
+    var layer = L.geoJSON(g, {
+      style: function (f) { return pt.kind === "line" ? { color: pt.lineColor(f.properties || {}), weight: 3, opacity: 0.9 } : pt.style; },
+      onEachFeature: function (f, l) {
+        l.on("click", function (e) {
+          if (drawing || pickingOnMap || inspectMode || aPicking) return;
+          L.popup().setLatLng(e.latlng).setContent(flHtml(pt, f.properties || {}, e.latlng)).openOn(map);
+        });
+      }
+    }).addTo(pt.lg);
+    if (pt.kind === "poly") layer.bringToBack();
+  }
+  function flAsk(pt, i, params) {
+    return getLive(pt.hosts[i], params).catch(function (e) {
+      if (i + 1 < pt.hosts.length) return flAsk(pt, i + 1, params);
+      if (pt.fieldsFb && params.outFields !== pt.fieldsFb) return flAsk(pt, 0, Object.assign({}, params, { outFields: pt.fieldsFb }));
+      throw e;
+    });
+  }
+  function flLoad() {
+    if (eraOn) return;
+    var z = map.getZoom(), b = map.getBounds().pad(0.2), act = FL_LAYERS.filter(function (e) { return e.on; });
+    if (!act.length || !b.intersects(L.latLngBounds(FL_BOX))) { flClearAll(); return; }
+    if (popupInView()) return;
+    var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + z + "|" + act.map(function (e) { return e.key; }).join(",");
+    if (key === flKey) return;
+    flKey = key;
+    var base = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1" };
+    var off = z >= 15 ? 0.00001 : z === 14 ? 0.00003 : z >= 12 ? 0.0001 : 0.0004;
+    FL_LAYERS.forEach(function (e) {
+      e.parts.forEach(function (pt) {
+        if (!e.on || z < pt.minZ) { pt.lg.clearLayers(); pt.tok++; return; }
+        var tok = ++pt.tok, params = Object.assign({}, base, { outFields: pt.fields });
+        if (pt.kind !== "point") params.maxAllowableOffset = off;
+        flAsk(pt, 0, params)
+          .then(function (g) { if (tok !== pt.tok) return; pt.lg.clearLayers(); flAdd(pt, g); })
+          .catch(function (err) { if (tok === pt.tok) flKey = ""; layerFail(pt.label, err); });
+      });
+    });
+  }
+  (function flSetup() {
+    var anchor = $("lyAreaNote"), leg = $("legend"), legEnd = $("legFind");
+    FL_LAYERS.forEach(function (e) {
+      e.on = lsGet("ms_fl_" + e.key, e.def ? "1" : "0") === "1";
+      e.group = L.layerGroup();
+      e.parts.forEach(function (pt) { pt.lg = L.layerGroup(); pt.tok = 0; e.group.addLayer(pt.lg); });
+      if (e.on) e.group.addTo(map);
+      var lab = document.createElement("label"); lab.className = "chk";
+      lab.innerHTML = '<input type="checkbox" id="' + e.id + '"> ' + esc(e.label);
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(lab, anchor);
+      var row = document.createElement("div"); row.setAttribute("data-ly", e.key);
+      row.innerHTML = '<i style="' + e.swatch + '"></i>' + esc(e.legend);
+      if (leg && legEnd && legEnd.parentNode === leg) leg.insertBefore(row, legEnd); else if (leg) leg.appendChild(row);
+      AREA_LAYERS.push({ ids: [e.id], key: e.key, areas: ["fl"] });
+      $(e.id).onchange = function () {
+        e.on = this.checked; lsSet("ms_fl_" + e.key, e.on ? "1" : "0");
+        if (e.on) e.group.addTo(map); else { map.removeLayer(e.group); e.parts.forEach(function (pt) { pt.lg.clearLayers(); pt.tok++; }); }
+        flKey = ""; flLoad();
+      };
+    });
+    map.on("moveend", flSchedule);
+  })();
+  function flKeyOn(k) { for (var i = 0; i < FL_LAYERS.length; i++) if (FL_LAYERS[i].key === k) return !!FL_LAYERS[i].on; return false; }
   var showAllLayers = lsGet("ms_showall", "0") === "1", areaHit = {};
   function inPoly(poly, lat, lng) {
     var c = false;
@@ -5601,7 +5831,7 @@
       });
       if (row.key) { var kr = $("legend").querySelector('[data-ly="' + row.key + '"]'); if (kr) areaFlip(kr, !ok); }
     });
-    var anyMain = areaHit.pa || areaHit.nj, parts = [], abroad = !showAllLayers && !areaHit.us;
+    var anyMain = areaHit.pa || areaHit.nj || areaHit.fl, parts = [], abroad = !showAllLayers && !areaHit.us;
     for (k in missing) if (REGIONS[k].miss && !(k === "luz" && !areaHit.pa)) parts.push(REGIONS[k].miss);
     var txt = showAllLayers ? "Showing every layer, including ones with no data on this part of the map." : (abroad ? "No land data covers this part of the world yet, so those layers are hidden. Pins, trails, photos and the map pictures work anywhere. " : (anyMain ? "" : "No state data covers this area yet, so only the nationwide layers are shown. "));
     if (!showAllLayers && parts.length && !abroad) txt += "Not available here: " + parts.join("; ") + ".";
@@ -7019,12 +7249,13 @@
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
     $("lyWorld").checked = worldOn; $("lyHill").checked = hillOn; $("lyHillOp").value = String(hillOp); $("lyLake").checked = lakeOn; $("lyNjMines").checked = njMinesOn; $("lyBoat").checked = boatOn; $("lyNjLand").checked = njLandOn;
+    FL_LAYERS.forEach(function (e) { $(e.id).checked = e.on; });
     show("pLayers", true);
   };
   function reloadData() { loadedKey = ""; loadView(); }
 
   // ---------- Eras view ----------
-  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer, boatLayer, njMinesLayer, njLandLayer]; }
+  function eraHideList() { return [holeLayer, amlLayer, wellsLayer, springsLayer, waterLayer, quarryLayer, consLayer, pubLayer, ptLayer, floodLayer, wetLayer, parcelLayer, pipesLayer, bedLayer, soilLayer, soilGroup, lakeLayer, boatLayer, njMinesLayer, njLandLayer].concat(FL_LAYERS.map(function (e) { return e.group; })); }
   function eraCounts() {
     var n = {};
     polyLayer.eachLayer(function (l) { var k = eraKey(l.feature && l.feature.properties && l.feature.properties.LASTMINED); n[k] = (n[k] || 0) + 1; });
@@ -7321,7 +7552,7 @@
     var rows = $("legend").querySelectorAll("[data-ly]");
     for (var i = 0; i < rows.length; i++) {
       var k = rows[i].getAttribute("data-ly");
-      rows[i].style.display = (on[k] && !eraOn) ? "" : "none";
+      rows[i].style.display = ((on[k] || flKeyOn(k)) && !eraOn) ? "" : "none";
     }
   }
   $("pLayers").addEventListener("change", legSync);
