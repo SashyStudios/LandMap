@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.41.0 (2026-12-30)
+- California region with seven layers, all from free state data, live only: regulated mines (Department of Conservation), oil and gas wells, earthquake faults, state parks, state park campgrounds, Fish and Wildlife public lands, and coastal boat launches. Mines, parks, Fish and Wildlife lands and boat launches start on; wells, faults and campgrounds start off.
+- New nationwide public land layer (USGS Protected Areas Database, public domain) colored by manager: BLM, Forest Service, Park Service and more. It works anywhere in the US and starts off.
+- Not added: abandoned mine locations and current fire hazard zones (the state services need a sign in token), parcels, and lake depths (no free statewide source).
+
 ## Build 5.40.2 (2026-12-30)
 - Boat charts no longer paint NOAA's land color over the map. Only depths, hazards, buoys, lights and boating services draw now, so inland areas keep their normal topo map.
 

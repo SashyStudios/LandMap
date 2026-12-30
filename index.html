@@ -539,6 +539,11 @@
     <p>Florida has its own layers: springs, wildlife management areas and their entrances, state parks and their entrances, state forests, state park campsites, boat ramps, oil and gas wells, phosphate mines, reported sinkholes and lake depth lines. They only load over Florida, they need a signal, and most start showing when you zoom in to about the neighborhood scale to keep the phone quick. Springs, parks, wildlife areas and boat ramps are on by default, and the rest are in Layers.</p>
     <p>Property lines are also available for Lee County, Florida, from the county GIS and the Lee County Property Appraiser. They only show the line, the parcel number, the land use, the zoning and the size. Owner names, addresses and tax values are not requested. They are off until you turn them on, and they appear when you zoom in close.</p>
     <p>A dot or outline is not permission to go there. Springs can be on private land, and wildlife areas, parks and ramps can need permits or fees or be closed, so check the managing agency first. Sinkhole dots are reports made by people, mostly not checked in the field, and they show where something was reported, not where one will open. Oil and gas wells and phosphate mine areas are approximate, and mine ground is private and can be unstable. Lake depth lines cover select lakes surveyed in 2005 to 2011 and are not for navigation. The state agencies provide this data as is, without a warranty, and this map has not been approved by them.</p>
+    <h4>California</h4>
+    <p>California has its own layers: mines from the state's regulated mine list, oil and gas wells, earthquake faults, state parks and campgrounds, Fish and Wildlife public lands and coastal boat launches. They only load over California, they need a signal, and most start showing when you zoom in to about the neighborhood scale. Wells and faults are off until you turn them on in Layers.</p>
+    <p>The mine list is mines that report to the state, not every old or abandoned mine, and it does not show who owns or runs them. Abandoned mine locations are not on the map because the state does not publish them openly. Fault lines are drawn at a broad scale and are not a hazard map. Boat launches cover the coast and bays only. A dot or outline is not permission to go there, so check the managing agency first.</p>
+    <h4>Public land across the US</h4>
+    <p>In Layers, the public land layer outlines land managed by agencies such as the Bureau of Land Management, the Forest Service, the Park Service, Fish and Wildlife, the military, and state and local governments. It works anywhere in the US, it is off until you turn it on, and it appears when you zoom in. The data is from the US Geological Survey and combines many agencies, so lines can be rough. Open land can still need permits or close for seasons, and conservation easements on private land are included and do not let the public in.</p>
     <h4>Lake depths</h4>
     <p>In Layers, Show lake depths shades the state park lakes by how deep the water is, light for shallow and dark for deep. Tap the water for the depth at that spot, or press and hold it and the spot card shows it. The depths come from the state's lake depth maps, which are made for anglers and boaters. They are for the normal water level, so a lake that is drawn down, silted in or changed since it was measured will differ. They are not for navigation, and they say nothing about swimming, diving or ice. Only state park lakes are mapped. Other lakes, ponds and rivers show nothing here, and that does not mean they are shallow or safe. It needs signal and is not saved for use with no signal.</p>
     <h4>Rock key and the center label</h4>
@@ -586,7 +591,7 @@
     <p>Map data only loads when you are zoomed in. Mine areas need the closest zoom. Wells, springs, water wells, quarries, protected land, and abandoned mine land load from about the 1 mile scale. Gas pipelines and public land (state forests, parks and game lands) load from farther out, about the 10 mile scale. Flood zones load from about the 2 mile scale, and wetlands load from about the half mile scale because there are so many of them. A message at the top tells you when you are too far out, and you can tap it to zoom in.</p>
 
     <h4>Where the data comes from</h4>
-    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
+    <p>Pennsylvania DEP (mine maps, abandoned mine land, wells, quarry permits), Luzerne County GIS (property lines), Pennsylvania DCNR (water wells, bedrock geology, state park lake depth maps, and state forest, park and game land boundaries), WeConservePA through PASDA, or the DCNR Conservation Explorer when PASDA is down (conservation easements), New Jersey DEP and its Green Acres program (abandoned mines and protected open space), Florida Department of Environmental Protection and its Florida Geological Survey (springs, state parks, oil and gas wells, phosphate mines, sinkhole reports), NOAA Office of Coast Survey (boat charts), California Department of Conservation (mines, oil and gas wells, earthquake faults), California State Parks (parks and campgrounds), California Department of Fish and Wildlife (public lands, coastal boat launches), USGS Gap Analysis Project (public land managers), Florida Forest Service (state forests), Lee County GIS and the Lee County Property Appraiser (property lines), Florida Fish and Wildlife Conservation Commission and its Fish and Wildlife Research Institute (wildlife management areas, boat ramps, lake depth lines made with ReMetrix and BioSonics), Pennsylvania Fish and Boat Commission (fishing and boating access areas), FEMA (flood zones), US Fish and Wildlife Service (wetlands), USDA NRCS (soils), USGS (springs, elevation, topo maps, terrain shading from the 3D Elevation Program), US DOT and EIA (pipelines), Esri (satellite photos), and OpenStreetMap contributors (trails mapped by volunteers, available under the Open Database License, openstreetmap.org/copyright). Some of this data has use terms, so check them before selling or reusing it.</p>
 
     <p style="color:var(--mute);font-size:12px">Built by Josh at Sashy Studios, with help from Claude. The app's name is not final.</p>
     <div class="btns"><button class="btn" id="abClose">Close</button></div>
@@ -791,7 +796,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.40.2 (boat charts land fill)";
+  var BUILD = "build 5.41.0 (California)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5576,6 +5581,10 @@
            hello: "Florida has springs, state parks, wildlife management areas, boat ramps, oil and gas wells, phosphate mines, sinkhole reports and lake depths. Open Layers to see what works here.",
            spot: "Florida: springs, state parks, wildlife management areas, boat ramps, oil and gas wells, phosphate mines, sinkhole reports and lake depths are on the map. Mine outlines, quarry and water well records are not available here yet.",
            poly: [[31.0,-87.7],[31.0,-85.0],[30.70,-84.86],[30.58,-84.0],[30.55,-82.2],[30.72,-81.4],[30.0,-81.0],[28.5,-80.3],[26.5,-79.9],[25.0,-80.0],[24.4,-81.0],[24.4,-82.3],[25.8,-81.8],[27.5,-82.8],[29.0,-83.2],[30.0,-84.2],[29.7,-85.3],[30.2,-86.5],[30.35,-87.7]] },
+    ca:  { name: "California", miss: "",
+           hello: "California has oil and gas wells, state regulated mines, earthquake faults, state parks, Fish and Wildlife lands and coastal boat launches. Open Layers to see what works here.",
+           spot: "California: oil and gas wells, state regulated mines, earthquake faults, state parks, Fish and Wildlife lands and coastal boat launches are on the map. Abandoned mine locations, quarry permits and water wells are not available here yet.",
+           poly: [[42.0,-124.2],[42.0,-120.0],[39.0,-120.0],[35.0,-114.63],[34.3,-114.1],[32.72,-114.72],[32.53,-117.12],[33.0,-117.3],[34.0,-118.5],[34.45,-120.5],[35.5,-121.0],[36.6,-121.95],[37.8,-122.55],[38.3,-123.1],[39.5,-123.85],[40.45,-124.4],[41.75,-124.25]] },
     lee: { name: "Lee County, Florida", miss: "", quiet: true, box: null },
     luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null },
     us:  { name: "United States", miss: "flood zones, wetlands, springs, soils and terrain shading (United States only)", quiet: true, box: null }   // the nationwide layers; hidden elsewhere until a country is added
@@ -5756,6 +5765,95 @@
           return r;
         } }] }
   ];
+  // ---------- California (state agencies and USGS, live only) and the nationwide public land layer. They use the same loader as Florida. ----------
+  var CA_BOX = [[32.4, -124.6], [42.1, -114.0]], US_BOX = [[18.5, -179.5], [72.0, -66.5]];
+  var CA_PARK_NOTE = "From California State Parks. Boundaries are for reference and are not official property lines. Hours, fees and rules are on the State Parks website, and some parks have closures.";
+  function caPadColor(m) {
+    var k = String(m || "").toUpperCase();
+    return { BLM: "#f9a825", USFS: "#2e7d32", NPS: "#6d4c41", FWS: "#00838f", BOR: "#0277bd", DOD: "#7b1fa2", USACE: "#455a64" }[k] || "#5c6bc0";
+  }
+  function caPadAccess(a) {
+    var k = String(a || "").toUpperCase();
+    return { OA: "open to the public", RA: "restricted (permit, seasonal or limited)", XA: "closed to the public" }[k] || "";
+  }
+  [
+    { key: "camine", id: "lyCaMine", def: true, area: "ca", box: CA_BOX, label: "Show California mines (state list of regulated mines, zoom in, stay out)",
+      legend: "California mine from the state list (tap for details)", swatch: "background:#ef6c00;border:1px solid #6d3a00;border-radius:50%",
+      parts: [{ label: "California mines", kind: "point", hosts: ["https://gis.conservation.ca.gov/server/rest/services/MOL/MOLMinesNoAB/MapServer/0/query"], minZ: 10, fields: "MineName,MineStatus,PriProduct,Other_Prod,ReportYear", color: "#ef6c00", stroke: "#6d3a00", r: 5, cats: ["pit"],
+        note: "From the California Department of Conservation, Division of Mine Reclamation. These are mines that report to the state under its surface mining law, as reported by their operators. It is not a list of every old or abandoned mine. Mines and quarries are private property, and pits, walls and old workings are dangerous. Stay out.",
+        title: function (p) { return titleCase(flGet(p, ["minename"]) || "Mine"); },
+        rows: function (p) {
+          var r = [], yr = pickCI(p, "reportyear");
+          flRowIf(r, "Status", titleCase(flGet(p, ["minestatus"]))); flRowIf(r, "Main product", titleCase(flGet(p, ["priproduct"])));
+          flRowIf(r, "Other products", titleCase(flGet(p, ["other_prod"])));
+          if (isNum(yr) && yr > 1900) r.push("Last report: " + yr);
+          return r;
+        } }] },
+    { key: "cawell", id: "lyCaWell", def: false, area: "ca", box: CA_BOX, label: "Show California oil and gas wells (state list, includes plugged, zoom in)",
+      legend: "California oil or gas well (tap for details)", swatch: "background:#8d6e63;border:1px solid #3e2723;border-radius:50%",
+      parts: [{ label: "California oil and gas wells", kind: "point", hosts: ["https://gis.conservation.ca.gov/server/rest/services/WellSTAR/Wells/MapServer/0/query"], minZ: 12, fields: "API,LeaseName,WellNumber,WellStatus,WellTypeLabel,FieldName,CountyName,SpudDate", fieldsFb: "API,LeaseName,WellNumber,WellStatus,WellType,FieldName,CountyName,SpudDate", color: "#8d6e63", stroke: "#3e2723", r: 5, cats: ["well"],
+        note: "From the California Department of Conservation's oil and gas division (CalGEM), updated daily. Positions are as reported and some are approximate. Old and plugged wells can still leak or be unstable, so do not dig near one.",
+        title: function (p) { var l = flGet(p, ["leasename"]), n = flGet(p, ["wellnumber"]); return (l ? titleCase(l) + (n ? " " + n : "") : "") || "Oil or gas well"; },
+        rows: function (p) {
+          var r = [];
+          flRowIf(r, "Status", titleCase(flGet(p, ["wellstatus"]))); flRowIf(r, "Kind", titleCase(flGet(p, ["welltypelabel", "welltype"])));
+          flRowIf(r, "Field", titleCase(flGet(p, ["fieldname"]))); flRowIf(r, "County", titleCase(flGet(p, ["countyname"])));
+          flRowIf(r, "Drilled", flDate(pickCI(p, "spuddate"))); flRowIf(r, "API number", flGet(p, ["api"]));
+          return r;
+        } }] },
+    { key: "cafault", id: "lyCaFault", def: false, area: "ca", box: CA_BOX, label: "Show California earthquake faults (state fault map, zoom in)",
+      legend: "California fault that has moved in the last 1.6 million years (tap for details)", swatch: "background:none;border-top:3px solid #d81b60",
+      parts: [{ label: "California faults", kind: "line", hosts: ["https://gis.conservation.ca.gov/server/rest/services/CGS/FAM_QFaults/FeatureServer/0/query"], minZ: 8, fields: "FLT_NAME,ZN_NAME,FLT_AGE,SECT_NAME",
+        note: "From the California Geological Survey's Fault Activity Map, drawn at a broad scale, so lines can be off by hundreds of feet or more. These faults have moved in the last 1.6 million years. That is a long time, and many are quiet in human terms. This is not a hazard map or a guide for buying or building.",
+        title: function (p) { return flGet(p, ["flt_name"]) || "Fault"; },
+        lineColor: function () { return "#d81b60"; },
+        rows: function (p) { var r = []; flRowIf(r, "Zone", flGet(p, ["zn_name"])); flRowIf(r, "Section", flGet(p, ["sect_name"])); flRowIf(r, "Age class code", flGet(p, ["flt_age"])); return r; } }] },
+    { key: "capark", id: "lyCaPark", def: true, area: "ca", box: CA_BOX, label: "Show California state parks (state, zoom in)",
+      legend: "California state park (tap for details)", swatch: "background:rgba(46,125,50,.18);border:2px solid #1b5e20",
+      parts: [{ label: "California state parks", kind: "poly", hosts: ["https://services2.arcgis.com/AhxrK3F6WM8ECvDi/arcgis/rest/services/ParkBoundaries/FeatureServer/0/query"], minZ: 9, fields: "UNITNAME,SUBTYPE",
+        style: { color: "#1b5e20", weight: 2, fillColor: "#2e7d32", fillOpacity: 0.12 }, note: CA_PARK_NOTE,
+        title: function (p) { return flGet(p, ["unitname"]) || "State park"; },
+        rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["subtype"]))); return r; } }] },
+    { key: "cacamp", id: "lyCaCamp", def: false, area: "ca", box: CA_BOX, label: "Show California state park campgrounds (state list, zoom in close)",
+      legend: "California state park campground (tap for details)", swatch: "background:#fb8c00;border:1px solid #6d3a00;border-radius:50%",
+      parts: [{ label: "California state park campgrounds", kind: "point", hosts: ["https://services2.arcgis.com/AhxrK3F6WM8ECvDi/arcgis/rest/services/Campgrounds/FeatureServer/0/query"], minZ: 12, fields: "Campground,TYPE,SUBTYPE,UNITNAME,DETAIL", color: "#fb8c00", stroke: "#6d3a00", r: 5,
+        note: "From California State Parks. The list may be out of date. Reserve and check the rules on the State Parks website. Fires are only allowed where the park says so.",
+        title: function (p) { return flGet(p, ["campground"]) || "Campground"; },
+        rows: function (p) {
+          var r = [], d = flGet(p, ["detail"]);
+          flRowIf(r, "Park", flGet(p, ["unitname"])); flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "Style", titleCase(flGet(p, ["subtype"])));
+          if (d) r.push("Details: " + (d.length > 200 ? d.slice(0, 200) + "..." : d));
+          return r;
+        } }] },
+    { key: "cawild", id: "lyCaWild", def: true, area: "ca", box: CA_BOX, label: "Show California Fish and Wildlife public lands (state, zoom in, rules vary)",
+      legend: "California Fish and Wildlife public land (tap for details)", swatch: "background:rgba(142,36,170,.15);border:2px dashed #6a1b9a",
+      parts: [{ label: "California Fish and Wildlife lands", kind: "poly", hosts: ["https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0/query"], minZ: 9, fields: "PROP_NAME,PROP_TYPE,LINK,ACCESS",
+        style: { color: "#6a1b9a", weight: 2, dashArray: "8 5", fillColor: "#8e24aa", fillOpacity: 0.12 },
+        note: "From the California Department of Fish and Wildlife (CC BY 4.0). Not a survey and not legal boundaries. Rules differ by property, and some need a permit or fee, have seasonal closures or restrict access. Check the property's page before you go.",
+        title: function (p) { return titleCase(flGet(p, ["prop_name"]) || "Fish and Wildlife land"); },
+        link: function (p) { return flGet(p, ["link"]); },
+        rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["prop_type"]))); flRowIf(r, "Access note", flGet(p, ["access"])); return r; } }] },
+    { key: "caboat", id: "lyCaBoat", def: true, area: "ca", box: CA_BOX, label: "Show California coastal boat launches (state list, coast and bays only, zoom in)",
+      legend: "California coastal boat launch (tap for details)", swatch: "background:#039be5;border:1px solid #01579b;border-radius:50%",
+      parts: [{ label: "California boat launches", kind: "point", hosts: ["https://services3.arcgis.com/5aaQCuq3e4GRvkFG/ArcGIS/rest/services/Boat_Launch_Sites/FeatureServer/0/query"], minZ: 10, fields: "Type,Name,County", color: "#039be5", stroke: "#01579b", r: 5,
+        note: "From the California Department of Fish and Wildlife Marine Region GIS Lab, built from the state boating facilities list. It covers the coast and bays only, not inland lakes. A launch may be closed, private or need a fee, so check before you go.",
+        title: function (p) { return titleCase(flGet(p, ["name"]) || "Boat launch"); },
+        rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); return r; } }] },
+    { key: "padus", id: "lyPadus", def: false, area: "us", box: US_BOX, label: "Show public land managers across the US (BLM, Forest Service, Park Service, state and local, zoom in)",
+      legend: "Public land by manager: yellow BLM, green Forest Service, brown Park Service, teal Fish and Wildlife, purple military, blue other (tap for details)", swatch: "background:rgba(92,107,192,.2);border:2px solid #5c6bc0",
+      parts: [{ label: "Public land managers", kind: "poly", hosts: ["https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0/query"], minZ: 10, fields: "Unit_Nm,Mang_Name,Mang_Type,Des_Tp,Pub_Access,GIS_Acres,Category",
+        styleFn: function (p) { var c = caPadColor(pickCI(p, "mang_name")); return { color: c, weight: 2, fillColor: c, fillOpacity: 0.14 }; },
+        note: "From the US Geological Survey's Protected Areas Database of the United States, version 4.1, which is in the public domain. It combines boundaries from many agencies, so some are generalized or out of date. Land marked open can still have permits, seasonal closures or private land inside it. Conservation easements on private land are included and do not let the public in. Check with the managing agency before you go.",
+        title: function (p) { return flGet(p, ["unit_nm"]) || "Public land"; },
+        rows: function (p) {
+          var r = [], ac = Number(pickCI(p, "gis_acres")), acc = caPadAccess(pickCI(p, "pub_access"));
+          flRowIf(r, "Managed by", flGet(p, ["mang_name"])); flRowIf(r, "Manager type", titleCase(flGet(p, ["mang_type"])));
+          flRowIf(r, "Kind", titleCase(flGet(p, ["des_tp"]))); flRowIf(r, "Category", flGet(p, ["category"]));
+          if (acc) r.push("Public access: " + acc);
+          if (ac > 0) r.push("About " + fmtAcres(ac) + " acres");
+          return r;
+        } }] }
+  ].forEach(function (e) { FL_LAYERS.push(e); });
   var flTok = 0, flTimer = null, flKey = "";
   function flSchedule() { clearTimeout(flTimer); flTimer = setTimeout(flLoad, 500); }
   function flClearAll() { FL_LAYERS.forEach(function (e) { e.parts.forEach(function (pt) { pt.lg.clearLayers(); pt.tok++; }); }); flKey = ""; }
@@ -5774,7 +5872,7 @@
       return;
     }
     var layer = L.geoJSON(g, {
-      style: function (f) { return pt.kind === "line" ? { color: pt.lineColor(f.properties || {}), weight: 3, opacity: 0.9 } : pt.style; },
+      style: function (f) { return pt.kind === "line" ? { color: pt.lineColor(f.properties || {}), weight: 3, opacity: 0.9 } : (pt.styleFn ? pt.styleFn(f.properties || {}) : pt.style); },
       onEachFeature: function (f, l) {
         l.on("click", function (e) {
           if (drawing || pickingOnMap || inspectMode || aPicking) return;
@@ -5794,7 +5892,7 @@
   function flLoad() {
     if (eraOn) return;
     var z = map.getZoom(), b = map.getBounds().pad(0.2), act = FL_LAYERS.filter(function (e) { return e.on; });
-    if (!act.length || !b.intersects(L.latLngBounds(FL_BOX))) { flClearAll(); return; }
+    if (!act.length || !act.some(function (e) { return b.intersects(L.latLngBounds(e.box || FL_BOX)); })) { flClearAll(); return; }
     if (popupInView()) return;
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + z + "|" + act.map(function (e) { return e.key; }).join(",");
     if (key === flKey) return;
@@ -5803,7 +5901,7 @@
     var off = z >= 15 ? 0.00001 : z === 14 ? 0.00003 : z >= 12 ? 0.0001 : 0.0004;
     FL_LAYERS.forEach(function (e) {
       e.parts.forEach(function (pt) {
-        if (!e.on || z < pt.minZ || (e.box && !b.intersects(L.latLngBounds(e.box)))) { pt.lg.clearLayers(); pt.tok++; return; }
+        if (!e.on || z < pt.minZ || !b.intersects(L.latLngBounds(e.box || FL_BOX))) { pt.lg.clearLayers(); pt.tok++; return; }
         var tok = ++pt.tok, params = Object.assign({}, base, { outFields: pt.fields });
         if (pt.kind !== "point") params.maxAllowableOffset = off;
         flAsk(pt, 0, params)
@@ -5874,7 +5972,7 @@
       });
       if (row.key) { var kr = $("legend").querySelector('[data-ly="' + row.key + '"]'); if (kr) areaFlip(kr, !ok); }
     });
-    var anyMain = areaHit.pa || areaHit.nj || areaHit.fl, parts = [], abroad = !showAllLayers && !areaHit.us;
+    var anyMain = areaHit.pa || areaHit.nj || areaHit.fl || areaHit.ca, parts = [], abroad = !showAllLayers && !areaHit.us;
     for (k in missing) if (REGIONS[k].miss && !(k === "luz" && !areaHit.pa)) parts.push(REGIONS[k].miss);
     var txt = showAllLayers ? "Showing every layer, including ones with no data on this part of the map." : (abroad ? "No land data covers this part of the world yet, so those layers are hidden. Pins, trails, photos and the map pictures work anywhere. " : (anyMain ? "" : "No state data covers this area yet, so only the nationwide layers are shown. "));
     if (!showAllLayers && parts.length && !abroad) txt += "Not available here: " + parts.join("; ") + ".";
