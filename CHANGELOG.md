@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.44.0 (2026-12-30)
+- The whole app now uses the Sashy look: near black panels, thin gray borders and Electric Green for buttons, titles and highlights. Warnings and cautions stay amber so they still stand out, and the colors of the map data are unchanged.
+- The Under your feet card is now the centerpiece: a soft green edge, a bolder verdict line, a glowing result box that changes color for clear, near and mined ground, and a glowing depth strip.
+- The zoom and locate buttons on the map match the new dark squares.
+
 ## Build 5.43.1 (2026-12-30)
 - The map credits (Leaflet, USGS, OpenStreetMap and the others) now fold into a small i button at the bottom left of the map. Tap it to read them, and it closes by itself. The full list stays in the ? panel.
 - The yellow notices under the top strip no longer run underneath the Search, Key and ? squares.
