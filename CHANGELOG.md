@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.45.0 (2026-12-30)
+- Colorado is now a covered area. New layers: abandoned mine openings on national forest land (Colorado Geological Survey), oil and gas wells (state), and state parks and wildlife areas (Colorado Parks and Wildlife).
+- New nationwide layer: federal mining claims from the Bureau of Land Management, gold included. Claims are only placed to the nearest quarter section, so the popup says the outline is rough, and claimant names are not requested or shown. It is off until you turn it on.
+- About page and credits updated.
+
 ## Build 5.44.0 (2026-12-30)
 - The whole app now uses the Sashy look: near black panels, thin gray borders and Electric Green for buttons, titles and highlights. Warnings and cautions stay amber so they still stand out, and the colors of the map data are unchanged.
 - The Under your feet card is now the centerpiece: a soft green edge, a bolder verdict line, a glowing result box that changes color for clear, near and mined ground, and a glowing depth strip.
