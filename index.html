@@ -127,6 +127,7 @@
   .abt h4 { margin:14px 0 4px; color:var(--accent); font-size:14px; }
   .abt p { font-size:13px; margin:4px 0; }
   .abt .sw { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; vertical-align:middle; }
+  .csun { font-size:12px; color:var(--mute); line-height:1.4; margin:6px 0 8px; }
   .note811 { font-size:12px; color:var(--mute); margin-top:10px; line-height:1.4; }
   #pCard { display:none; position:absolute; left:0; right:0; bottom:0; z-index:1150; background:var(--panel); border-top:2px solid var(--accent); border-radius:16px 16px 0 0; padding:14px 16px 16px; max-height:72vh; overflow-y:auto; }
   #pCard .ctitle { margin:0; font-size:17px; font-weight:600; padding-right:54px; }
@@ -328,6 +329,7 @@
   <p class="ctitle" id="cardTitle"></p>
   <p class="csub" id="cardSub"></p>
   <div id="cardChips"></div>
+  <div class="csun" id="cardSun"></div>
   <div id="cardRadRow" style="display:none;margin:2px 0 8px"><div class="mute" style="font-size:12px;margin-bottom:4px">What the report covers</div><select id="cardRad"><option value="500">500 ft around the spot</option><option value="1320">A quarter mile around the spot</option><option value="2640">A half mile around the spot</option><option value="5280">A mile around the spot</option></select></div>
   <button class="btn" id="cardMore">Learn about this property</button>
   <div class="btns"><button class="btn alt" id="cardUg">Underground report here</button><button class="btn alt" id="cardPin">Drop a pin here</button></div>
@@ -432,6 +434,13 @@
     <label class="chk"><input type="checkbox" id="lyParcels"> Show property lines (Luzerne County only, zoom in close, press and hold for info)</label>
     <label class="chk"><input type="checkbox" id="lyPipes"> Show gas transmission pipelines (approximate)</label>
     <div id="lyAreaNote" style="font-size:12px;color:var(--mute);margin:8px 0 4px"><span id="lyAreaText"></span> <a href="#" id="lyAreaAll">Show all layers</a> &middot; <a href="#" id="lyAreaReq">Request this place</a></div>
+    <label>Coordinate format</label>
+    <select id="lyCoord">
+      <option value="dec">Decimal degrees (41.40900, -75.66240)</option>
+      <option value="dm">Degrees and decimal minutes (many GPS units)</option>
+      <option value="dms">Degrees, minutes, seconds</option>
+      <option value="utm">UTM grid</option>
+    </select>
     <button class="btn alt" id="lyOffline" style="width:100%;margin:6px 0 8px">Saved areas (for use with no signal)</button>
     <div class="btns"><button class="btn alt" id="lyAbout">About the map</button><button class="btn" id="lyClose">Close</button></div>
   </div>
@@ -536,6 +545,12 @@
     <h4>Saved areas</h4>
     <p>In Layers, Saved areas keeps a copy of the map data for the part of the map on your screen, up to about 10 by 10 miles, on your phone. Press and hold reports and the layers use that copy only when a state or federal server does not answer or you have no signal, and the screen says so with the date. With signal the app always asks the live servers first, so a saved copy never hides newer data. Saved copies do not update by themselves. Tap Refresh on a saved area to download it again, and the app reminds you when one is over 30 days old. Show jumps the map to a saved area, Rename changes its name, and typing its name in Search takes you there too. The map pictures themselves are not saved yet, so with no signal the background is blank. Your location still works with no signal.</p>
 
+    <h4>Sun and moon times</h4>
+    <p>The card for a pressed spot shows today's first light, sunrise, sunset and last light for that spot, in your phone's time zone, and the moon's phase. They are worked out on your phone from the date and the spot, so they work with no signal. They can be off by a few minutes. First and last light are when the sun is 6 degrees below the horizon. Legal hunting and fishing hours differ from place to place, so check the rules where you are.</p>
+    <h4>Coordinate formats</h4>
+    <p>In Layers, Coordinate format changes how spots are shown and copied: decimal degrees, degrees and decimal minutes (many handheld GPS units use this), degrees, minutes and seconds, or UTM grid. Links to a spot always carry exact decimal degrees.</p>
+    <h4>Pins as GPX</h4>
+    <p>In My pins, Export GPX saves your pins as waypoints that handheld GPS units such as Garmin and other mapping apps can load. Photos are not included, and drawn areas are skipped.</p>
     <h4>Pink dashed property lines</h4>
     <p>Thin pink dashed lines are property outlines from the Luzerne County tax map. They are off until you turn them on in Layers, they only appear when you are zoomed in close, and they only exist inside Luzerne County. They are a map of tax parcels, not a survey, and can be off from the real boundary by many feet. Do not use them to place a fence, a building or a dig. Press and hold inside one to see its parcel ID, its approximate size, and which mined seams and official shafts touch it, and to open a full report on the parcel. Owner names are not shown.</p>
 
@@ -673,6 +688,7 @@
     <div class="btns wrap">
       <button class="btn alt" id="lShare">Share several</button>
       <button class="btn alt" id="lExport">Back up</button>
+      <button class="btn alt" id="lGpx">Export GPX</button>
       <button class="btn alt" id="lImport">Restore</button>
       <button class="btn" id="lClose">Close</button>
     </div>
@@ -761,7 +777,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.36.1 (US-only layers hide outside the United States)";
+  var BUILD = "build 5.37.0 (sun and moon times, coordinate formats, pin export to GPX)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1417,10 +1433,38 @@
   var SEAM_COLORS = ["#ffd54f", "#ff8a65", "#4dd0e1", "#aed581", "#ba68c8", "#f06292", "#90caf9", "#ffb74d", "#80cbc4", "#e6ee9c"];
   var toastT = null;
   // Coordinates out of the app: copy as text, or open the spot in Google Maps
-  function coordText(lat, lon) { return lat.toFixed(6) + ", " + lon.toFixed(6); }
+  var coordFmt = lsGet("ms_coord", "dec"); if (["dec", "dm", "dms", "utm"].indexOf(coordFmt) < 0) coordFmt = "dec";
+  function coordDec(lat, lon) { return lat.toFixed(6) + ", " + lon.toFixed(6); }
+  // Degrees with minutes (mode "dm") or minutes and seconds (mode "dms"), rounded without ever showing 60
+  function degStr(v, pos, neg, mode) {
+    var h = v < 0 ? neg : pos, a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
+    if (mode === "dm") { var mm = m.toFixed(3); if (parseFloat(mm) >= 60) { d++; mm = "0.000"; } return d + "\u00b0 " + mm + "' " + h; }
+    var mi = Math.floor(m), ss = ((m - mi) * 60).toFixed(1);
+    if (parseFloat(ss) >= 60) { ss = "0.0"; mi++; }
+    if (mi >= 60) { mi = 0; d++; }
+    return d + "\u00b0 " + mi + "' " + ss + '" ' + h;
+  }
+  // UTM grid (WGS84), the standard series formulas. Empty outside 80 south to 84 north.
+  function utmText(lat, lon) {
+    if (!(lat >= -80 && lat <= 84)) return "";
+    var zone = Math.floor((lon + 180) / 6) % 60 + 1, band = "CDEFGHJKLMNPQRSTUVWXX".charAt(Math.min(20, Math.floor((lat + 80) / 8)));
+    var rad = Math.PI / 180, a = 6378137, e2 = 0.00669437999014, k0 = 0.9996, ep2 = e2 / (1 - e2);
+    var phi = lat * rad, lam0 = ((zone - 1) * 6 - 180 + 3) * rad, sn = Math.sin(phi), cs = Math.cos(phi), tn = Math.tan(phi);
+    var N = a / Math.sqrt(1 - e2 * sn * sn), T = tn * tn, C = ep2 * cs * cs, A = cs * (lon * rad - lam0);
+    var M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * phi - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * phi) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * phi) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * phi));
+    var x = k0 * N * (A + (1 - T + C) * Math.pow(A, 3) / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120) + 500000;
+    var y = k0 * (M + N * tn * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720));
+    if (lat < 0) y += 10000000;
+    return zone + band + " " + Math.round(x) + "E " + Math.round(y) + "N";
+  }
+  function coordText(lat, lon) {
+    if (coordFmt === "dm" || coordFmt === "dms") return degStr(lat, "N", "S", coordFmt) + ", " + degStr(lon, "E", "W", coordFmt);
+    if (coordFmt === "utm") { var u = utmText(lat, lon); if (u) return u; }
+    return coordDec(lat, lon);
+  }
   function mapsUrl(lat, lon) { return "https://www.google.com/maps?q=" + lat.toFixed(6) + "," + lon.toFixed(6); }
   function coordLinks(lat, lon) {
-    return '<br><a href="#" class="plink" data-copy="' + coordText(lat, lon) + '">Copy coordinates</a> &nbsp; <a class="plink" target="_blank" rel="noopener" href="' + mapsUrl(lat, lon) + '">Open in Google Maps</a>';
+    return '<br><a href="#" class="plink" data-copy="' + coordDec(lat, lon) + '">Copy coordinates</a> &nbsp; <a class="plink" target="_blank" rel="noopener" href="' + mapsUrl(lat, lon) + '">Open in Google Maps</a>';
   }
   // Link that opens MineSeeker at a spot and checks what is under it
   function goUrl(lat, lon) { return location.origin + location.pathname + "#go=" + lat.toFixed(6) + "," + lon.toFixed(6); }
@@ -2338,7 +2382,21 @@
   // GPX out and in
   function exportTrails(list, fname) {
     if (!list.length) { toast("No trails to export yet"); return; }
-    var text = trailsToGpx(list), blob, file = null;
+    deliverGpx(trailsToGpx(list), fname);
+  }
+  // Pins as GPX waypoints for handheld GPS units and other mapping apps. Drawn shapes and photos are left out.
+  function pinsToGpx(list) {
+    var x = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MineSeeker by Sashy Studios" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>MineSeeker pins</name></metadata>\n';
+    list.forEach(function (p) {
+      var c = CATS[p.cat] || CATS.other, nm = p.title || c.label, note = [c.label, p.note].filter(Boolean).join(". ");
+      x += '<wpt lat="' + p.lat.toFixed(6) + '" lon="' + p.lon.toFixed(6) + '">';
+      if (isNum(p.created)) { try { x += "<time>" + new Date(p.created).toISOString() + "</time>"; } catch (e) {} }
+      x += "<name>" + xmlEsc(nm) + "</name><desc>" + xmlEsc(note) + "</desc><type>" + xmlEsc(c.label) + "</type></wpt>\n";
+    });
+    return x + "</gpx>\n";
+  }
+  function deliverGpx(text, fname) {
+    var blob, file = null;
     try { blob = new Blob([text], { type: "application/gpx+xml" }); } catch (e) { copyText(text, "GPX copied. Paste it into a file or message."); return; }
     function download() {
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
@@ -2619,6 +2677,62 @@
     if (sel.area || sel.pick) return;
     sel.radCircle = L.polygon(circleRing(sel.ll, radFt).map(function (v) { return [v[1], v[0]]; }), { interactive: false, color: "#ff9100", weight: 2, dashArray: "6 6", fillColor: "#ffb74d", fillOpacity: 0.06 }).addTo(selLayer);
   }
+  // ---------- Sun and moon, worked out on the phone (standard astronomy formulas, as published at aa.quae.nl) ----------
+  var SM_R = Math.PI / 180, SM_DAY = 86400000, SM_J1970 = 2440588, SM_J2000 = 2451545, SM_E = SM_R * 23.4397;
+  function smDays(date) { return date.valueOf() / SM_DAY - 0.5 + SM_J1970 - SM_J2000; }
+  function smDate(j) { return new Date((j + 0.5 - SM_J1970) * SM_DAY); }
+  function smRA(l, b) { return Math.atan2(Math.sin(l) * Math.cos(SM_E) - Math.tan(b) * Math.sin(SM_E), Math.cos(l)); }
+  function smDec(l, b) { return Math.asin(Math.sin(b) * Math.cos(SM_E) + Math.cos(b) * Math.sin(SM_E) * Math.sin(l)); }
+  function smSun(d) {
+    var M = SM_R * (357.5291 + 0.98560028 * d), C = SM_R * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+    var L = M + C + SM_R * 102.9372 + Math.PI;
+    return { M: M, L: L, dec: smDec(L, 0), ra: smRA(L, 0) };
+  }
+  function smSunTimes(date, lat, lon) {
+    var lw = SM_R * -lon, phi = SM_R * lat, d = smDays(date), n = Math.round(d - 0.0009 - lw / (2 * Math.PI));
+    var ds = 0.0009 + lw / (2 * Math.PI) + n, s = smSun(ds), jn = SM_J2000 + ds + 0.0053 * Math.sin(s.M) - 0.0069 * Math.sin(2 * s.L);
+    var out = { state: "", rise: null, set: null, dawn: null, dusk: null, noon: smDate(jn) };
+    function at(deg) {
+      var arg = (Math.sin(deg * SM_R) - Math.sin(phi) * Math.sin(s.dec)) / (Math.cos(phi) * Math.cos(s.dec));
+      if (!(arg >= -1 && arg <= 1)) return arg > 1 ? "never" : "always";
+      var w = Math.acos(arg), a = 0.0009 + (w + lw) / (2 * Math.PI) + n, jset = SM_J2000 + a + 0.0053 * Math.sin(s.M) - 0.0069 * Math.sin(2 * s.L);
+      return { rise: smDate(jn - (jset - jn)), set: smDate(jset) };
+    }
+    var sunR = at(-0.833), civ = at(-6);
+    if (typeof sunR === "string") { out.state = sunR; return out; }
+    out.rise = sunR.rise; out.set = sunR.set;
+    if (typeof civ !== "string") { out.dawn = civ.rise; out.dusk = civ.set; }
+    return out;
+  }
+  function smMoon(date) {
+    var d = smDays(date), L = SM_R * (218.316 + 13.176396 * d), M = SM_R * (134.963 + 13.064993 * d), F = SM_R * (93.272 + 13.22935 * d);
+    var l = L + SM_R * 6.289 * Math.sin(M), b = SM_R * 5.128 * Math.sin(F), dt = 385001 - 20905 * Math.cos(M);
+    var s = smSun(d), ra = smRA(l, b), dec = smDec(l, b);
+    var phi = Math.acos(Math.sin(s.dec) * Math.sin(dec) + Math.cos(s.dec) * Math.cos(dec) * Math.cos(s.ra - ra));
+    var inc = Math.atan2(149598000 * Math.sin(phi), dt - 149598000 * Math.cos(phi));
+    var ang = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - ra), Math.sin(s.dec) * Math.cos(dec) - Math.cos(s.dec) * Math.sin(dec) * Math.cos(s.ra - ra));
+    return { fraction: (1 + Math.cos(inc)) / 2, phase: 0.5 + 0.5 * inc * (ang < 0 ? -1 : 1) / Math.PI };
+  }
+  function smMoonName(p) {
+    var t = [[0.03, "New moon"], [0.22, "Waxing crescent"], [0.28, "First quarter"], [0.47, "Waxing gibbous"], [0.53, "Full moon"], [0.72, "Waning gibbous"], [0.78, "Last quarter"], [0.97, "Waning crescent"]];
+    for (var i = 0; i < t.length; i++) if (p < t[i][0]) return t[i][1];
+    return "New moon";
+  }
+  function smClock(d) { return d && isFinite(d.valueOf()) ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""; }
+  function sunMoonText(lat, lon, date) {
+    date = date || new Date();
+    var t = smSunTimes(date, lat, lon), m = smMoon(date), sun;
+    if (t.state === "never") sun = "The sun does not rise here today.";
+    else if (t.state === "always") sun = "The sun does not set here today.";
+    else {
+      var parts = [];
+      if (t.dawn) parts.push("first light " + smClock(t.dawn));
+      parts.push("sunrise " + smClock(t.rise), "sunset " + smClock(t.set));
+      if (t.dusk) parts.push("last light " + smClock(t.dusk));
+      sun = "Today at this spot, in your phone's time: " + parts.join(", ") + ".";
+    }
+    return sun + " Moon: " + smMoonName(m.phase).toLowerCase() + ", " + Math.round(m.fraction * 100) + "% lit.";
+  }
   function refreshCard() {
     var t = sel; if (!t) return;
     $("cardRadRow").style.display = t.area ? "none" : "block";
@@ -2632,10 +2746,11 @@
       if (m.state === "loading" && t.tries < 8) { t.tries++; var tok = t.tok; setTimeout(function () { if (sel && sel.tok === tok) refreshCard(); }, 2500); }
     } else {
       $("cardTitle").textContent = "Selected spot";
-      $("cardSub").textContent = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5);
+      $("cardSub").textContent = coordFmt === "dec" ? t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5) : coordText(t.ll.lat, t.ll.lng);
       $("cardChips").innerHTML = '<span class="cchip wait">' + noOutlineText(t.ll) + "</span>" + quarryChips(t) + consChips(t) + pubChips(t) + floodChips(t) + wetChips(t) + lakeChip(t);
     }
     $("cardChips").innerHTML += areaChip(t);
+    try { $("cardSun").textContent = sunMoonText(t.ll.lat, t.ll.lng); } catch (e) { $("cardSun").textContent = ""; }
     $("cardMore").textContent = moreLabel(t);
   }
   function panForCard() {
@@ -3784,6 +3899,12 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
     toast("Backup saved to your downloads");
+  };
+  $("lGpx").onclick = function () {
+    var list = pins.filter(function (p) { return isPoint(p) && isNum(p.lat) && isNum(p.lon); });
+    if (!list.length) { toast("No pins to export yet"); return; }
+    deliverGpx(pinsToGpx(list), "MineSeeker pins.gpx");
+    if (list.length < pins.length) setTimeout(function () { toast("Exported " + list.length + " pins. Drawn areas are not included in GPX."); }, 1200);
   };
   $("lImport").onclick = function () { $("lFile").click(); };
   // ---------- Cleaning and merging incoming pins (restore file or shared link) ----------
@@ -6820,7 +6941,7 @@
   // ---------- Layers panel ----------
   $("btnLayers").onclick = function () {
     eraExit(); applyAreas();
-    $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel);
+    $("lyBase").value = baseMode; $("lyFill").value = String(fillLevel); $("lyCoord").value = coordFmt;
     $("lyHoles").checked = holesOn;
     $("lyAml").checked = amlOn; $("lyWells").checked = wellsOn; $("lySprings").checked = springsOn; $("lyWater").checked = waterOn; $("lyQuarry").checked = quarryOn; $("lyCons").checked = consOn; $("lyPubTrails").checked = ptOn; $("lyPub").checked = pubOn; $("lyFlood").checked = floodOn; $("lyWet").checked = wetOn; $("lyTrails").checked = trailsOn; $("lyCross").checked = crossOn; $("lyParcels").checked = parcelsOn; $("lyPipes").checked = pipesOn;
     $("lyGround").value = String(groundMode); $("lyGroundOp").value = String(groundOp); applyGround();
@@ -7109,6 +7230,7 @@
   $("wlOk").onclick = function () { show("pWelcome", false); };
   $("wlGuide").onclick = function () { show("pWelcome", false); openAbout(false); };
   $("abClose").onclick = function () { show("pAbout", false); };
+  $("lyCoord").onchange = function () { coordFmt = this.value; lsSet("ms_coord", coordFmt); if (sel) refreshCard(); };
   $("lyBase").onchange = function () { baseMode = this.value; lsSet("ms_base", baseMode); applyBase(); checkOver(); };
   $("lyFill").onchange = function () { fillLevel = parseInt(this.value, 10) || 0; lsSet("ms_fill", String(fillLevel)); restyle(); };
   $("lyHoles").onchange = function () {

@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.37.0 (2026-12-29)
+- Sun and moon: the card for a pressed spot now shows today's first light, sunrise, sunset and last light for that spot, in your phone's time zone, plus the moon's phase and how much of it is lit. Worked out on the phone from the date and the spot, so it works with no signal and anywhere in the world.
+- Coordinate format: a new setting in Layers switches how spots are shown and copied between decimal degrees, degrees and decimal minutes (many handheld GPS units), degrees minutes seconds, and UTM grid. Links to a spot still carry exact decimal degrees.
+- Pins as GPX: My pins has a new Export GPX button that saves your pins as waypoints for handheld GPS units such as Garmin and for other mapping apps. Photos and drawn areas are not included.
+
 ## Build 5.36.1 (2026-12-29)
 - The layers that only have data for the United States (flood zones, wetlands, springs and seeps, soils and ground colors, terrain shading) now hide from the Layers list and the Key when the map is somewhere else in the world, with a short note saying why. They are hidden, not removed, and come back as soon as the map is over the United States or you tap Show all layers. The spot card outside the US now says no land data covers that part of the world yet and that pins, trails and photos work anywhere.
 
