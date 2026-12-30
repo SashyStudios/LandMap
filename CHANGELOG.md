@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.42.0 (2026-12-30)
+- Links opened inside Messenger, Facebook, Instagram, Snapchat or TikTok now show a notice: those apps use their own browser with its own empty pin list. On Android an Open in Chrome button tries to reopen the same link in Chrome, with a Copy link button as a backup.
+- The card for received pins now warns when you are in one of those browsers, since pins added there stay there only.
+- A shared single spot link now also opens the spot card, so Drop a pin here saves it.
+- The My pins note now explains that pins live in one browser and that Back up and Restore move them.
+
 ## Build 5.41.0 (2026-12-30)
 - California region with seven layers, all from free state data, live only: regulated mines (Department of Conservation), oil and gas wells, earthquake faults, state parks, state park campgrounds, Fish and Wildlife public lands, and coastal boat launches. Mines, parks, Fish and Wildlife lands and boat launches start on; wells, faults and campgrounds start off.
 - New nationwide public land layer (USGS Protected Areas Database, public domain) colored by manager: BLM, Forest Service, Park Service and more. It works anywhere in the US and starts off.

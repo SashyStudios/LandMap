@@ -712,7 +712,7 @@
       <button class="btn" id="lClose">Close</button>
     </div>
     <input id="lFile" type="file" accept="application/json,.json" style="display:none">
-    <p style="font-size:12px;color:var(--mute)">Pins and drawings live only on this phone. Use Back up now and then, and before clearing browser data.</p>
+    <p style="font-size:12px;color:var(--mute)">Pins and drawings live only in this browser on this phone. A link opened inside Messenger, Facebook or Instagram uses a different browser with its own empty list. Use Back up now and then, and before clearing browser data. Restore brings a backup into any browser.</p>
   </div>
 </div>
 
@@ -778,9 +778,23 @@
   <div class="card">
     <h2 id="iTitle">Pins received</h2>
     <p id="iSummary"></p>
+    <p id="iIab" style="font-size:13px;color:#ffc24d;display:none"></p>
     <p id="iWarn" style="font-size:13px;color:#ffb4ab;display:none">This includes mine openings or pits. Treat those locations as dangerous and stay out and stay back.</p>
     <p style="font-size:12px;color:var(--mute)">Items you already have stay as they are unless the incoming copy was edited more recently.</p>
     <div class="btns"><button class="btn alt" id="iCancel">Cancel</button><button class="btn" id="iAdd">Add to my map</button></div>
+  </div>
+</div>
+
+<!-- Opened inside another app's browser -->
+<div class="overlay top" id="pIab" style="display:none">
+  <div class="card">
+    <h2 id="zTitle">You are in another app's browser</h2>
+    <p id="zText" style="font-size:14px"></p>
+    <div class="btns wrap">
+      <button class="btn" id="zOpen">Open in Chrome</button>
+      <button class="btn alt" id="zCopy">Copy link</button>
+      <button class="btn alt" id="zStay">Stay here</button>
+    </div>
   </div>
 </div>
 
@@ -796,7 +810,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.41.0 (California)";
+  var BUILD = "build 5.42.0 (links and saved pins)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4257,8 +4271,41 @@
   function ssSave() {
     try { if (pendingShare) sessionStorage.setItem(SS_KEY, JSON.stringify(pendingShare)); else sessionStorage.removeItem(SS_KEY); } catch (e) {}
   }
+  // Messenger, Facebook, Instagram and similar apps open links in their own browser, which has its own empty pin storage
+  var startUrl = location.href;
+  var inApp = (function () {
+    var ua = navigator.userAgent || "";
+    if (!/FBAN|FBAV|FB_IAB|FBIOS|Orca-Android|Instagram|Snapchat|TikTok|musical_ly|MicroMessenger/i.test(ua)) return "";
+    if (/Instagram/i.test(ua)) return "Instagram";
+    if (/Orca-Android|Messenger/i.test(ua)) return "Messenger";
+    if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return "Facebook";
+    if (/Snapchat/i.test(ua)) return "Snapchat";
+    if (/TikTok|musical_ly/i.test(ua)) return "TikTok";
+    return "this app";
+  })();
+  var isAndroid = /Android/i.test(navigator.userAgent || "");
+  function chromeIntent(u) {
+    var m = /^https?:\/\/([^#]*)(#.*)?$/.exec(u);
+    return m ? "intent://" + m[1] + (m[2] || "") + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u) + ";end" : "";
+  }
+  function iabNote() {
+    return "This is " + inApp + "'s built-in browser, so your saved pins are not here and anything you save here stays here only.";
+  }
+  function showIab() {
+    if (!inApp) return;
+    try { if (sessionStorage.getItem("ms_iab") === "1") return; } catch (e) {}
+    $("zTitle").textContent = "You are in " + inApp + "'s browser";
+    $("zText").textContent = iabNote() + (isAndroid ? " Open this in Chrome to see your own pins. If the button does nothing, tap the three dots at the top and choose Open in browser, or copy the link." : " Open this in Safari or Chrome to see your own pins: tap the menu at the top and choose Open in browser, or copy the link.");
+    $("zOpen").style.display = isAndroid ? "" : "none";
+    show("pIab", true);
+  }
+  $("zOpen").onclick = function () { var i = chromeIntent(startUrl); if (i) { try { window.location.href = i; } catch (e) { copyText(startUrl, "Link copied. Paste it into Chrome."); } } };
+  $("zCopy").onclick = function () { copyText(startUrl, "Link copied. Paste it into Chrome or Safari."); };
+  $("zStay").onclick = function () { try { sessionStorage.setItem("ms_iab", "1"); } catch (e) {} show("pIab", false); };
   function showShareIn() {
     if (!pendingShare) return;
+    $("iIab").textContent = inApp ? iabNote() + " Open the link in Chrome to add these to your own pins." : "";
+    $("iIab").style.display = inApp ? "block" : "none";
     var list = pendingShare.list, c = {}, tl = pendingShare.trails || [];
     list.forEach(function (p) { c[p.cat] = (c[p.cat] || 0) + 1; });
     var parts = Object.keys(c).map(function (k) { return c[k] + " " + (CATS[k] || CATS.other).label.toLowerCase() + (c[k] > 1 ? "s" : ""); });
@@ -4285,7 +4332,8 @@
       goHold = true; follow = false; $("btnFollow").classList.remove("on");
       map.setView([glat, glon], 17);
       probeAt(L.latLng(glat, glon));
-      toast("Showing the shared spot. Tap Follow to switch back to your location.");
+      toast("Showing the shared spot. Tap Drop a pin here to save it, or Follow to switch back to your location.");
+      setTimeout(function () { if (!drawing && !pickingOnMap && !modalOpen()) selectAt(L.latLng(glat, glon)); }, 700);
       return;
     }
     if (h.indexOf("#share=") !== 0) return;
@@ -7782,6 +7830,7 @@
     } catch (e) {}
   }
   window.addEventListener("hashchange", handleHash);
+  showIab();
   dbOpen().then(function (d) { db = d; return dbAll(); }).then(function (all) {
     pins = all; redrawPins(); setT(); refreshOverlay();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
