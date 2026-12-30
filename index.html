@@ -761,7 +761,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.36.0 (worldwide search and a working map outside the US)";
+  var BUILD = "build 5.36.1 (US-only layers hide outside the United States)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -5356,7 +5356,8 @@
            hello: "New Jersey has abandoned mine dots and protected open space. Open Layers to see what works here.",
            spot: "New Jersey: the state's abandoned mine dots and protected open space are on the map. Mine outlines, quarry and well records are not available here yet.",
            poly: [[41.36,-74.69],[40.99,-73.93],[40.45,-74.0],[39.75,-74.1],[39.4,-74.45],[38.93,-74.9],[39.2,-75.5],[39.55,-75.55],[39.80,-75.43],[39.84,-75.33],[39.88,-75.20],[39.95,-75.13],[40.03,-74.97],[40.10,-74.85],[40.22,-74.76],[40.69,-75.19],[40.97,-75.14]] },
-    luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null }
+    luz: { name: "Luzerne County", miss: "property lines (Luzerne County only)", quiet: true, box: null },
+    us:  { name: "United States", miss: "flood zones, wetlands, springs, soils and terrain shading (United States only)", quiet: true, box: null }   // the nationwide layers; hidden elsewhere until a country is added
   };
   var AREA_LAYERS = [
     { ids: ["lyHoles"], key: "holes", areas: ["pa"] }, { ids: ["lyAml"], key: "aml", areas: ["pa"] },
@@ -5365,7 +5366,9 @@
     { ids: ["lyPub"], key: "pub", areas: ["pa"] }, { ids: ["lyLake"], key: "lake", areas: ["pa"] }, { ids: ["lyBoat"], key: "boat", areas: ["pa"] },
     { ids: ["lyWells"], key: "wells", areas: ["pa"] }, { ids: ["lyWater"], areas: ["pa"] },
     { ids: ["lyPipes"], key: "pipes", areas: ["pa"] }, { ids: ["lyParcels"], areas: ["luz"] },
-    { ids: ["lyNjMines"], key: "njm", areas: ["nj"] }, { ids: ["lyNjLand"], key: "njl", areas: ["nj"] }
+    { ids: ["lyNjMines"], key: "njm", areas: ["nj"] }, { ids: ["lyNjLand"], key: "njl", areas: ["nj"] },
+    { ids: ["lyFlood"], key: "flood", areas: ["us"] }, { ids: ["lyWet"], key: "wet", areas: ["us"] }, { ids: ["lySprings"], key: "springs", areas: ["us"] },
+    { ids: ["lyHill", "lyHillOp"], key: "hill", areas: ["us"] }, { ids: ["lyGround", "lyGroundOp", "lyGroundNote"], areas: ["us"] }
   ];
   var showAllLayers = lsGet("ms_showall", "0") === "1", areaHit = {};
   function inPoly(poly, lat, lng) {
@@ -5378,6 +5381,7 @@
   }
   function regionHasPoint(id, lat, lng) {
     if (id === "luz") return lng > LUZ_BOX[0] && lng < LUZ_BOX[2] && lat > LUZ_BOX[1] && lat < LUZ_BOX[3];
+    if (id === "us") return inUS(lat, lng);
     return inPoly(REGIONS[id].poly, lat, lng);
   }
   // Regions touched by the screen: a grid of sample points over the padded view, so border areas show both.
@@ -5404,10 +5408,10 @@
       });
       if (row.key) { var kr = $("legend").querySelector('[data-ly="' + row.key + '"]'); if (kr) areaFlip(kr, !ok); }
     });
-    var anyMain = areaHit.pa || areaHit.nj, parts = [];
+    var anyMain = areaHit.pa || areaHit.nj, parts = [], abroad = !showAllLayers && !areaHit.us;
     for (k in missing) if (REGIONS[k].miss && !(k === "luz" && !areaHit.pa)) parts.push(REGIONS[k].miss);
-    var txt = showAllLayers ? "Showing every layer, including ones with no data on this part of the map." : (anyMain ? "" : "No state data covers this area yet, so only the nationwide layers are shown. ");
-    if (!showAllLayers && parts.length) txt += "Not available here: " + parts.join("; ") + ".";
+    var txt = showAllLayers ? "Showing every layer, including ones with no data on this part of the map." : (abroad ? "No land data covers this part of the world yet, so those layers are hidden. Pins, trails, photos and the map pictures work anywhere. " : (anyMain ? "" : "No state data covers this area yet, so only the nationwide layers are shown. "));
+    if (!showAllLayers && parts.length && !abroad) txt += "Not available here: " + parts.join("; ") + ".";
     $("lyAreaText").textContent = txt;
     $("lyAreaAll").textContent = showAllLayers ? "Show only this area" : "Show all layers";
     $("lyAreaAll").style.display = (showAllLayers || parts.length || !anyMain) ? "" : "none";
@@ -5420,7 +5424,7 @@
   function areaChip(t) {
     var ll = t.ll;
     if (regionHasPoint("pa", ll.lat, ll.lng)) return "";
-    var txt = "No mine, quarry or well data for this area yet. Flood zones, wetlands, soils and terrain show where available.";
+    var txt = inUS(ll.lat, ll.lng) ? "No mine, quarry or well data for this area yet. Flood zones, wetlands, soils and terrain show where available." : "No land data for this part of the world yet. Pins, trails and photos work anywhere.";
     for (var id in REGIONS) if (REGIONS[id].spot && regionHasPoint(id, ll.lat, ll.lng)) txt = REGIONS[id].spot;
     return ' <span class="cchip wait">' + esc(txt) + "</span>";
   }
@@ -5429,7 +5433,7 @@
   function areaHello() {
     if (map.getZoom() < 8) return;
     var c = map.getCenter(), key = "none", id;
-    for (id in REGIONS) if (id !== "luz" && regionHasPoint(id, c.lat, c.lng)) key = id;
+    for (id in REGIONS) if (id !== "luz" && id !== "us" && regionHasPoint(id, c.lat, c.lng)) key = id;
     var was = areaLast; areaLast = key;
     if (was === null || key === was || key === "pa" || areaTold[key]) return;
     areaTold[key] = true;

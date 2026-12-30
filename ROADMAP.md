@@ -8,6 +8,8 @@
 4. Keep the full permission emails somewhere private, not in this public repo. Record only a short summary line here: which agency, the date, what was allowed, the credit wording and any exclusions.
 5. Add the source to About, README and the check before charging list below.
 
+The nationwide layers (flood zones, wetlands, springs, soils, terrain shading) are tied to the United States outline, so they hide when the map is somewhere else. To bring a layer to a new country, add that country to REGIONS and to the layer's row in AREA_LAYERS once there is a free source for it.
+
 ## Check before charging for the app
 
 The app is free today. If it is ever sold, or gets paid features, subscriptions or ads, these data sources need their terms confirmed first, and some layers may have to be removed:

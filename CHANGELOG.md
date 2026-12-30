@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.36.1 (2026-12-29)
+- The layers that only have data for the United States (flood zones, wetlands, springs and seeps, soils and ground colors, terrain shading) now hide from the Layers list and the Key when the map is somewhere else in the world, with a short note saying why. They are hidden, not removed, and come back as soon as the map is over the United States or you tap Show all layers. The spot card outside the US now says no land data covers that part of the world yet and that pins, trails and photos work anywhere.
+
 ## Build 5.36.0 (2026-12-29)
 - Works outside the United States: place and address search now covers the whole world when the map is away from the United States, and the Search everywhere button now searches the whole world instead of only the United States. Results near the part of the map on screen come first.
 - Auto map picture: away from the United States (the USGS topo map only covers the US) Auto now shows the street map instead of empty squares, and still switches to satellite when zoomed in close. It follows you as you cross the edge of the US. The satellite safety net uses the street map outside the US.
