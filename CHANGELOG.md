@@ -2,6 +2,11 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.52.0 (2026-12-30)
+- Nigeria, including Lagos, is now a covered area. Layers: USGS mine and mineral site records, USGS critical mineral deposits, the Global Surface Water history map (Copernicus, EC JRC/Google), and nature reserves, beaches and wetlands from OpenStreetMap.
+- The layer table can now carry map tile layers and OpenStreetMap queries, not only government map servers. Those two kinds are not part of saved areas.
+- Left out: Nigeria's mining cadastre (no open feed), the Geological Survey maps (marked internal only), the world protected areas list (no commercial use), and settlement outlines (share-alike license, not land knowledge).
+
 ## Build 5.51.0 (2026-12-30)
 - New York mines now show the permit holder and wells show the operating company, matching Pennsylvania and Florida. Contact names, addresses and phone numbers are still never requested.
 
