@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.53.3 (2026-12-30)
+- The welcome card no longer lists only Pennsylvania and New Jersey. It now says Pennsylvania has the most detail, that several other states and Nigeria have layers, and points to the Layers button.
+
 ## Build 5.53.2 (2026-12-30)
 - The welcome card now opens with a big boxed message that everything on the map is touchable, since many people close it without reading.
 
