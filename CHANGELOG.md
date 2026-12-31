@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.53.4 (2026-12-30)
+- The welcome card is shorter: the list of what each button does is gone (the ? guide has it), so the touchable message, the coverage line, the warning and the buttons fit with less scrolling.
+
 ## Build 5.53.3 (2026-12-30)
 - The welcome card no longer lists only Pennsylvania and New Jersey. It now says Pennsylvania has the most detail, that several other states and Nigeria have layers, and points to the Layers button.
 
