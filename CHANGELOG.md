@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.54.2 (2026-12-30)
+- Fix: the trail details card opened from the Trails near you list was sitting inside the top bar, so it appeared at the top of the screen and covered the loading and status chips. It now sits at the bottom of the screen as intended.
+
 ## Build 5.54.1 (2026-12-30)
 - The turning hourglass now shows next to "Looking for trails..." in the Trails panel, so it is clear the search is still running.
 
