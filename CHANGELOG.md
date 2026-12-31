@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.54.5 (2026-12-31)
+- Fix: panning the map used to queue an OpenStreetMap request for every view you passed through, and all of them were sent in turn, which can get the app turned away with "request refused". A request for a view you have already left is now dropped before it is sent, and a turned-away request waits 4 seconds before its one retry.
+
 ## Build 5.54.4 (2026-12-31)
 - Fix: the Nigeria surface water history picture layer stayed on the map everywhere once it had been turned on, so it showed as a blurry pink patch over a pond in Pennsylvania, with no checkbox to turn it off. Picture layers that belong to one region now appear only while that region is in view.
 
