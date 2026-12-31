@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.53.4 (shorter welcome card)";
+  var BUILD = "build 5.53.5 (Key starts folded)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1679,7 +1679,7 @@
     lsSet("ms_holes", "1"); lsSet("ms_aml", "1"); lsSet("ms_wells", "1"); lsSet("ms_springs", "1"); lsSet("ms_key", "1");
   }
   if (defVer !== "5.6") { lsSet("ms_pipes", "1"); lsSet("ms_defaults", "5.6"); }
-  var keyOpen = true, keyAutoFold = true;   // the key is open at launch and folds the first time the map is touched
+  var keyOpen = false, keyAutoFold = false;   // the key starts folded; tap Key to open it
   var holesOn = lsGet("ms_holes", "1") !== "0";
   var amlOn = lsGet("ms_aml", "1") !== "0";
   var wellsOn = lsGet("ms_wells", "1") !== "0";
@@ -8264,7 +8264,7 @@
   function keyFold() { if (keyAutoFold && keyOpen) { keyAutoFold = false; setKey(false); } }
   map.getContainer().addEventListener("pointerdown", keyFold, { passive: true });
   map.getContainer().addEventListener("wheel", keyFold, { passive: true });
-  setKey(true);
+  setKey(false);
 
   // ---------- UI ----------
   function syncSheet() {

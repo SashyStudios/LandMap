@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.53.5 (2026-12-30)
+- The Key now starts folded instead of open. Tap Key to open it. The "Under your feet" card already started collapsed.
+
 ## Build 5.53.4 (2026-12-30)
 - The welcome card is shorter: the list of what each button does is gone (the ? guide has it), so the touchable message, the coverage line, the warning and the buttons fit with less scrolling.
 
