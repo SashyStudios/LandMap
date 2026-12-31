@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.4 (trail search shows why it failed)";
+  var BUILD = "build 5.55.5 (layers only ask in their own area)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -6145,7 +6145,7 @@
         note: "From the California Department of Fish and Wildlife Marine Region GIS Lab, built from the state boating facilities list. It covers the coast and bays only, not inland lakes. A launch may be closed, private or need a fee, so check before you go.",
         title: function (p) { return titleCase(flGet(p, ["name"]) || "Boat launch"); },
         rows: function (p) { var r = []; flRowIf(r, "Kind", titleCase(flGet(p, ["type"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); return r; } }] },
-    { key: "blmclaims", id: "lyClaims", def: false, area: "us", box: US_BOX, label: "Show federal mining claims (BLM, any mineral, gold included, zoom in close)",
+    { key: "blmclaims", id: "lyClaims", def: false, area: "us", box: [[31.0, -180.0], [72.0, -93.0]], label: "Show federal mining claims (BLM, any mineral, gold included, zoom in close)",
       legend: "Federal mining claim, placed to the nearest quarter section (tap for details)", swatch: "background:rgba(249,168,37,.25);border:2px solid #f9a825",
       parts: [{ label: "Federal mining claims", kind: "poly", hosts: ["https://gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/FeatureServer/0/query", "https://gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/MapServer/0/query", "https://gis.blm.gov/nlsdb/rest/services/Mining_Claims/MiningClaims/MapServer/1/query"], minZ: 12, fields: "CSE_NAME,BLM_PROD,CSE_DISP,CSE_NR", fieldsFb: "CSE_NAME,CSE_NR",
         style: { color: "#f9a825", weight: 2, fillColor: "#f9a825", fillOpacity: 0.12 },
@@ -6411,7 +6411,7 @@
   function flTileSync() {
     FL_LAYERS.forEach(function (e) {
       if (!e.parts.every(function (pt) { return pt.tile; })) return;
-      var show = e.on && map.getBounds().intersects(L.latLngBounds(e.box || FL_BOX));
+      var show = e.on && map.getBounds().intersects(L.latLngBounds(e.box || FL_BOX)) && (showAllLayers || regionsInView()[e.area || "fl"]);
       if (show && !map.hasLayer(e.group)) e.group.addTo(map);
       else if (!show && map.hasLayer(e.group)) map.removeLayer(e.group);
     });
@@ -6455,8 +6455,11 @@
   }
   function flLoad() {
     if (eraOn) return;
-    var z = map.getZoom(), b = map.getBounds().pad(0.2), act = FL_LAYERS.filter(function (e) { return e.on; });
-    if (!act.length || !act.some(function (e) { return b.intersects(L.latLngBounds(e.box || FL_BOX)); })) { flClearAll(); return; }
+    var z = map.getZoom(), b = map.getBounds().pad(0.2), here = regionsInView();
+    // A layer only asks its server when the screen really touches its area, not just its rough box (the New York box reaches into Pennsylvania)
+    function inArea(e) { return (showAllLayers || here[e.area || "fl"]) && b.intersects(L.latLngBounds(e.box || FL_BOX)); }
+    var act = FL_LAYERS.filter(function (e) { return e.on && inArea(e); });
+    if (!act.length) { flClearAll(); return; }
     if (popupInView()) return;
     var key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (n) { return n.toFixed(3); }).join(",") + "|" + z + "|" + act.map(function (e) { return e.key; }).join(",");
     if (key === flKey) return;
@@ -6466,7 +6469,7 @@
     FL_LAYERS.forEach(function (e) {
       e.parts.forEach(function (pt) {
         if (pt.tile) return;
-        if (!e.on || z < pt.minZ || !b.intersects(L.latLngBounds(e.box || FL_BOX))) { flWipe(pt); return; }
+        if (!e.on || z < pt.minZ || !inArea(e)) { flWipe(pt); return; }
         if (pt.osm) {
           var otok = ++pt.tok;
           osmGet(pt.osm(b), "nature", function () { return otok !== pt.tok; })

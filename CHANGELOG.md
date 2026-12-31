@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.5 (2026-12-31)
+- Fix: opening the map in Pennsylvania could show "not loading" errors for New York layers and federal mining claims. The New York box reaches into northern Pennsylvania and the claims layer covered the whole country. Layers now only ask their server when the screen really touches their area (checked with the same region test the Layers panel uses), and federal mining claims only ask in Alaska and the western states where the BLM claims exist.
+
 ## Build 5.55.4 (2026-12-31)
 - Trails near you now says why it failed, for example timed out, server error, request refused or no connection. A volunteer map reply that has a time-out note but also holds trails is now used instead of thrown away.
 
