@@ -629,7 +629,7 @@
     <p>The Layers list has a wildfire layer showing federal fire perimeters since 2000, anywhere in the US. It is off until you turn it on. Outlines are rough and small fires can be missing. Burned slopes can slide and flood after rain, so check with the land manager.</p>
     <h4>New York</h4>
     <p>New York has its own layers: state regulated mines, oil and gas wells, state parks, DEC forest and wildlife lands, boat launches, fire towers, lean-tos and scenic views on state land, the Adirondack Park land classes, and conservation easements that carry public recreation rights. They only load over New York, they need a signal, and most start showing when you zoom in to about the neighborhood scale. Mines, parks, DEC lands, boat launches and fire towers are on by default, and the rest are in Layers.</p>
-    <p>The mine list covers most mines permitted since 1983, not every old or abandoned mine, and it does not show who owns or runs them. The land classes and boundaries are not legal boundaries, and private land is mixed in. A fire tower, lean-to or outline is not permission to go there or to light a fire, so check the DEC first. Abandoned mine locations, quarry permits and water wells are not on the map for New York yet.</p>
+    <p>The mine list covers most mines permitted since 1983, not every old or abandoned mine. Mines show the permit holder and wells show the operating company, as the state lists them. Contact people, addresses and phone numbers are never requested. The land classes and boundaries are not legal boundaries, and private land is mixed in. A fire tower, lean-to or outline is not permission to go there or to light a fire, so check the DEC first. Abandoned mine locations, quarry permits and water wells are not on the map for New York yet.</p>
     <h4>Federal mining claims</h4>
     <p>The Layers list has a mining claims layer from the Bureau of Land Management. It covers claims for any mineral, gold included, in the western states. The BLM only records each claim to the nearest quarter section, so the outline is a rough area, not the real boundary, and claimant names are not shown. A claim means someone has rights to the minerals. It does not mean you can dig, pan or camp there, so check with the BLM first.</p>
     <h4>Public land across the US</h4>
@@ -901,7 +901,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.50.0 (New York)";
+  var BUILD = "build 5.51.0 (New York names)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -6114,20 +6114,20 @@
           title: function (p) { return titleCase(flGet(p, ["fet_name", "name"]) || "BLM boat ramp"); }, rows: function () { return ["Kind: boat ramp"]; } }] },
     { key: "nymine", id: "lyNyMine", def: true, area: "ny", box: NY_BOX, label: "Show New York mines (state regulated mines, zoom in, stay out)",
       legend: "New York regulated mine (tap for details)", swatch: "background:#ef6c00;border:1px solid #6d3a00;border-radius:50%",
-      parts: [{ label: "New York mines", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/mines_and_wells/MapServer/0/query"], minZ: 10, fields: "MINENAME,COMMODITY,STATUS,COUNTY,TOWN,LINK", fieldsFb: "MINENAME,COMMODITY,STATUS",
+      parts: [{ label: "New York mines", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/mines_and_wells/MapServer/0/query"], minZ: 10, fields: "MINENAME,PERMITTEENAME,COMMODITY,STATUS,COUNTY,TOWN,LINK", fieldsFb: "MINENAME,PERMITTEENAME,COMMODITY,STATUS",
         color: "#ef6c00", stroke: "#6d3a00", r: 5, cats: ["pit"],
         note: "From the New York State Department of Environmental Conservation. It covers most mines permitted since 1983 and only some older ones, and the state says the dots show general locations, not entrances or buildings. Mines and quarries are private property, and pits, walls and old workings are dangerous. Stay out.",
         title: function (p) { return titleCase(flGet(p, ["minename"]) || "Mine"); },
         link: function (p) { return flGet(p, ["link"]); },
-        rows: function (p) { var r = []; flRowIf(r, "Status", titleCase(flGet(p, ["status"]))); flRowIf(r, "Mined", titleCase(flGet(p, ["commodity"]))); flRowIf(r, "Town", titleCase(flGet(p, ["town"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); return r; } }] },
+        rows: function (p) { var r = []; flRowIf(r, "Permit holder", titleCase(flGet(p, ["permitteename"]))); flRowIf(r, "Status", titleCase(flGet(p, ["status"]))); flRowIf(r, "Mined", titleCase(flGet(p, ["commodity"]))); flRowIf(r, "Town", titleCase(flGet(p, ["town"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); return r; } }] },
     { key: "nywell", id: "lyNyWell", def: false, area: "ny", box: NY_BOX, label: "Show New York oil and gas wells (state list, includes plugged, zoom in)",
       legend: "New York oil or gas well (tap for details)", swatch: "background:#8d6e63;border:1px solid #3e2723;border-radius:50%",
-      parts: [{ label: "New York oil and gas wells", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/mines_and_wells/MapServer/1/query"], minZ: 12, fields: "WELL_NAME,API_WELLNO,GENERALWELLSTATUS,GENERALWELLTYPE,DATE_SPUDDED,COUNTY,LINK", fieldsFb: "WELL_NAME,API_WELLNO",
+      parts: [{ label: "New York oil and gas wells", kind: "point", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/mines_and_wells/MapServer/1/query"], minZ: 12, fields: "WELL_NAME,COMPANY_NAME,API_WELLNO,GENERALWELLSTATUS,GENERALWELLTYPE,DATE_SPUDDED,COUNTY,LINK", fieldsFb: "WELL_NAME,COMPANY_NAME,API_WELLNO",
         color: "#8d6e63", stroke: "#3e2723", r: 5, cats: ["well"],
         note: "From the New York State Department of Environmental Conservation, Division of Mineral Resources. Locations are mapped by the state but some old wells are approximate, and thousands of old wells are not on any list. Old and plugged wells can still leak or be unstable, so do not dig near one.",
         title: function (p) { return titleCase(flGet(p, ["well_name"]) || "Well"); },
         link: function (p) { return flGet(p, ["link"]); },
-        rows: function (p) { var r = []; flRowIf(r, "Status", titleCase(flGet(p, ["generalwellstatus"]))); flRowIf(r, "Kind", titleCase(flGet(p, ["generalwelltype"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); flRowIf(r, "Drilled", flDate(pickCI(p, "date_spudded"))); flRowIf(r, "API number", flGet(p, ["api_wellno"])); return r; } }] },
+        rows: function (p) { var r = []; flRowIf(r, "Operator", titleCase(flGet(p, ["company_name"]))); flRowIf(r, "Status", titleCase(flGet(p, ["generalwellstatus"]))); flRowIf(r, "Kind", titleCase(flGet(p, ["generalwelltype"]))); flRowIf(r, "County", titleCase(flGet(p, ["county"]))); flRowIf(r, "Drilled", flDate(pickCI(p, "date_spudded"))); flRowIf(r, "API number", flGet(p, ["api_wellno"])); return r; } }] },
     { key: "nydec", id: "lyNyDec", def: true, area: "ny", box: NY_BOX, label: "Show New York DEC state lands (forests, wildlife areas, forest preserve, zoom in, rules vary)",
       legend: "New York DEC state land (tap for details)", swatch: "background:rgba(46,125,50,.18);border:2px solid #1b5e20",
       parts: [{ label: "New York DEC state lands", kind: "poly", hosts: ["https://gisservices.dec.ny.gov/arcgis/rest/services/reference/MapServer/2/query", "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/NYS_DEC_Lands/FeatureServer/0/query"], minZ: 9, fields: "*",

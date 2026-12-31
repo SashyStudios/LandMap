@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.51.0 (2026-12-30)
+- New York mines now show the permit holder and wells show the operating company, matching Pennsylvania and Florida. Contact names, addresses and phone numbers are still never requested.
+
 ## Build 5.50.0 (2026-12-30)
 - New York is now a covered area. Layers: state regulated mines, oil and gas wells, state parks, DEC forest and wildlife lands, boat launches, fire towers and lean-tos and scenic views on state land, the Adirondack Park land classes, and conservation easements with public recreation rights. Trails near you already works in New York through volunteer mapped trails.
 - Left out for now: abandoned mine locations, quarry permits, water wells, state trails and snowmobile trails.
