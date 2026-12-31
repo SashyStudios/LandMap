@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.53.1 (2026-12-30)
+- The welcome card and About section now say the map is interactive (tap any dot, line or shaded area for details) and explain the crosshair.
+
 ## Build 5.53.0 (2026-12-30)
 - The "Under your feet" card now checks the spot under a crosshair at the middle of the map when Follow is off, and shows "Looking at" with those coordinates. With Follow on it still checks your GPS spot. Jumping to a searched place now works the same way. A dropped pin still holds the card on the pin and hides the crosshair.
 - The mined-below line says "this spot" instead of "you" when the checked spot is not your own position.

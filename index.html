@@ -549,9 +549,10 @@
     <h2>Welcome</h2>
     <p>This map shows land information for any spot you choose in Pennsylvania, plus a few New Jersey layers: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
     <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe. Call 811 (United States) or your local dig safety authority before digging.</p>
-    <p>Press and hold the map to learn about a spot or a property.</p>
+    <p><b>This is an interactive map.</b> Tap any dot, line or shaded area to see what it is, where the data comes from and when it was updated. Press and hold the map to learn about a spot or a property.</p>
+    <p>The card at the bottom checks the spot under the crosshair in the middle of the screen. Drag the map to look somewhere else, or tap Follow to check your own location.</p>
     <p style="margin-bottom:4px"><b>What the buttons do</b></p>
-    <p style="margin:0 0 6px"><b>Follow:</b> the map follows your phone's location, and the panel at the bottom shows what is under you.</p>
+    <p style="margin:0 0 6px"><b>Follow:</b> the map follows your phone's location, and the panel at the bottom shows what is under you. With Follow off, it shows what is under the crosshair.</p>
     <p style="margin:0 0 6px"><b>Press and hold the map:</b> check what is under any spot and select the property there.</p>
     <p style="margin:0 0 6px"><b>+ Pin:</b> save your spot with a category, a note and a photo.</p>
     <p style="margin:0 0 6px"><b>Pins:</b> your saved pins and drawn areas, with export and sharing.</p>
@@ -569,6 +570,7 @@
 <div class="overlay" id="pAbout" style="display:none; align-items:flex-end; z-index:3600;">
   <div class="card abt" style="max-height:88vh">
     <h2>About the map</h2>
+    <p><b>Everything on this map is touchable.</b> Tap any dot, line or shaded area to see what it is, where the data comes from and when it was updated. The bottom card checks the spot under the crosshair at the middle of the screen, or your own location while Follow is on.</p>
     <p>A quick guide to what you are looking at. The Key button in the top right shows the colors and symbols, and the ? button next to it opens this guide any time. The Align tool is in Layers. Every layer here is approximate, so use it as a clue and not as proof.</p>
 
     <h4>Dashed orange areas</h4>
@@ -910,7 +912,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.53.0 (Under your feet follows the crosshair)";
+  var BUILD = "build 5.53.1 (interactive map hint)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
