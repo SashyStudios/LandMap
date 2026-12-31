@@ -904,7 +904,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.52.0 (Nigeria)";
+  var BUILD = "build 5.52.1 (OpenStreetMap requests take turns)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -950,6 +950,16 @@
   var URL_CONS2    = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/PA_Conserved_Lands/MapServer/0/query";   // DCNR Conservation Explorer, PA Conserved Lands
   // OpenStreetMap trails come from a public Overpass server that allows apps (the main overpass-api.de server asks apps not to use it)
   var URL_OSM_TRAILS = "https://overpass.private.coffee/api/interpreter";
+  // Every OpenStreetMap request (trails, nearby trails, nature layer) goes through one line: one at a time, a short rest between, and one retry after a pause if the server turns a request away
+  var osmChain = Promise.resolve();
+  function osmRest() { return new Promise(function (res) { setTimeout(res, 800); }); }
+  function osmGet(q) {
+    function go() { return getLive(URL_OSM_TRAILS, { data: q }, true); }
+    function run() { return go().catch(function () { return new Promise(function (res) { setTimeout(res, 2500); }).then(go); }); }
+    var pr = osmChain.then(run, run);
+    osmChain = pr.then(osmRest, osmRest);
+    return pr;
+  }
   var OSM_TR_MAX = 2500;
   var URL_TR_FOREST   = "https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/2/query";            // DCNR state forest hiking and shared use trails
   var URL_TR_FOREST_B = "https://gis.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/2/query";
@@ -6326,7 +6336,7 @@
         if (!e.on || z < pt.minZ || !b.intersects(L.latLngBounds(e.box || FL_BOX))) { flWipe(pt); return; }
         if (pt.osm) {
           var otok = ++pt.tok;
-          getLive(URL_OSM_TRAILS, { data: pt.osm(b) }, true)
+          osmGet(pt.osm(b))
             .then(function (r) { if (otok !== pt.tok) return; pt.lg.clearLayers(); flAdd(pt, ngNatureGeo(r)); })
             .catch(function (err) { if (otok === pt.tok) flKey = ""; layerFail(pt.label, err); });
           return;
@@ -7130,7 +7140,7 @@
   function trailsAsk(base, b, withOsm, osmOnly) {
     var f = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
     var k = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
-    var o = withOsm ? getLive(URL_OSM_TRAILS, { data: osmQuery(b) }, true) : Promise.resolve(null);
+    var o = withOsm ? osmGet(osmQuery(b)) : Promise.resolve(null);
     function wrap(pr) { return pr.then(function (g) { return { g: g }; }, function (e) { return { e: e }; }); }
     return Promise.all([wrap(f), wrap(k), wrap(o)]).then(function (r) {
       if (!osmOnly && r[0].e && r[1].e && (!withOsm || r[2].e)) throw r[0].e;
@@ -7348,7 +7358,7 @@
     if (!bb) return Promise.resolve(g.pieces);
     var pad = 0.12, box = [(bb[1] - pad).toFixed(5), (bb[0] - pad).toFixed(5), (bb[3] + pad).toFixed(5), (bb[2] + pad).toFixed(5)].join(",");
     var q = '[out:json][timeout:25];way["highway"~"^(path|footway|cycleway|bridleway)$"]["name"="' + nm + '"](' + box + ");out geom tags 300;";
-    return getLive(URL_OSM_TRAILS, { data: q }, true).then(function (r) {
+    return osmGet(q).then(function (r) {
       var more = [];
       ((r && r.elements) || []).forEach(function (el) { var t = trOsm(el); if (t) more.push(t); });
       return more.length ? more : g.pieces;

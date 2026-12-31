@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.52.1 (2026-12-30)
+- Fix: OpenStreetMap requests (trails, trails near you and the Nigeria nature layer) now go through one line, one at a time with a short rest between, and a refused request is tried once more after a pause. This stops the nature layer and the trails from asking the free server at the same moment.
+
 ## Build 5.52.0 (2026-12-30)
 - Nigeria, including Lagos, is now a covered area. Layers: USGS mine and mineral site records, USGS critical mineral deposits, the Global Surface Water history map (Copernicus, EC JRC/Google), and nature reserves, beaches and wetlands from OpenStreetMap.
 - The layer table can now carry map tile layers and OpenStreetMap queries, not only government map servers. Those two kinds are not part of saved areas.
