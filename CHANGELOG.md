@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.54.3 (2026-12-31)
+- Volunteer trails: the OpenStreetMap request now asks for each trail type by exact match (path, footway, cycleway, bridleway, and walking tracks) instead of one pattern match. This type of request is much faster on the server, which should stop the long "still loading: public trails" waits. The same change applies to the Trails near you list.
+
 ## Build 5.54.2 (2026-12-30)
 - Fix: the trail details card opened from the Trails near you list was sitting inside the top bar, so it appeared at the top of the screen and covered the loading and status chips. It now sits at the bottom of the screen as intended.
 

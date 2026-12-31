@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.54.2 (trail card at the bottom)";
+  var BUILD = "build 5.54.3 (faster volunteer trail request)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -7136,14 +7136,20 @@
   // ---------- Public trails: state park and state forest trails (PA DCNR) ----------
   // Two state lists, asked together. Each tries its second host name before giving up.
   function trailAsk1(a, b, pr) { return getLive(a, pr).catch(function (e) { return getLive(b, pr).catch(function () { throw e; }); }); }
+  // Overpass answers exact tag matches much faster than pattern matches, so each trail type is asked for on its own
+  function osmWays(bb) {
+    var out = "", types = ["path", "footway", "cycleway", "bridleway"];
+    types.forEach(function (h) { out += 'way["highway"="' + h + '"]["name"]["footway"!="sidewalk"]["footway"!="crossing"]["access"!="private"]["access"!="no"](' + bb + ");"; });
+    ["yes", "designated"].forEach(function (v) { out += 'way["highway"="track"]["name"]["foot"="' + v + '"]["access"!="private"]["access"!="no"](' + bb + ");"; });
+    return out;
+  }
+  function osmBox(b) { return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(","); }
   function osmQuery(b) {
-    var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
-    return "[out:json][timeout:25];way[\"highway\"~\"^(path|footway|cycleway|bridleway)$\"][\"name\"][\"footway\"!~\"^(sidewalk|crossing)$\"][\"access\"!~\"^(private|no)$\"](" + bb + ");out geom tags " + OSM_TR_MAX + ";";
+    return "[out:json][timeout:25];(" + osmWays(osmBox(b)) + ");out geom tags " + OSM_TR_MAX + ";";
   }
   // The nearby list only needs each piece's name and middle point, which keeps a 20 mile search small. The whole trail is fetched when one is tapped.
   function osmNearQuery(b) {
-    var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
-    return "[out:json][timeout:25];(way[\"highway\"~\"^(path|footway|cycleway|bridleway)$\"][\"name\"][\"footway\"!~\"^(sidewalk|crossing)$\"][\"access\"!~\"^(private|no)$\"](" + bb + ");way[\"highway\"=\"track\"][\"name\"][\"foot\"~\"^(yes|designated)$\"][\"access\"!~\"^(private|no)$\"](" + bb + "););out center tags 4000;";
+    return "[out:json][timeout:25];(" + osmWays(osmBox(b)) + ");out center tags 4000;";
   }
   function trailsAsk(base, b, withOsm, osmOnly, light) {
     var f = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
@@ -7369,7 +7375,7 @@
     f.forEach(function (x) { var q = trBounds(x.geometry); if (q) bb = bb ? [Math.min(bb[0], q[0]), Math.min(bb[1], q[1]), Math.max(bb[2], q[2]), Math.max(bb[3], q[3])] : q; });
     if (!bb) return Promise.resolve(g.pieces);
     var pad = 0.12, box = [(bb[1] - pad).toFixed(5), (bb[0] - pad).toFixed(5), (bb[3] + pad).toFixed(5), (bb[2] + pad).toFixed(5)].join(",");
-    var q = '[out:json][timeout:25];way["highway"~"^(path|footway|cycleway|bridleway|track)$"]["name"="' + nm + '"](' + box + ");out geom tags 300;";
+    var q = '[out:json][timeout:25];way["name"="' + nm + '"]["highway"~"^(path|footway|cycleway|bridleway|track)$"](' + box + ");out geom tags 300;";
     return osmGet(q).then(function (r) {
       var more = [];
       ((r && r.elements) || []).forEach(function (el) { var t = trOsm(el); if (t) more.push(t); });
