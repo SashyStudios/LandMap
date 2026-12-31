@@ -547,9 +547,10 @@
 <div class="overlay top" id="pWelcome" style="display:none">
   <div class="card">
     <h2>Welcome</h2>
+    <div style="text-align:center;margin:4px 0 14px;padding:14px 10px;border:2px solid var(--accent,#00e676);border-radius:14px"><div style="font-size:26px;font-weight:800;line-height:1.15;color:var(--accent,#00e676)">Before you tap away:<br>everything here is touchable!</div><div style="font-size:16px;margin-top:8px">Tap any dot, line or shaded area to see what it is.</div></div>
     <p>This map shows land information for any spot you choose in Pennsylvania, plus a few New Jersey layers: old mine outlines, rock and soil, flood zones, wetlands, quarries, protected and public land, wells and springs.</p>
     <p>These are rough clues from old maps and broad data. It is not a survey, a test or a guarantee, and a spot with no mine outline is not proven safe. Call 811 (United States) or your local dig safety authority before digging.</p>
-    <p><b>This is an interactive map.</b> Tap any dot, line or shaded area to see what it is, where the data comes from and when it was updated. Press and hold the map to learn about a spot or a property.</p>
+    <p>Each tap also shows where the data comes from and when it was updated. Press and hold the map to learn about a spot or a property.</p>
     <p>The card at the bottom checks the spot under the crosshair in the middle of the screen. Drag the map to look somewhere else, or tap Follow to check your own location.</p>
     <p style="margin-bottom:4px"><b>What the buttons do</b></p>
     <p style="margin:0 0 6px"><b>Follow:</b> the map follows your phone's location, and the panel at the bottom shows what is under you. With Follow off, it shows what is under the crosshair.</p>
@@ -912,7 +913,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.53.1 (interactive map hint)";
+  var BUILD = "build 5.53.2 (big welcome hint)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";

@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.53.2 (2026-12-30)
+- The welcome card now opens with a big boxed message that everything on the map is touchable, since many people close it without reading.
+
 ## Build 5.53.1 (2026-12-30)
 - The welcome card and About section now say the map is interactive (tap any dot, line or shaded area for details) and explain the crosshair.
 
