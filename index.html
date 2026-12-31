@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.54.0 (trails within 20 miles)";
+  var BUILD = "build 5.54.1 (hourglass while finding trails)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -7354,7 +7354,7 @@
     var b = L.latLngBounds([c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]);
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1", maxAllowableOffset: 0.00005 };
     var inPa = regionHasPoint("pa", c.lat, c.lng), tok = ++trNearTok;
-    msg.textContent = "Looking for trails..."; $("trNearRows").innerHTML = "";
+    msg.innerHTML = HG + " Looking for trails..."; $("trNearRows").innerHTML = "";
     trailsAsk(plain, b, true, !inPa, true).then(function (r) {
       if (tok !== trNearTok) return;
       trNear = trNearBuild(r, c);
