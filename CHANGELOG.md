@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.2 (2026-12-31)
+- Reports now also include the Florida layers (springs, parks, wildlife areas, boat ramps, wells, phosphate mines, sinkholes, lake depths) and the New Jersey abandoned mine and protected open space layers. Florida was missed in 5.55.1 because it sits in the same layer table as the other states. Lee County parcels are left out of reports, and no owner names are requested.
+
 ## Build 5.55.1 (2026-12-31)
 - Reports now include the California, Colorado and New York layers, one section per layer, listing records inside or within about 700 ft of the area. Outside Pennsylvania they also include the nationwide mining claims, historic gold mines, historic fires and public land managers layers. The New Jersey and Florida layers are not in reports yet. Owner and claimant names are never requested.
 
