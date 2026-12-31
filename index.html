@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.54.3 (faster volunteer trail request)";
+  var BUILD = "build 5.54.4 (region picture layers only in their region)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -6286,6 +6286,15 @@
     return { type: "FeatureCollection", features: fs };
   }
   function ngNatureColor(k) { return k === "Beach" ? "#f9a825" : k === "Park" ? "#66bb6a" : (k === "Wetland" || k === "Mangrove") ? "#00897b" : "#2e7d32"; }
+  // A map picture layer that belongs to one region (such as the Nigeria water history) is only on the map while that region is in view
+  function flTileSync() {
+    FL_LAYERS.forEach(function (e) {
+      if (!e.parts.every(function (pt) { return pt.tile; })) return;
+      var show = e.on && map.getBounds().intersects(L.latLngBounds(e.box || FL_BOX));
+      if (show && !map.hasLayer(e.group)) e.group.addTo(map);
+      else if (!show && map.hasLayer(e.group)) map.removeLayer(e.group);
+    });
+  }
   function flWipe(pt) { if (!pt.tile) pt.lg.clearLayers(); pt.tok++; }
   var flTok = 0, flTimer = null, flKey = "";
   function flSchedule() { clearTimeout(flTimer); flTimer = setTimeout(flLoad, 500); }
@@ -6370,10 +6379,13 @@
       $(e.id).onchange = function () {
         e.on = this.checked; lsSet("ms_fl_" + e.key, e.on ? "1" : "0");
         if (e.on) e.group.addTo(map); else { map.removeLayer(e.group); e.parts.forEach(function (pt) { flWipe(pt); }); }
+        flTileSync();
         flKey = ""; flLoad();
       };
     });
     map.on("moveend", flSchedule);
+    map.on("moveend", flTileSync);
+    flTileSync();
   })();
   function flKeyOn(k) { for (var i = 0; i < FL_LAYERS.length; i++) if (FL_LAYERS[i].key === k) return !!FL_LAYERS[i].on; return false; }
   var showAllLayers = lsGet("ms_showall", "0") === "1", areaHit = {};

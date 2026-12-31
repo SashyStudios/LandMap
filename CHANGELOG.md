@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.54.4 (2026-12-31)
+- Fix: the Nigeria surface water history picture layer stayed on the map everywhere once it had been turned on, so it showed as a blurry pink patch over a pond in Pennsylvania, with no checkbox to turn it off. Picture layers that belong to one region now appear only while that region is in view.
+
 ## Build 5.54.3 (2026-12-31)
 - Volunteer trails: the OpenStreetMap request now asks for each trail type by exact match (path, footway, cycleway, bridleway, and walking tracks) instead of one pattern match. This type of request is much faster on the server, which should stop the long "still loading: public trails" waits. The same change applies to the Trails near you list.
 
