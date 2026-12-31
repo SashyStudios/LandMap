@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.2 (Florida and New Jersey in reports)";
+  var BUILD = "build 5.55.3 (trail search steps down in busy areas)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -954,10 +954,17 @@
   var osmChains = {};
   function osmRest() { return new Promise(function (res) { setTimeout(res, 800); }); }
   // stale() says the view this request was for has already been left, so it is dropped before it is sent
-  function osmGet(q, lane, stale) {
+  function osmGet(q, lane, stale, once) {
     lane = lane || "trails";
-    function go() { return (stale && stale()) ? Promise.resolve(null) : getLive(URL_OSM_TRAILS, { data: q }, true); }
-    function run() { return go().catch(function () { return new Promise(function (res) { setTimeout(res, 4000); }).then(go); }); }
+    // The server can answer 200 with a remark that the query ran out of time or memory and then hand back a partial or empty list
+    function go() {
+      if (stale && stale()) return Promise.resolve(null);
+      return getLive(URL_OSM_TRAILS, { data: q }, true).then(function (r) {
+        if (r && r.remark && /runtime error|timed out|out of memory/i.test(String(r.remark))) throw new Error("osm busy");
+        return r;
+      });
+    }
+    function run() { return once ? go() : go().catch(function () { return new Promise(function (res) { setTimeout(res, 4000); }).then(go); }); }
     var prev = osmChains[lane] || Promise.resolve();
     var pr = prev.then(run, run);
     osmChains[lane] = pr.then(osmRest, osmRest);
@@ -7280,7 +7287,7 @@
   function trailsAsk(base, b, withOsm, osmOnly, light, stale) {
     var f = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
     var k = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
-    var o = withOsm ? osmGet(light ? osmNearQuery(b) : osmQuery(b), "trails", stale) : Promise.resolve(null);
+    var o = withOsm ? osmGet(light ? osmNearQuery(b) : osmQuery(b), "trails", stale, !!light) : Promise.resolve(null);
     function wrap(pr) { return pr.then(function (g) { return { g: g }; }, function (e) { return { e: e }; }); }
     return Promise.all([wrap(f), wrap(k), wrap(o)]).then(function (r) {
       if (!osmOnly && r[0].e && r[1].e && (!withOsm || r[2].e)) throw r[0].e;
@@ -7482,17 +7489,28 @@
     if (where === "me") { if (myPos) c = L.latLng(myPos.lat, myPos.lon); else { msg.textContent = "No GPS position yet. Tap Follow first, or pick another place."; return; } }
     else if (where === "spot") { if (sel && sel.ll) c = sel.ll; else { msg.textContent = "Press and hold a spot on the map first."; return; } }
     else c = map.getCenter();
-    var dLat = 0.29, dLon = 0.29 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
-    var b = L.latLngBounds([c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]);
-    var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1", maxAllowableOffset: 0.00005 };
     var inPa = regionHasPoint("pa", c.lat, c.lng), tok = ++trNearTok;
     msg.innerHTML = HG + " Looking for trails..."; $("trNearRows").innerHTML = "";
-    trailsAsk(plain, b, true, !inPa, true).then(function (r) {
-      if (tok !== trNearTok) return;
-      trNear = trNearBuild(r, c);
-      msg.textContent = trNear.length ? trNear.length + " trails within about 20 miles. Trails mapped by volunteers can be wrong, and a trail on this list may not be open to you." + (r.osmFailed ? " Volunteer mapped trails did not load this time." : "") : "No named trails found within about 4 miles. Try the middle of the map, or zoom the map somewhere else and try again.";
-      trNearRender();
-    }).catch(function () { if (tok === trNearTok) msg.textContent = "Could not load trails. Check your signal and try again."; });
+    // A wide search can be too big for the volunteer map server in a busy area, so it steps down to a smaller circle
+    var steps = [[0.29, 20], [0.12, 8], [0.05, 3]];
+    function tryStep(n) {
+      var deg = steps[n][0], miles = steps[n][1];
+      var dLon = deg / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
+      var b = L.latLngBounds([c.lat - deg, c.lng - dLon], [c.lat + deg, c.lng + dLon]);
+      var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1", maxAllowableOffset: 0.00005 };
+      return trailsAsk(plain, b, true, !inPa, true).then(function (r) {
+        if (tok !== trNearTok) return;
+        trNear = trNearBuild(r, c);
+        msg.textContent = trNear.length ? trNear.length + " trails within about " + miles + " miles." + (miles < 20 ? " The wider search was too big for the volunteer map in this busy area, so this is a smaller circle." : "") + " Trails mapped by volunteers can be wrong, and a trail on this list may not be open to you." + (r.osmFailed ? " Volunteer mapped trails did not load this time." : "") : "No named trails found within about " + miles + " miles. Try the middle of the map, or zoom the map somewhere else and try again.";
+        trNearRender();
+      }, function (e) {
+        if (tok !== trNearTok) return;
+        if (n + 1 >= steps.length) throw e;
+        msg.innerHTML = HG + " That search was too big, trying a smaller circle...";
+        return tryStep(n + 1);
+      });
+    }
+    tryStep(0).catch(function () { if (tok === trNearTok) msg.textContent = "Could not load trails. Check your signal and try again."; });
   }
   // Volunteer trails can run past the edge of the area that was searched, so the rest of a named trail is asked for before it is shown whole
   function trNearWhole(g) {

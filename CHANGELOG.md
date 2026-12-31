@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.3 (2026-12-31)
+- Fix: Trails near you could fail outright in busy areas such as Florida, where a 20 mile search holds far more named trails than the volunteer map server can return. The search now steps down to 8 miles and then 3 miles when the bigger one fails, and says which size it used. The volunteer map server answering with a "ran out of time or memory" note is now treated as a failure instead of as an empty list, and the list search no longer waits for a second try at each size.
+
 ## Build 5.55.2 (2026-12-31)
 - Reports now also include the Florida layers (springs, parks, wildlife areas, boat ramps, wells, phosphate mines, sinkholes, lake depths) and the New Jersey abandoned mine and protected open space layers. Florida was missed in 5.55.1 because it sits in the same layer table as the other states. Lee County parcels are left out of reports, and no owner names are requested.
 
