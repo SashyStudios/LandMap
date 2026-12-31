@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.0 (reports say where they have no data)";
+  var BUILD = "build 5.55.1 (state layers in reports)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3198,7 +3198,41 @@
   function reportCover(ll) {
     var la = ll && ll.lat, lo = ll && ll.lng;
     if (typeof la !== "number" || typeof lo !== "number") return { pa: true, us: true, ng: false };
-    return { pa: regionHasPoint("pa", la, lo), us: regionHasPoint("us", la, lo), ng: regionHasPoint("ng", la, lo) };
+    return { pa: regionHasPoint("pa", la, lo), us: regionHasPoint("us", la, lo), ng: regionHasPoint("ng", la, lo), ca: regionHasPoint("ca", la, lo), co: regionHasPoint("co", la, lo), ny: regionHasPoint("ny", la, lo) };
+  }
+  // The layer table entries that also get a report section: California, Colorado and New York layers, and the nationwide ones outside Pennsylvania
+  function reportLayerEntries(cov) {
+    return FL_LAYERS.filter(function (e) {
+      if (!e.parts.every(function (pt) { return !pt.tile && !pt.osm; })) return false;
+      return (e.area === "ca" && cov.ca) || (e.area === "co" && cov.co) || (e.area === "ny" && cov.ny) || (e.area === "us" && cov.us && !cov.pa);
+    });
+  }
+  function reportLayers(t, live, cov) {
+    var box = boxEnv(t.P, 0.002);
+    reportLayerEntries(cov).forEach(function (e) {
+      var id = "fl_" + e.key;
+      Promise.all(e.parts.map(function (pt) {
+        var pr = Object.assign({}, box, { outFields: pt.fields, returnGeometry: "false" });
+        if (pt.where) pr.where = pt.where;
+        return flAsk(pt, 0, pr).then(function (g) {
+          var seen = {}, rows = [];
+          ((g && g.features) || []).forEach(function (f) {
+            var p = f.properties || {};
+            if (pt.keep && !pt.keep(p)) return;
+            var r = (pt.rows ? pt.rows(p) : []).filter(Boolean), line = "<b>" + esc(pt.title(p)) + "</b>" + (r.length ? ": " + esc(String(r[0])) : "");
+            if (!seen[line]) { seen[line] = 1; rows.push(line); }
+          });
+          return { pt: pt, rows: rows };
+        });
+      })).then(function (res) {
+        if (!live()) return;
+        var all = [], notes = "";
+        res.forEach(function (x) { all = all.concat(x.rows); });
+        var first = e.parts[0], note = String(first.note || "").split(/(?<=\.)\s/).slice(0, 2).join(" ");
+        var body = all.length ? all.length + " record" + (all.length > 1 ? "s" : "") + " inside or within about 700 ft of this area:<br>" + all.slice(0, 8).join("<br>") + (all.length > 8 ? "<br>and " + (all.length - 8) + " more." : "") : "None in the data returned inside or within about 700 ft of this area. That does not prove there is none, because these lists can be incomplete or out of date.";
+        repShow(id, body + (note ? "<br><span class=\"mute\">" + esc(note) + "</span>" : ""), all.length > 0);
+      }).catch(function () { repShow(id, "These records did not load, so they were not checked here.", false); });
+    });
   }
   // Nigeria: USGS mineral sites and OpenStreetMap nature areas near the spot
   function reportNg(t, live) {
@@ -3318,6 +3352,7 @@
       rep.secs.push({ id: "wet", title: "Wetlands", open: false, html: cov.us ? chk : NA_US });
       if (cov.pa && findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
       rep.secs.push({ id: "water", title: "Water nearby", open: false, html: cov.pa ? chk : NA_PA });
+      reportLayerEntries(cov).forEach(function (e) { rep.secs.push({ id: "fl_" + e.key, title: e.parts[0].label, open: false, html: chk }); });
       if (cov.ng) { rep.secs.push({ id: "ngmine", title: "Mineral sites nearby (Nigeria)", open: true, html: chk }); rep.secs.push({ id: "ngnat", title: "Nature areas nearby (Nigeria)", open: false, html: chk }); }
       rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: cov.pa ? repNotes(!!t.hit && !t.area, false, t.area) : repNotesAway(t.area) });
       $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub; $("repSaved").style.display = "none";
@@ -3325,6 +3360,7 @@
       var live = function () { return rep && rep.key === key; };
       reportFetch(t, live, cov);
       if (cov.ng) reportNg(t, live);
+      reportLayers(t, live, cov);
       if (cov.pa && findAny()) findReport(t.ll).then(function (h) { if (live()) setSec("find", h); }, function () { if (live()) setSec("find", "Could not check this right now."); });
       var acc = { rock: cov.pa ? wait : NA_PA, soil: cov.us ? wait : NA_US };
       var put = function () { setSec("across", "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + nn(acc.rock) + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + nn(acc.soil)); };

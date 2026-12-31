@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.1 (2026-12-31)
+- Reports now include the California, Colorado and New York layers, one section per layer, listing records inside or within about 700 ft of the area. Outside Pennsylvania they also include the nationwide mining claims, historic gold mines, historic fires and public land managers layers. The New Jersey and Florida layers are not in reports yet. Owner and claimant names are never requested.
+
 ## Build 5.55.0 (2026-12-31)
 - Reports no longer treat every place like Pennsylvania. The Pennsylvania state checks (mines, rock and depth, quarries, protected and public land, water and gas wells, rocks and gems) now say "Not checked here" outside Pennsylvania instead of "none found", and the United States checks (soil, flood zone, wetlands) say the same outside the United States. The Pennsylvania mine sentence in the notes is replaced by a general one.
 - Reports for spots in Nigeria now add two sections: USGS mineral site records within about 0.7 mile, and parks, nature reserves, beaches and wetlands drawn by OpenStreetMap volunteers within about 0.2 mile.
