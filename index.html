@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.54.5 (skip requests for views you left)";
+  var BUILD = "build 5.55.0 (reports say where they have no data)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -3110,6 +3110,12 @@
       "On mined, filled or reclaimed ground, the rock, soil and depth maps describe the ground as it was before it was moved. Treat them as clues.<br><br>" +
       "Nothing here replaces a surveyor, a test pit or a drill. Call 811 (United States) or your local dig safety authority before digging.";
   }
+  // Notes for a report somewhere the Pennsylvania mine and rock data does not reach
+  function repNotesAway(areaKind) {
+    return "Each check above says what data it used. A check marked Not checked here has no data for this place, so it says nothing about the ground. A line saying nothing was found is only as good as the records it came from, and records can be missing, old or rough.<br><br>" +
+      (areaKind === "drawn" ? "The boundary is the outline you drew, so it is only as good as your tracing. It is not a survey.<br><br>" : "The area is a circle around the spot you pressed. It is not a property boundary.<br><br>") +
+      "Nothing here replaces a surveyor, a test pit, a drill or local knowledge. Call your local dig safety authority or utility locating service before digging.";
+  }
   function setSec(id, html) {
     if (!rep) return;
     rep.secs.forEach(function (s) { if (s.id === id) s.html = html; });
@@ -3186,7 +3192,44 @@
     var bb = polysBox(P);
     return { geometry: [bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson" };
   }
-  function reportFetch(t, live) {
+  // Which of the report's checks have data for this place. Pennsylvania state data covers only Pennsylvania, and the federal soil, flood and wetland data cover only the United States.
+  var NA_PA = "Not checked here. This check uses Pennsylvania state data, which does not cover this place, so it says nothing about the ground here.";
+  var NA_US = "Not checked here. This check uses United States data, which does not cover this place, so it says nothing about the ground here.";
+  function reportCover(ll) {
+    var la = ll && ll.lat, lo = ll && ll.lng;
+    if (typeof la !== "number" || typeof lo !== "number") return { pa: true, us: true, ng: false };
+    return { pa: regionHasPoint("pa", la, lo), us: regionHasPoint("us", la, lo), ng: regionHasPoint("ng", la, lo) };
+  }
+  // Nigeria: USGS mineral sites and OpenStreetMap nature areas near the spot
+  function reportNg(t, live) {
+    var bb = polysBox(t.P), padS = 0.0065, padN = 0.003;
+    var wide = boxEnv(t.P, padS);
+    var mp = FL_LAYERS.filter(function (e) { return e.key === "ngmrds"; })[0].parts[0];
+    flAsk(mp, 0, Object.assign({}, wide, { outFields: mp.fields })).then(function (g) {
+      if (!live()) return;
+      var seen = {}, rows = [];
+      ((g && g.features) || []).forEach(function (f) {
+        var pr = f.properties || {}, nm = titleCase(flGet(pr, ["site_name"]) || "Mineral site"), k = nm.toLowerCase();
+        if (seen[k]) return; seen[k] = 1;
+        var c = ngCodes(flGet(pr, ["code_list"]));
+        rows.push("<b>" + esc(nm) + "</b>: " + esc(ngDev(flGet(pr, ["dev_stat"]))) + (c ? ". Minerals: " + esc(c) : ""));
+      });
+      repShow("ngmine", (rows.length ? rows.length + " USGS mineral site record" + (rows.length > 1 ? "s" : "") + " within about 0.7 mile:<br>" + rows.slice(0, 8).join("<br>") + (rows.length > 8 ? "<br>and " + (rows.length - 8) + " more." : "") : "No USGS mineral site record in the data returned lies within about 0.7 mile.") + "<br><span class=\"mute\">From the US Geological Survey's Mineral Resources Data System, built from old reports. The USGS says its coverage outside the United States is incomplete, so a spot with no record is not proven free of mines or quarries. Locations are often rough. Stay out of old workings.</span>", rows.length > 0);
+    }).catch(function () { repShow("ngmine", "The USGS mineral site records did not load, so they were not checked here.", false); });
+    var nb = { getSouth: function () { return bb[1] - padN; }, getWest: function () { return bb[0] - padN; }, getNorth: function () { return bb[3] + padN; }, getEast: function () { return bb[2] + padN; } };
+    osmGet(ngNatureQuery(nb), "nature").then(function (r) {
+      if (!live()) return;
+      var gj = ngNatureGeo(r), seen = {}, rows = [];
+      ((gj && gj.features) || []).forEach(function (f) {
+        var pr = f.properties || {}, nm = titleCase(pr.name || ""), k = (pr.kind || "") + "|" + nm.toLowerCase();
+        if (seen[k]) return; seen[k] = 1;
+        rows.push((nm ? "<b>" + esc(nm) + "</b>: " : "") + esc(pr.kind || "Nature area"));
+      });
+      repShow("ngnat", (rows.length ? rows.length + " park, reserve, beach or wetland drawn by OpenStreetMap volunteers within about 0.2 mile:<br>" + rows.slice(0, 10).join("<br>") + (rows.length > 10 ? "<br>and " + (rows.length - 10) + " more." : "") : "No park, nature reserve, beach or wetland drawn by OpenStreetMap volunteers lies within about 0.2 mile.") + "<br><span class=\"mute\">Drawn by volunteers, so it can be incomplete or out of date and is not an official boundary. A place on this list is not necessarily open to the public.</span>", rows.length > 0);
+    }).catch(function () { repShow("ngnat", "The OpenStreetMap nature areas did not load, so they were not checked here.", false); });
+  }
+  function reportFetch(t, live, cov) {
+    cov = cov || { pa: true, us: true, ng: false };
     var rd = {}, plain = boxEnv(t.P, 0.002), wide = boxEnv(t.P, 0.01);
     var CUT = '<br><span class="mute">This ground holds more records than the service returns at once, so this list may be incomplete. Try a smaller area.</span>';
     var cutOf = function (g) { return !!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit))); };
@@ -3200,23 +3243,24 @@
       repShow(name, repClean(t.area ? areaWords(html) : html) + (cut ? CUT : ""), n > 0);
     }
     var consPr = Object.assign({}, plain, { outFields: CONS_FIELDS, maxAllowableOffset: 0.00001 }), cCut = false, pCut = false, fCut = false, wCut = false;
-    consAsk(consPr).then(function (r) {
+    if (cov.pa) consAsk(consPr).then(function (r) {
       var c = consFeats(r); cCut = c.cut;
       var cd = c.feats.map(keepF); cd.from = c.from;
       rd.cons = { data: cd, state: r.some(function (g) { return g && g.__err; }) ? "part" : "ok" };
     }).catch(function () { rd.cons = { data: [], state: "fail" }; }).then(function () { put("cons", function () { return consBody(t); }, function () { return consHits(t); }, cCut); });
-    pubAsk(Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00003 })).then(function (g) {
+    if (cov.pa) pubAsk(Object.assign({}, plain, { outFields: PUB_FIELDS, maxAllowableOffset: 0.00003 })).then(function (g) {
       pCut = cutOf(g);
       rd.pub = { data: feats(g).filter(function (f) { return pubInfo(f.properties).kind; }).map(keepF), state: "ok" };
     }).catch(function () { rd.pub = { data: [], state: "fail" }; }).then(function () { put("pub", function () { return pubBody(t); }, function () { return pubHits(t); }, pCut); });
-    floodAsk(Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: 0.00003 }), FLOOD_WHERE).then(function (g) {
+    if (cov.us) floodAsk(Object.assign({}, plain, { outFields: FLOOD_FIELDS, maxAllowableOffset: 0.00003 }), FLOOD_WHERE).then(function (g) {
       fCut = cutOf(g);
       rd.flood = { data: feats(g).filter(function (f) { return floodInfo(f.properties).cat; }).map(keepF), state: "ok" };
     }).catch(function () { rd.flood = { data: [], state: "fail" }; }).then(function () { put("flood", function () { return floodBody(t); }, function () { return floodHits(t); }, fCut); });
-    wetAsk(Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002 }), "1=1").then(function (g) {
+    if (cov.us) wetAsk(Object.assign({}, plain, { outFields: WET_FIELDS, maxAllowableOffset: 0.00002 }), "1=1").then(function (g) {
       wCut = cutOf(g);
       rd.wet = { data: feats(g).map(keepF), state: "ok" };
     }).catch(function () { rd.wet = { data: [], state: "fail" }; }).then(function () { put("wet", function () { return wetBody(t); }, function () { return wetHits(t); }, wCut); });
+    if (cov.pa) {
     var qp = getJSON(URL_QUARRY, Object.assign({}, plain, { outFields: "*", maxAllowableOffset: 0.00001 })).then(function (g) { return { data: feats(g).map(keepF), cut: cutOf(g) }; }, function () { return null; });
     var qo = opsAsk(Object.assign({}, wide, { outFields: OPS_FIELDS })).then(function (g) { return { ops: opsKeep(g), cut: cutOf(g) }; }, function () { return null; });
     Promise.all([qp, qo]).then(function (r) {
@@ -3235,6 +3279,7 @@
       rd.water = wq.water; rd.springs = wq.springs; rd.wells = wq.wells;
       put("water", function () { return waterBody(t); }, null, wq.water.cut || wq.springs.cut || wq.wells.cut);
     });
+    }
   }
   function openReport() {
     if (!sel) return;
@@ -3246,53 +3291,56 @@
     }
     var tok = t.tok, key = tok + "|" + (t.area || "") + "|" + (t.area === "circle" ? radFt : 0) + "|" + (t.pinned ? t.pinned.id + ":" + t.pinned.pts.length : "");
     if (!rep || rep.key !== key) {
-      var wait = HG + " Working on it...", chk = HG + " Checking...", parts = { bed: wait, dep: wait, soil: wait };
+      var wait = HG + " Working on it...", chk = HG + " Checking...", cov = reportCover(t.ll), parts = { bed: cov.pa ? wait : NA_PA, dep: cov.pa ? wait : NA_PA, soil: cov.us ? wait : NA_US };
+      var EVERY = cov.pa ? "Every layer is checked for this ground, whether it is switched on in Layers or not." : "Only the checks that have data for this place are run, and the others say so.";
       var AR = t.area ? "area" : "parcel", ARn = t.area ? "area" : "property", nn = function (h) { return t.area ? areaWords(h) : h; };
       rep = { tok: tok, key: key, secs: [], t: t };
       if (t.area === "drawn") {
         rep.title = "Area report";
         rep.sub = t.pinned ? "Your drawn area: " + (t.pinned.title || "Area") + ", about " + fmtAcres(t.acres) + " acres" : "Hand-drawn area, about " + fmtAcres(t.acres) + " acres";
-        rep.secs.push({ id: "prop", title: "Area", open: true, html: (t.pinned ? "The area you drew and saved" + (t.pinned.title ? " as <b>" + esc(t.pinned.title) + "</b>" : "") + ", about " + fmtAcres(t.acres) + " acres." : "The boundary you drew on the map, about " + fmtAcres(t.acres) + " acres.") + "<br><span class=\"mute\">Only as accurate as your tracing. Not a survey. Every layer is checked for this ground, whether it is switched on in Layers or not.</span>" });
+        rep.secs.push({ id: "prop", title: "Area", open: true, html: (t.pinned ? "The area you drew and saved" + (t.pinned.title ? " as <b>" + esc(t.pinned.title) + "</b>" : "") + ", about " + fmtAcres(t.acres) + " acres." : "The boundary you drew on the map, about " + fmtAcres(t.acres) + " acres.") + "<br><span class=\"mute\">Only as accurate as your tracing. Not a survey. " + EVERY + "</span>" });
       } else if (t.area === "circle") {
         rep.title = "Spot report";
         rep.sub = t.ll.lat.toFixed(5) + ", " + t.ll.lng.toFixed(5) + ", checking " + radText(radFt) + " around the spot";
-        rep.secs.push({ id: "prop", title: "Area", open: true, html: "A circle of " + radText(radFt) + " around the spot you pressed, about " + fmtAcres(t.acres) + " acres. It is not a property boundary.<br><span class=\"mute\">Every layer is checked for this ground, whether it is switched on in Layers or not. To check a property you can trace, use Draw and Report on this area.</span>" });
+        rep.secs.push({ id: "prop", title: "Area", open: true, html: "A circle of " + radText(radFt) + " around the spot you pressed, about " + fmtAcres(t.acres) + " acres. It is not a property boundary.<br><span class=\"mute\">" + EVERY + " To check a property you can trace, use Draw and Report on this area.</span>" });
       } else {
         rep.title = "Parcel report";
         rep.sub = titleCase(t.pr.MUNICIPA_1 || "") + ", parcel " + (t.pr.PIN != null ? t.pr.PIN : "") + ", about " + fmtAcres(t.acres) + " acres";
-        rep.secs.push({ id: "prop", title: "Property", open: true, html: "Parcel ID: " + esc(t.pr.PIN) + "<br>Municipality: " + esc(titleCase(t.pr.MUNICIPA_1 || "")) + "<br>About " + fmtAcres(t.acres) + " acres (estimated from the outline)<br><span class=\"mute\">A tax map outline, not a survey. Owner names and values are not shown. Every layer is checked for this ground, whether it is switched on in Layers or not.</span>" });
+        rep.secs.push({ id: "prop", title: "Property", open: true, html: "Parcel ID: " + esc(t.pr.PIN) + "<br>Municipality: " + esc(titleCase(t.pr.MUNICIPA_1 || "")) + "<br>About " + fmtAcres(t.acres) + " acres (estimated from the outline)<br><span class=\"mute\">A tax map outline, not a survey. Owner names and values are not shown. " + EVERY + "</span>" });
       }
-      rep.secs.push({ id: "mines", title: "Mines", open: true, html: nn(minesBody(t.mines || parcelMines(t.hit))) });
-      rep.secs.push({ id: "across", title: "Rock and soil across the " + AR, open: true, html: "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + wait + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + wait });
+      rep.secs.push({ id: "mines", title: "Mines", open: true, html: cov.pa ? nn(minesBody(t.mines || parcelMines(t.hit))) : NA_PA });
+      rep.secs.push({ id: "across", title: "Rock and soil across the " + AR, open: true, html: "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + (cov.pa ? wait : NA_PA) + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + (cov.us ? wait : NA_US) });
       rep.secs.push({ id: "spot", title: t.area === "drawn" && !t.pinned ? "At the middle of the area" : "At the spot you pressed", open: t.area === "circle" || !!t.pinned, html: spotBody(parts) });
-      rep.secs.push({ id: "quarry", title: "Quarries", open: false, html: chk });
-      rep.secs.push({ id: "cons", title: "Protected land", open: false, html: chk });
-      rep.secs.push({ id: "pub", title: "Public land", open: false, html: chk });
-      rep.secs.push({ id: "flood", title: "Flood zone", open: false, html: chk });
-      rep.secs.push({ id: "wet", title: "Wetlands", open: false, html: chk });
-      if (findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
-      rep.secs.push({ id: "water", title: "Water nearby", open: false, html: chk });
-      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: repNotes(!!t.hit && !t.area, false, t.area) });
+      rep.secs.push({ id: "quarry", title: "Quarries", open: false, html: cov.pa ? chk : NA_PA });
+      rep.secs.push({ id: "cons", title: "Protected land", open: false, html: cov.pa ? chk : NA_PA });
+      rep.secs.push({ id: "pub", title: "Public land", open: false, html: cov.pa ? chk : NA_PA });
+      rep.secs.push({ id: "flood", title: "Flood zone", open: false, html: cov.us ? chk : NA_US });
+      rep.secs.push({ id: "wet", title: "Wetlands", open: false, html: cov.us ? chk : NA_US });
+      if (cov.pa && findAny()) rep.secs.push({ id: "find", title: "Rocks and gems", open: true, html: wait });
+      rep.secs.push({ id: "water", title: "Water nearby", open: false, html: cov.pa ? chk : NA_PA });
+      if (cov.ng) { rep.secs.push({ id: "ngmine", title: "Mineral sites nearby (Nigeria)", open: true, html: chk }); rep.secs.push({ id: "ngnat", title: "Nature areas nearby (Nigeria)", open: false, html: chk }); }
+      rep.secs.push({ id: "rough", title: "How rough is this?", open: false, html: cov.pa ? repNotes(!!t.hit && !t.area, false, t.area) : repNotesAway(t.area) });
       $("repTitle").textContent = rep.title; $("repSub").textContent = rep.sub; $("repSaved").style.display = "none";
       renderReport();
       var live = function () { return rep && rep.key === key; };
-      reportFetch(t, live);
-      if (findAny()) findReport(t.ll).then(function (h) { if (live()) setSec("find", h); }, function () { if (live()) setSec("find", "Could not check this right now."); });
-      var acc = { rock: wait, soil: wait };
+      reportFetch(t, live, cov);
+      if (cov.ng) reportNg(t, live);
+      if (cov.pa && findAny()) findReport(t.ll).then(function (h) { if (live()) setSec("find", h); }, function () { if (live()) setSec("find", "Could not check this right now."); });
+      var acc = { rock: cov.pa ? wait : NA_PA, soil: cov.us ? wait : NA_US };
       var put = function () { setSec("across", "<b>Bedrock units " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + nn(acc.rock) + "<br><br><b>Soils " + (t.area ? "in" : "on") + " the " + ARn + "</b><br>" + nn(acc.soil)); };
-      parcelRock(t.hit).then(function (h) { if (live()) { acc.rock = h; put(); } }, function () { if (live()) { acc.rock = "Could not look up the rock units right now."; put(); } });
-      parcelSoil(t.hit).then(function (h) { if (live()) { acc.soil = h; put(); } }, function () { if (live()) { acc.soil = "Could not look up the soils right now."; put(); } });
+      if (cov.pa) parcelRock(t.hit).then(function (h) { if (live()) { acc.rock = h; put(); } }, function () { if (live()) { acc.rock = "Could not look up the rock units right now."; put(); } });
+      if (cov.us) parcelSoil(t.hit).then(function (h) { if (live()) { acc.soil = h; put(); } }, function () { if (live()) { acc.soil = "Could not look up the soils right now."; put(); } });
       var again = 0, tick = function () {
         if (!live()) return;
         var m = parcelMines(t.hit); t.mines = m; setSec("mines", nn(minesBody(m)));
         if (m.state === "loading" && again++ < 8) setTimeout(tick, 2500);
       };
-      if ((t.mines || {}).state === "loading" || (!t.mines && parcelMines(t.hit).state === "loading")) setTimeout(tick, 2500);
+      if (cov.pa && ((t.mines || {}).state === "loading" || (!t.mines && parcelMines(t.hit).state === "loading"))) setTimeout(tick, 2500);
       var sp = function () { setSec("spot", spotBody(parts)); };
       var at = t.area === "drawn" ? L.latLng(t.ll.lat, t.ll.lng) : t.ll;
-      bedLookup(at).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
-      modelLookup(at).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); setSec("rough", repNotes(!!t.hit && !t.area, true, t.area)); } });
-      soilLookup(at).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
+      if (cov.pa) bedLookup(at).then(function (h) { if (live()) { parts.bed = h; sp(); } }, function () { if (live()) { parts.bed = "Could not look up the rock right now."; sp(); } });
+      if (cov.pa) modelLookup(at).then(function (h) { if (live()) { parts.dep = h; sp(); } }, function () { if (live()) { parts.dep = DEPTH_DOWN; sp(); setSec("rough", repNotes(!!t.hit && !t.area, true, t.area)); } });
+      if (cov.us) soilLookup(at).then(function (h) { if (live()) { parts.soil = h; sp(); } }, function () { if (live()) { parts.soil = "Could not look up the soil right now."; sp(); } });
     }
     $("pCard").style.display = "none"; $("pRep").style.display = "flex";
   }

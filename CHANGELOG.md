@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.0 (2026-12-31)
+- Reports no longer treat every place like Pennsylvania. The Pennsylvania state checks (mines, rock and depth, quarries, protected and public land, water and gas wells, rocks and gems) now say "Not checked here" outside Pennsylvania instead of "none found", and the United States checks (soil, flood zone, wetlands) say the same outside the United States. The Pennsylvania mine sentence in the notes is replaced by a general one.
+- Reports for spots in Nigeria now add two sections: USGS mineral site records within about 0.7 mile, and parks, nature reserves, beaches and wetlands drawn by OpenStreetMap volunteers within about 0.2 mile.
+
 ## Build 5.54.5 (2026-12-31)
 - Fix: panning the map used to queue an OpenStreetMap request for every view you passed through, and all of them were sent in turn, which can get the app turned away with "request refused". A request for a view you have already left is now dropped before it is sent, and a turned-away request waits 4 seconds before its one retry.
 
