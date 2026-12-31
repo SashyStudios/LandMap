@@ -353,7 +353,7 @@
     <h4>Trails near you</h4>
     <select id="trNearWhere"><option value="me">Near my location</option><option value="map">Near the middle of the map</option><option value="spot">Near the spot I pressed</option></select>
     <div class="btns" style="margin-top:8px"><button class="btn" id="trNearGo">Find trails</button></div>
-    <p id="trNearMsg" style="font-size:12px;color:var(--mute)">Looks about 4 miles around and needs a signal. Paths with no name are left out.</p>
+    <p id="trNearMsg" style="font-size:12px;color:var(--mute)">Looks about 20 miles around and needs a signal. Paths with no name are left out.</p>
     <div id="trNearRows"></div>
     <h4>My trails</h4>
     <p id="trSum" style="color:var(--mute);font-size:13px"></p>
@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.53.6 (nature layer own line, parks)";
+  var BUILD = "build 5.54.0 (trails within 20 miles)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -7140,10 +7140,15 @@
     var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
     return "[out:json][timeout:25];way[\"highway\"~\"^(path|footway|cycleway|bridleway)$\"][\"name\"][\"footway\"!~\"^(sidewalk|crossing)$\"][\"access\"!~\"^(private|no)$\"](" + bb + ");out geom tags " + OSM_TR_MAX + ";";
   }
-  function trailsAsk(base, b, withOsm, osmOnly) {
+  // The nearby list only needs each piece's name and middle point, which keeps a 20 mile search small. The whole trail is fetched when one is tapped.
+  function osmNearQuery(b) {
+    var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
+    return "[out:json][timeout:25];(way[\"highway\"~\"^(path|footway|cycleway|bridleway)$\"][\"name\"][\"footway\"!~\"^(sidewalk|crossing)$\"][\"access\"!~\"^(private|no)$\"](" + bb + ");way[\"highway\"=\"track\"][\"name\"][\"foot\"~\"^(yes|designated)$\"][\"access\"!~\"^(private|no)$\"](" + bb + "););out center tags 4000;";
+  }
+  function trailsAsk(base, b, withOsm, osmOnly, light) {
     var f = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
     var k = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_PARK, URL_TR_PARK_B, Object.assign({}, base, { outFields: TR_PARK_FIELDS }));
-    var o = withOsm ? osmGet(osmQuery(b)) : Promise.resolve(null);
+    var o = withOsm ? osmGet(light ? osmNearQuery(b) : osmQuery(b)) : Promise.resolve(null);
     function wrap(pr) { return pr.then(function (g) { return { g: g }; }, function (e) { return { e: e }; }); }
     return Promise.all([wrap(f), wrap(k), wrap(o)]).then(function (r) {
       if (!osmOnly && r[0].e && r[1].e && (!withOsm || r[2].e)) throw r[0].e;
@@ -7292,8 +7297,8 @@
   }
   $("trailChip").onclick = trailClear;
 
-  // ---------- Trails near you: a list built from a fresh look about 4 miles around, then tap one to see the whole trail ----------
-  var trNear = [], trNearTok = 0, TR_NEAR_M = 6437;
+  // ---------- Trails near you: a list built from a fresh look about 20 miles around, then tap one to see the whole trail ----------
+  var trNear = [], trNearTok = 0, TR_NEAR_M = 32187;
   function trDist(a, b, c2, d) {
     var r = Math.PI / 180, dl = (c2 - a) * r, dn = (d - b) * r, x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a * r) * Math.cos(c2 * r) * Math.sin(dn / 2) * Math.sin(dn / 2);
     return 12742000 * Math.asin(Math.sqrt(x));
@@ -7318,7 +7323,11 @@
     var list = [];
     ((r.forest && r.forest.features) || []).forEach(function (f) { var t = trNorm(f, "forest"); if (t && !/^Unnamed/.test(t.name)) list.push(t); });
     ((r.park && r.park.features) || []).forEach(function (f) { var t = trNorm(f, "park"); if (t && !/^Unnamed/.test(t.name)) list.push(t); });
-    ((r.osm && r.osm.elements) || []).forEach(function (el) { var t = trOsm(el); if (t) list.push(t); });
+    ((r.osm && r.osm.elements) || []).forEach(function (el) {
+      var cen = el && el.center;
+      if (!el.geometry && cen) el = { tags: el.tags, geometry: [{ lat: cen.lat, lon: cen.lon }, { lat: cen.lat, lon: cen.lon }] };
+      var t = trOsm(el); if (t) { t.centerOnly = true; list.push(t); }
+    });
     var groups = {}, order = [];
     list.forEach(function (t) { if (!groups[t.key]) { groups[t.key] = { key: t.key, t: t, pieces: [] }; order.push(t.key); } groups[t.key].pieces.push(t); });
     var out = order.map(function (k) {
@@ -7326,14 +7335,14 @@
       return { key: k, t: g.t, pieces: g.pieces, dist: trMinDist(fs, c), mapped: trLenMi(fs) };
     }).filter(function (g) { return g.dist <= TR_NEAR_M; });
     out.sort(function (a, b) { return a.dist - b.dist; });
-    return out.slice(0, 40);
+    return out.slice(0, 60);
   }
   function trNearRender() {
     var box = $("trNearRows");
     box.innerHTML = trNear.map(function (g, i) {
       var t = g.t, mi = g.dist / 1609.34, len = t.miles || g.mapped;
       var who = t.src === "osm" ? "mapped by volunteers" : t.src === "park" ? "state park: " + t.where : "state forest: " + t.where;
-      return '<button type="button" class="trNearRow" data-nr="' + i + '"><b>' + esc(t.name) + "</b><span>" + (mi < 0.1 ? "right here" : mi.toFixed(1) + " mi away") + ", about " + (len < 10 ? len.toFixed(1) : Math.round(len)) + " mi" + (t.miles ? "" : " mapped") + ", " + esc(who) + "</span></button>";
+      return '<button type="button" class="trNearRow" data-nr="' + i + '"><b>' + esc(t.name) + "</b><span>" + (mi < 0.1 ? "right here" : mi.toFixed(1) + " mi away") + (len > 0.05 ? ", about " + (len < 10 ? len.toFixed(1) : Math.round(len)) + " mi" + (t.miles ? "" : " mapped") : "") + ", " + esc(who) + "</span></button>";
     }).join("");
   }
   function trNearGo() {
@@ -7341,15 +7350,15 @@
     if (where === "me") { if (myPos) c = L.latLng(myPos.lat, myPos.lon); else { msg.textContent = "No GPS position yet. Tap Follow first, or pick another place."; return; } }
     else if (where === "spot") { if (sel && sel.ll) c = sel.ll; else { msg.textContent = "Press and hold a spot on the map first."; return; } }
     else c = map.getCenter();
-    var dLat = 0.06, dLon = 0.06 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
+    var dLat = 0.29, dLon = 0.29 / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
     var b = L.latLngBounds([c.lat - dLat, c.lng - dLon], [c.lat + dLat, c.lng + dLon]);
     var plain = { geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(","), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: "true", f: "geojson", where: "1=1", maxAllowableOffset: 0.00005 };
     var inPa = regionHasPoint("pa", c.lat, c.lng), tok = ++trNearTok;
     msg.textContent = "Looking for trails..."; $("trNearRows").innerHTML = "";
-    trailsAsk(plain, b, true, !inPa).then(function (r) {
+    trailsAsk(plain, b, true, !inPa, true).then(function (r) {
       if (tok !== trNearTok) return;
       trNear = trNearBuild(r, c);
-      msg.textContent = trNear.length ? trNear.length + " trails within about 4 miles. Trails mapped by volunteers can be wrong, and a trail on this list may not be open to you." + (r.osmFailed ? " Volunteer mapped trails did not load this time." : "") : "No named trails found within about 4 miles. Try the middle of the map, or zoom the map somewhere else and try again.";
+      msg.textContent = trNear.length ? trNear.length + " trails within about 20 miles. Trails mapped by volunteers can be wrong, and a trail on this list may not be open to you." + (r.osmFailed ? " Volunteer mapped trails did not load this time." : "") : "No named trails found within about 4 miles. Try the middle of the map, or zoom the map somewhere else and try again.";
       trNearRender();
     }).catch(function () { if (tok === trNearTok) msg.textContent = "Could not load trails. Check your signal and try again."; });
   }
@@ -7360,12 +7369,13 @@
     f.forEach(function (x) { var q = trBounds(x.geometry); if (q) bb = bb ? [Math.min(bb[0], q[0]), Math.min(bb[1], q[1]), Math.max(bb[2], q[2]), Math.max(bb[3], q[3])] : q; });
     if (!bb) return Promise.resolve(g.pieces);
     var pad = 0.12, box = [(bb[1] - pad).toFixed(5), (bb[0] - pad).toFixed(5), (bb[3] + pad).toFixed(5), (bb[2] + pad).toFixed(5)].join(",");
-    var q = '[out:json][timeout:25];way["highway"~"^(path|footway|cycleway|bridleway)$"]["name"="' + nm + '"](' + box + ");out geom tags 300;";
+    var q = '[out:json][timeout:25];way["highway"~"^(path|footway|cycleway|bridleway|track)$"]["name"="' + nm + '"](' + box + ");out geom tags 300;";
     return osmGet(q).then(function (r) {
       var more = [];
       ((r && r.elements) || []).forEach(function (el) { var t = trOsm(el); if (t) more.push(t); });
+      if (!more.length && g.pieces[0] && g.pieces[0].centerOnly) throw new Error("trail line");
       return more.length ? more : g.pieces;
-    }).catch(function () { return g.pieces; });
+    }).catch(function () { return g.pieces[0] && g.pieces[0].centerOnly ? Promise.reject(new Error("trail line")) : g.pieces; });
   }
   function trNearOpen(i) {
     var g = trNear[i]; if (!g) return;
@@ -7383,7 +7393,7 @@
       d.style.display = "block";
       $("trDetBack").onclick = function () { trailClear(); show("pTrails", true); };
       $("trDetDone").onclick = function () { trailClear(); };
-    });
+    }).catch(function () { toast("Could not load that trail's line. Check your signal and tap it again."); });
   }
   $("trNearGo").onclick = trNearGo;
   $("trNearRows").onclick = function (e) {

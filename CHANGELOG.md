@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.54.0 (2026-12-30)
+- Trails near you now looks about 20 miles around instead of 4, and lists up to 60 trails.
+- The volunteer trails part of that search now asks only for each piece's name and middle point, which is far smaller than before, so it is less likely to be turned away. The full trail line is fetched when you tap a trail. Volunteer trails marked for walking that are mapped as tracks are included, and the list no longer shows a length for volunteer trails until you open one.
+
 ## Build 5.53.6 (2026-12-30)
 - Fix: the Nigeria nature layer no longer waits behind the public trails request. Trails and nature each get their own line to OpenStreetMap, still one request at a time per line with one retry.
 - The Nigeria nature layer now also draws parks (OpenStreetMap leisure parks), not only reserves, beaches and wetlands.
