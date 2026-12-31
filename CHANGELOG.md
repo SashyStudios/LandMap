@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.4 (2026-12-31)
+- Trails near you now says why it failed, for example timed out, server error, request refused or no connection. A volunteer map reply that has a time-out note but also holds trails is now used instead of thrown away.
+
 ## Build 5.55.3 (2026-12-31)
 - Fix: Trails near you could fail outright in busy areas such as Florida, where a 20 mile search holds far more named trails than the volunteer map server can return. The search now steps down to 8 miles and then 3 miles when the bigger one fails, and says which size it used. The volunteer map server answering with a "ran out of time or memory" note is now treated as a failure instead of as an empty list, and the list search no longer waits for a second try at each size.
 

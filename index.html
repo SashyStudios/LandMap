@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.3 (trail search steps down in busy areas)";
+  var BUILD = "build 5.55.4 (trail search shows why it failed)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -960,7 +960,7 @@
     function go() {
       if (stale && stale()) return Promise.resolve(null);
       return getLive(URL_OSM_TRAILS, { data: q }, true).then(function (r) {
-        if (r && r.remark && /runtime error|timed out|out of memory/i.test(String(r.remark))) throw new Error("osm busy");
+        if (r && r.remark && /runtime error|timed out|out of memory/i.test(String(r.remark)) && !(r.elements && r.elements.length)) throw new Error("osm busy");
         return r;
       });
     }
@@ -7492,7 +7492,7 @@
     var inPa = regionHasPoint("pa", c.lat, c.lng), tok = ++trNearTok;
     msg.innerHTML = HG + " Looking for trails..."; $("trNearRows").innerHTML = "";
     // A wide search can be too big for the volunteer map server in a busy area, so it steps down to a smaller circle
-    var steps = [[0.29, 20], [0.12, 8], [0.05, 3]];
+    var steps = [[0.29, 20], [0.12, 8], [0.05, 3]], lastErr = null;
     function tryStep(n) {
       var deg = steps[n][0], miles = steps[n][1];
       var dLon = deg / Math.max(0.2, Math.cos(c.lat * Math.PI / 180));
@@ -7505,12 +7505,13 @@
         trNearRender();
       }, function (e) {
         if (tok !== trNearTok) return;
+        lastErr = e;
         if (n + 1 >= steps.length) throw e;
         msg.innerHTML = HG + " That search was too big, trying a smaller circle...";
         return tryStep(n + 1);
       });
     }
-    tryStep(0).catch(function () { if (tok === trNearTok) msg.textContent = "Could not load trails. Check your signal and try again."; });
+    tryStep(0).catch(function (e) { if (tok === trNearTok) msg.textContent = "Could not load trails (" + reasonOf(e || lastErr) + "). Check your signal and try again."; });
   }
   // Volunteer trails can run past the edge of the area that was searched, so the rest of a named trail is asked for before it is shown whole
   function trNearWhole(g) {
