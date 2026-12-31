@@ -2,6 +2,10 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.53.6 (2026-12-30)
+- Fix: the Nigeria nature layer no longer waits behind the public trails request. Trails and nature each get their own line to OpenStreetMap, still one request at a time per line with one retry.
+- The Nigeria nature layer now also draws parks (OpenStreetMap leisure parks), not only reserves, beaches and wetlands.
+
 ## Build 5.53.5 (2026-12-30)
 - The Key now starts folded instead of open. Tap Key to open it. The "Under your feet" card already started collapsed.
 

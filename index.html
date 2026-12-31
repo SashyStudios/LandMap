@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.53.5 (Key starts folded)";
+  var BUILD = "build 5.53.6 (nature layer own line, parks)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -950,13 +950,16 @@
   // OpenStreetMap trails come from a public Overpass server that allows apps (the main overpass-api.de server asks apps not to use it)
   var URL_OSM_TRAILS = "https://overpass.private.coffee/api/interpreter";
   // Every OpenStreetMap request (trails, nearby trails, nature layer) goes through one line: one at a time, a short rest between, and one retry after a pause if the server turns a request away
-  var osmChain = Promise.resolve();
+  // The trails and the nature layer each get their own line, so a slow trails request in a big city never holds up the nature layer
+  var osmChains = {};
   function osmRest() { return new Promise(function (res) { setTimeout(res, 800); }); }
-  function osmGet(q) {
+  function osmGet(q, lane) {
+    lane = lane || "trails";
     function go() { return getLive(URL_OSM_TRAILS, { data: q }, true); }
     function run() { return go().catch(function () { return new Promise(function (res) { setTimeout(res, 2500); }).then(go); }); }
-    var pr = osmChain.then(run, run);
-    osmChain = pr.then(osmRest, osmRest);
+    var prev = osmChains[lane] || Promise.resolve();
+    var pr = prev.then(run, run);
+    osmChains[lane] = pr.then(osmRest, osmRest);
     return pr;
   }
   var OSM_TR_MAX = 2500;
@@ -6207,9 +6210,9 @@
       legend: "Surface water history: blue was water the whole time, pink and purple only part of the time", swatch: "background:linear-gradient(90deg,#ffcccc,#9c27b0,#0000ff)",
       parts: [{ label: "Surface water history", tile: "https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png", hosts: [], minZ: 0,
         tileOpts: { minZoom: 4, maxZoom: MAX_ZOOM, maxNativeZoom: 13, opacity: 0.7, errorTileUrl: BLANK_TILE, attribution: 'Water: <a href="https://global-surface-water.appspot.com" target="_blank" rel="noopener">Source: EC JRC/Google</a>' } }] },
-    { key: "ngnature", id: "lyNgNature", def: true, area: "ng", box: NG_BOX, label: "Show nature reserves, beaches and wetlands (OpenStreetMap volunteers, zoom in)",
-      legend: "Nature reserve, beach or wetland drawn by OpenStreetMap volunteers (tap for details)", swatch: "background:rgba(46,125,50,.2);border:2px solid #2e7d32",
-      parts: [{ label: "Nature reserves, beaches and wetlands", kind: "poly", hosts: [], minZ: 11, osm: ngNatureQuery,
+    { key: "ngnature", id: "lyNgNature", def: true, area: "ng", box: NG_BOX, label: "Show parks, nature reserves, beaches and wetlands (OpenStreetMap volunteers, zoom in)",
+      legend: "Park, nature reserve, beach or wetland drawn by OpenStreetMap volunteers (tap for details)", swatch: "background:rgba(46,125,50,.2);border:2px solid #2e7d32",
+      parts: [{ label: "Parks, nature reserves, beaches and wetlands", kind: "poly", hosts: [], minZ: 11, osm: ngNatureQuery,
         styleFn: function (p) { var c = ngNatureColor(p.kind); return { color: c, weight: 2, fillColor: c, fillOpacity: 0.18 }; },
         note: "Drawn by OpenStreetMap volunteers, so it can be incomplete or out of date and is not an official boundary. A reserve, beach or wetland on this map does not mean the public may enter, and some areas are fenced, private or unsafe. Check locally before you go.",
         title: function (p) { return titleCase(p.name || p.kind || "Nature area"); },
@@ -6260,12 +6263,13 @@
     if (t.natural === "beach") return "Beach";
     if (t.natural === "wetland") return t.wetland === "mangrove" ? "Mangrove" : "Wetland";
     if (t.leisure === "nature_reserve") return "Nature reserve";
+    if (t.leisure === "park") return "Park";
     if (t.boundary === "protected_area") return "Protected area";
     return "Nature area";
   }
   function ngNatureQuery(b) {
     var bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(",");
-    return "[out:json][timeout:25];(way[\"leisure\"=\"nature_reserve\"](" + bb + ");relation[\"leisure\"=\"nature_reserve\"](" + bb + ");way[\"boundary\"=\"protected_area\"](" + bb + ");relation[\"boundary\"=\"protected_area\"](" + bb + ");way[\"natural\"=\"beach\"](" + bb + ");way[\"natural\"=\"wetland\"](" + bb + ");relation[\"natural\"=\"wetland\"](" + bb + "););out geom tags 600;";
+    return "[out:json][timeout:25];(way[\"leisure\"=\"nature_reserve\"](" + bb + ");relation[\"leisure\"=\"nature_reserve\"](" + bb + ");way[\"boundary\"=\"protected_area\"](" + bb + ");relation[\"boundary\"=\"protected_area\"](" + bb + ");way[\"leisure\"=\"park\"](" + bb + ");relation[\"leisure\"=\"park\"](" + bb + ");way[\"natural\"=\"beach\"](" + bb + ");way[\"natural\"=\"wetland\"](" + bb + ");relation[\"natural\"=\"wetland\"](" + bb + "););out geom tags 600;";
   }
   function ngNatureGeo(r) {
     var fs = [];
@@ -6281,7 +6285,7 @@
     });
     return { type: "FeatureCollection", features: fs };
   }
-  function ngNatureColor(k) { return k === "Beach" ? "#f9a825" : (k === "Wetland" || k === "Mangrove") ? "#00897b" : "#2e7d32"; }
+  function ngNatureColor(k) { return k === "Beach" ? "#f9a825" : k === "Park" ? "#66bb6a" : (k === "Wetland" || k === "Mangrove") ? "#00897b" : "#2e7d32"; }
   function flWipe(pt) { if (!pt.tile) pt.lg.clearLayers(); pt.tok++; }
   var flTok = 0, flTimer = null, flKey = "";
   function flSchedule() { clearTimeout(flTimer); flTimer = setTimeout(flLoad, 500); }
@@ -6335,7 +6339,7 @@
         if (!e.on || z < pt.minZ || !b.intersects(L.latLngBounds(e.box || FL_BOX))) { flWipe(pt); return; }
         if (pt.osm) {
           var otok = ++pt.tok;
-          osmGet(pt.osm(b))
+          osmGet(pt.osm(b), "nature")
             .then(function (r) { if (otok !== pt.tok) return; pt.lg.clearLayers(); flAdd(pt, ngNatureGeo(r)); })
             .catch(function (err) { if (otok === pt.tok) flKey = ""; layerFail(pt.label, err); });
           return;
