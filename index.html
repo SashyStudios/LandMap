@@ -11,6 +11,11 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: -apple-system, Roboto, "Segoe UI", sans-serif; overflow:hidden; }
   @supports (height:100dvh) { html, body { height:100dvh; } }
   #map { position:absolute; inset:0; }
+  #cross { position:absolute; left:50%; top:50%; width:30px; height:30px; margin:-15px 0 0 -15px; z-index:600; pointer-events:none; }
+  #cross::before, #cross::after { content:""; position:absolute; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.65); }
+  #cross::before { left:14px; top:0; width:2px; height:30px; }
+  #cross::after { top:14px; left:0; height:2px; width:30px; }
+  #cross.off { display:none; }
   .leaflet-bottom { bottom: calc(var(--sheetH) + var(--barH)); }
   #topbar { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; flex-wrap:wrap; gap:6px; padding:8px; pointer-events:none; }
   .chip { pointer-events:auto; background:rgba(17,17,17,.92); border:1px solid var(--line); color:var(--text); border-radius:20px; padding:7px 11px; font-size:13px; font-family:inherit; }
@@ -232,6 +237,7 @@
 </head>
 <body>
 <div id="map"></div>
+<div id="cross" aria-hidden="true"></div>
 <div id="xhair"><div id="xhPlus"></div><div class="chip" id="xhChip"></div></div>
 <div id="loadBar"><i></i></div>
 
@@ -904,7 +910,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.52.1 (OpenStreetMap requests take turns)";
+  var BUILD = "build 5.53.0 (Under your feet follows the crosshair)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -4868,7 +4874,7 @@
     }
     show("pSearch", false);
     follow = false; $("btnFollow").classList.remove("on");
-    probeHold = true; goHold = true;   // the searched spot stays showing until you tap Follow
+    goHold = true;   // the map stays on the searched spot until you tap Follow
     setStatus("Press and hold anywhere to check what is under that spot");
     var ll = L.latLng(r.lat, r.lon);
     if (r.kind === "pin") { goPin(byId(r.id) || { lat: r.lat, lon: r.lon }); openDetail(r.id); return; }
@@ -7448,6 +7454,18 @@
     });
   }
   map.on("moveend", scheduleView);
+  // With Follow off, the "Under your feet" card checks the spot under the crosshair at the middle of the screen
+  var viewInspT = null;
+  function viewInspect() {
+    clearTimeout(viewInspT);
+    viewInspT = setTimeout(function () {
+      if (follow || inspectMode || probeHold || drawing || aPicking || pickingOnMap) return;
+      var c = map.getCenter();
+      if (lastQ && lastQ.src === "view" && dist(lastQ.lat, lastQ.lon, c.lat, c.lng) < MIN_MOVE_M) return;
+      inspect(c.lat, c.lng, "view");
+    }, 900);
+  }
+  map.on("moveend", viewInspect);
   function refreshOverlay() {
     polyLayer.clearLayers(); holeLayer.clearLayers(); amlLayer.clearLayers(); wellsLayer.clearLayers(); springsLayer.clearLayers(); waterLayer.clearLayers(); quarryLayer.clearLayers(); quarryData = []; quarryOps = []; opsState = "none"; consLayer.clearLayers(); consData = []; consState = "none"; pubLayer.clearLayers(); pubData = []; pubState = "none"; floodLayer.clearLayers(); floodData = []; floodState = "none"; wetLayer.clearLayers(); wetData = []; wetState = "none"; parcelLayer.clearLayers(); pipesLayer.clearLayers(); loadedKey = "";
     loadView(); drawAlignZones();
@@ -7469,6 +7487,7 @@
     var t = lat.toFixed(5) + ", " + lon.toFixed(5);
     if (src === "pin") return "Dropped pin: " + t;
     if (src === "gps") return "You: " + t + (myPos && isFinite(myPos.acc) ? " (GPS +/- " + Math.round(myPos.acc * 3.28084) + " ft)" : "");
+    if (src === "view") return "Looking at: " + t;
     return "Spot: " + t;
   }
   function inspect(lat, lon, src) {
@@ -7476,6 +7495,7 @@
     if (busy) { queued = { lat: lat, lon: lon, src: src }; return; }
     busy = true; lastQ = { lat: lat, lon: lon, src: src }; lastReport = ""; buildReport = null; ownTok++;
     $("grabCoord").textContent = coordLine(src, lat, lon);
+    $("cross").classList.toggle("off", src === "pin");
     applyHighlight(lat, lon);
     setVerdict("wait", "Checking mine records...", "", null, true);
     $("body").classList.add("stale");
@@ -7621,7 +7641,7 @@
       var shallow = rows.filter(function (r) { return r.est && r.est.mid != null; })[0];
       var msg = rows.length + " mined seam" + (rows.length > 1 ? "s" : "") + " recorded under this spot";
       var sub = shallow ? "Shallowest estimate: roughly " + rangeText(shallow.est).replace("~", "") + " down (" + esc(shallow.name) + "). Depth figures are rough, so think shallow, medium or deep and not exact feet." : (rows.some(function (r) { return r.est && r.est.none && r.est.aboveN && r.est.aboveN === r.est.total; }) ? "No depth can be given. The nearest recorded seam elevations sit above today's ground level, which usually means the old maps started from a different zero point than the ground map (see the list below)." : "Depth could not be estimated from the data nearby.");
-      setVerdict("mined", msg, sub, shallow ? "Mined below you, roughly " + rangeText(shallow.est).replace("~", "") + " down" : msg);
+      setVerdict("mined", msg, sub, shallow ? (lastQ && lastQ.src === "gps" ? "Mined below you, roughly " : "Mined below this spot, roughly ") + rangeText(shallow.est).replace("~", "") + " down" : msg);
     } else if (near.length) {
       var seen2 = {}, names = [];
       near.forEach(function (f) { var n = f.attributes && f.attributes.COAL_SEAM; if (n && !seen2[n]) { seen2[n] = 1; names.push(n); } });
@@ -7807,8 +7827,8 @@
     if (guideId) drawGuide();
     updateWalk();
     if ($("pList").style.display !== "none") renderPinList();
-    if (inspectMode || probeHold) return;
-    if (!lastQ || dist(lastQ.lat, lastQ.lon, lat, lon) >= MIN_MOVE_M) inspect(lat, lon, "gps");
+    if (inspectMode || probeHold || !follow) return;
+    if (!lastQ || lastQ.src !== "gps" || dist(lastQ.lat, lastQ.lon, lat, lon) >= MIN_MOVE_M) inspect(lat, lon, "gps");
   }
   function onErr(e) {
     setStatus("GPS: " + (e.code === 1 ? "permission denied" : (myPos ? "signal lost, showing your last position" : "no fix")));
@@ -8271,7 +8291,7 @@
     if (!myPos) { if (retryGpsNow()) toast("No GPS fix yet. Looking again..."); else toast("No GPS fix. Location is blocked for this site."); return; }
     map.setView([myPos.lat, myPos.lon], Math.max(map.getZoom(), 16));
     if (probeHold && !inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); releaseProbe(); return; }
-    if (!inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); }
+    if (!inspectMode && !drawing) { follow = true; $("btnFollow").classList.add("on"); if (myPos) inspect(myPos.lat, myPos.lon, "gps"); }
   }
   $("grab").onclick = function () {
     var s = $("sheet"); s.classList.toggle("min");
@@ -8287,7 +8307,9 @@
   $("btnFollow").onclick = function () {
     follow = !follow; this.classList.toggle("on", follow);
     if (follow && probeHold) releaseProbe();
+    else if (follow && myPos && !inspectMode && !drawing) inspect(myPos.lat, myPos.lon, "gps");
     if (follow && meMarker) map.panTo(meMarker.getLatLng());
+    if (!follow) viewInspect();
   };
   $("btnAdd").onclick = function () {
     if (!myPos) { retryGpsNow(); toast("No GPS fix yet. Looking again. Or press and hold the map, then tap Drop a pin here, to place a pin by hand."); return; }
