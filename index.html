@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.7 (lighter nearby trail query)";
+  var BUILD = "build 5.55.8 (error numbers everywhere)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -1109,7 +1109,7 @@
       return r.json();
     }).then(function (j) {
       clearTimeout(t);
-      if (j && j.error) throw new Error(j.error.message || "Service error");
+      if (j && j.error) { var se = new Error(j.error.message || "Service error"); se.svcCode = j.error.code; throw se; }
       return j;
     }, function (e) {
       clearTimeout(t);
@@ -5244,7 +5244,7 @@
           spotCache[k] = feats; spotSt[k] = { s: "ok", n: feats.length };
           redrawSpots(); setFindStatus(); refreshFindReport();
         }).catch(function (e) {
-          spotSt[k] = { s: "err", n: 0, why: reasonOf(e) + (e && e.first ? " (first copy: " + reasonOf(e.first) + ")" : "") }; setFindStatus(); refreshFindReport(); layerFail("USGS mineral records", e);
+          spotSt[k] = { s: "err", n: 0, why: reasonNum(e) + (e && e.first ? " (first copy: " + reasonOf(e.first) + ")" : "") }; setFindStatus(); refreshFindReport(); layerFail("USGS mineral records", e);
         });
     });
     setFindStatus();
@@ -5441,11 +5441,16 @@
     else r = "server error";
     return r + w;
   }
+  // The short reason plus the server's number when there is one, so a failure can be told apart (504 overloaded, 429 too many requests, 403 blocked)
+  function reasonNum(e) {
+    var c = httpCode(e) || (e && e.svcCode ? String(e.svcCode) : "");
+    return reasonOf(e) + (c ? ", error " + c : "");
+  }
   function track(name, p) {
     if (!loadNames().length && !loadSlowT) loadSlowT = setTimeout(function () { loadSlow = true; loadUpdate(); }, 20000);
     loadJobs[name] = (loadJobs[name] || 0) + 1; loadUpdate();
     return p.then(function (v) { loadJobs[name]--; delete loadFailed[name]; loadUpdate(); return v; },
-      function (e) { loadJobs[name]--; loadFailed[name] = reasonOf(e); loadUpdate(); throw e; });
+      function (e) { loadJobs[name]--; loadFailed[name] = reasonNum(e); loadUpdate(); throw e; });
   }
   $("loadChip").onclick = function () {
     if (!Object.keys(loadFailed).length || loadNames().length) return;
@@ -5671,7 +5676,7 @@
     return null;
   }
   var failedLayers = {};
-  function layerFail(name, e) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load: " + reasonOf(e) + ". Tap the message at the top to retry."); }
+  function layerFail(name, e) { if (failedLayers[name]) return; failedLayers[name] = 1; toast(name + " did not load: " + reasonNum(e) + ". Tap the message at the top to retry."); }
   var tooManySeen = { z: null, names: {} };
   function tooMany(g, name) {
     if (!(g && (g.exceededTransferLimit || (g.properties && g.properties.exceededTransferLimit)))) return;
@@ -7519,7 +7524,7 @@
         return tryStep(n + 1);
       });
     }
-    tryStep(0).catch(function (e) { if (tok === trNearTok) msg.textContent = "Could not load trails (" + reasonOf(e || lastErr) + (httpCode(e || lastErr) ? ", error " + httpCode(e || lastErr) : "") + "). " + (httpCode(e || lastErr) === "429" ? "The volunteer map server says too many requests. Wait a minute and try again." : "Check your signal and try again."); });
+    tryStep(0).catch(function (e) { if (tok === trNearTok) msg.textContent = "Could not load trails (" + reasonNum(e || lastErr) + "). " + (httpCode(e || lastErr) === "429" ? "The volunteer map server says too many requests. Wait a minute and try again." : "Check your signal and try again."); });
   }
   // Volunteer trails can run past the edge of the area that was searched, so the rest of a named trail is asked for before it is shown whole
   function trNearWhole(g) {

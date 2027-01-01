@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.8 (2027-01-01)
+- Every "did not load" message, the top chip and the mineral records status now include the server's error number when there is one, for example "server error, error 504" or "request refused, error 403". Map services that answer with their own error code show that number too.
+
 ## Build 5.55.7 (2027-01-01)
 - Fix: in Florida the nearby trail search got a 504 (the volunteer map server gave up waiting). The nearby list query no longer asks the server to exclude sidewalks, crossings and private ways, which is slow in built-up areas. Those are now dropped on the phone instead, and the query waits 20 seconds at most before stepping down to a smaller circle.
 
