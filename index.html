@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.5 (layers only ask in their own area)";
+  var BUILD = "build 5.55.6 (trail errors show the error number)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -952,7 +952,8 @@
   // Every OpenStreetMap request (trails, nearby trails, nature layer) goes through one line: one at a time, a short rest between, and one retry after a pause if the server turns a request away
   // The trails and the nature layer each get their own line, so a slow trails request in a big city never holds up the nature layer
   var osmChains = {};
-  function osmRest() { return new Promise(function (res) { setTimeout(res, 800); }); }
+  function osmRest() { return new Promise(function (res) { setTimeout(res, 1500); }); }
+  function httpCode(e) { var m = /^HTTP (\d+)/.exec(String((e && e.message) || "")); return m ? m[1] : ""; }
   // stale() says the view this request was for has already been left, so it is dropped before it is sent
   function osmGet(q, lane, stale, once) {
     lane = lane || "trails";
@@ -964,7 +965,8 @@
         return r;
       });
     }
-    function run() { return once ? go() : go().catch(function () { return new Promise(function (res) { setTimeout(res, 4000); }).then(go); }); }
+    // Too many requests (429) gets a longer rest before the one retry
+    function run() { return once ? go() : go().catch(function (e) { return new Promise(function (res) { setTimeout(res, httpCode(e) === "429" ? 10000 : 4000); }).then(go); }); }
     var prev = osmChains[lane] || Promise.resolve();
     var pr = prev.then(run, run);
     osmChains[lane] = pr.then(osmRest, osmRest);
@@ -7509,12 +7511,12 @@
       }, function (e) {
         if (tok !== trNearTok) return;
         lastErr = e;
-        if (n + 1 >= steps.length) throw e;
+        if (n + 1 >= steps.length || httpCode(e) === "429") throw e;
         msg.innerHTML = HG + " That search was too big, trying a smaller circle...";
         return tryStep(n + 1);
       });
     }
-    tryStep(0).catch(function (e) { if (tok === trNearTok) msg.textContent = "Could not load trails (" + reasonOf(e || lastErr) + "). Check your signal and try again."; });
+    tryStep(0).catch(function (e) { if (tok === trNearTok) msg.textContent = "Could not load trails (" + reasonOf(e || lastErr) + (httpCode(e || lastErr) ? ", error " + httpCode(e || lastErr) : "") + "). " + (httpCode(e || lastErr) === "429" ? "The volunteer map server says too many requests. Wait a minute and try again." : "Check your signal and try again."); });
   }
   // Volunteer trails can run past the edge of the area that was searched, so the rest of a named trail is asked for before it is shown whole
   function trNearWhole(g) {

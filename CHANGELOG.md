@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.6 (2027-01-01)
+- Trails near you now shows the server's error number, for example "request refused, error 429". Too many requests (429) stops the smaller-circle retries, waits 10 seconds before the one retry and tells you to wait a minute. Volunteer map requests now rest 1.5 seconds apart instead of 0.8.
+
 ## Build 5.55.5 (2026-12-31)
 - Fix: opening the map in Pennsylvania could show "not loading" errors for New York layers and federal mining claims. The New York box reaches into northern Pennsylvania and the claims layer covered the whole country. Layers now only ask their server when the screen really touches their area (checked with the same region test the Layers panel uses), and federal mining claims only ask in Alaska and the western states where the BLM claims exist.
 
