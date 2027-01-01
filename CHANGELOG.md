@@ -2,6 +2,9 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.55.7 (2027-01-01)
+- Fix: in Florida the nearby trail search got a 504 (the volunteer map server gave up waiting). The nearby list query no longer asks the server to exclude sidewalks, crossings and private ways, which is slow in built-up areas. Those are now dropped on the phone instead, and the query waits 20 seconds at most before stepping down to a smaller circle.
+
 ## Build 5.55.6 (2027-01-01)
 - Trails near you now shows the server's error number, for example "request refused, error 429". Too many requests (429) stops the smaller-circle retries, waits 10 seconds before the one retry and tells you to wait a minute. Volunteer map requests now rest 1.5 seconds apart instead of 0.8.
 

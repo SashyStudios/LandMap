@@ -903,7 +903,7 @@
 (function () {
   "use strict";
 
-  var BUILD = "build 5.55.6 (trail errors show the error number)";
+  var BUILD = "build 5.55.7 (lighter nearby trail query)";
 
   // ---------- Config ----------
   var DEP = "https://gis.dep.pa.gov/depgisprd/rest/services/DistrictMiningOperations/";
@@ -7275,10 +7275,12 @@
   // Two state lists, asked together. Each tries its second host name before giving up.
   function trailAsk1(a, b, pr) { return getLive(a, pr).catch(function (e) { return getLive(b, pr).catch(function () { throw e; }); }); }
   // Overpass answers exact tag matches much faster than pattern matches, so each trail type is asked for on its own
-  function osmWays(bb) {
-    var out = "", types = ["path", "footway", "cycleway", "bridleway"];
-    types.forEach(function (h) { out += 'way["highway"="' + h + '"]["name"]["footway"!="sidewalk"]["footway"!="crossing"]["access"!="private"]["access"!="no"](' + bb + ");"; });
-    ["yes", "designated"].forEach(function (v) { out += 'way["highway"="track"]["name"]["foot"="' + v + '"]["access"!="private"]["access"!="no"](' + bb + ");"; });
+  // lite leaves out the "not" filters, which are slow for the server in big built-up areas. trOsm drops those pieces instead.
+  function osmWays(bb, lite) {
+    var out = "", types = ["path", "footway", "cycleway", "bridleway"], nots = lite ? "" : '["footway"!="sidewalk"]["footway"!="crossing"]["access"!="private"]["access"!="no"]';
+    var nots2 = lite ? "" : '["access"!="private"]["access"!="no"]';
+    types.forEach(function (h) { out += 'way["highway"="' + h + '"]["name"]' + nots + "(" + bb + ");"; });
+    ["yes", "designated"].forEach(function (v) { out += 'way["highway"="track"]["name"]["foot"="' + v + '"]' + nots2 + "(" + bb + ");"; });
     return out;
   }
   function osmBox(b) { return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (x) { return x.toFixed(5); }).join(","); }
@@ -7287,7 +7289,7 @@
   }
   // The nearby list only needs each piece's name and middle point, which keeps a 20 mile search small. The whole trail is fetched when one is tapped.
   function osmNearQuery(b) {
-    return "[out:json][timeout:25];(" + osmWays(osmBox(b)) + ");out center tags 4000;";
+    return "[out:json][timeout:20];(" + osmWays(osmBox(b), true) + ");out center tags 4000;";
   }
   function trailsAsk(base, b, withOsm, osmOnly, light, stale) {
     var f = osmOnly ? Promise.resolve(null) : trailAsk1(URL_TR_FOREST, URL_TR_FOREST_B, Object.assign({}, base, { outFields: TR_FOREST_FIELDS }));
@@ -7338,6 +7340,7 @@
     var geo = el && el.geometry, t = (el && el.tags) || {};
     if (!Array.isArray(geo) || geo.length < 2) return null;
     var name = trClean(t.name); if (!name) return null;
+    if (/^(sidewalk|crossing)$/i.test(trClean(t.footway)) || /^(private|no)$/i.test(trClean(t.access))) return null;
     var hw = trClean(t.highway), kinds = { path: "Path", footway: "Footpath", cycleway: "Bike path or rail-trail", bridleway: "Horse trail" };
     var uses = [];
     function yes(v) { return /^(yes|designated|permissive)$/i.test(trClean(v)); }
