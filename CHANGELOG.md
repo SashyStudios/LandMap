@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.57.0 (2027-01-01)
+- New: New Brunswick and Quebec. New Brunswick has mineral occurrences, Crown land, wildlife refuges, deer wintering areas and lake depth readings. Quebec has mines and mining projects and quarries and mineral sites (pictures from the province), ZECs, wildlife reserves, outfitters with exclusive rights, exclusive hunting territories and water wells. Reports for spots there check the same lists.
+- Left out on purpose: New Brunswick mining claims, Quebec abandoned mine sites and lake depths (no map service), and owner names, addresses and lot numbers in the Quebec well data. Protected areas come from the national list in both provinces.
+- Picture layers can now come from a WMS server, which is how the Quebec mine layers are drawn.
+- Not yet tested on a phone.
+
 ## Build 5.56.0 (2027-01-01)
 - New: Canada. Everywhere in Canada the map can show the national list of parks and protected areas. Ontario adds abandoned mine sites, mine hazards, mineral occurrences, licensed pits and quarries, oil, gas and salt wells, water wells, Crown land, restricted fire zones and lake depth lines. Nova Scotia adds abandoned mine openings, mineral occurrences, Oak Island treasure licence areas, wildlife management areas, game sanctuaries, protected beaches, land trust land and Crown land. Reports for spots there check the same lists.
 - Left out on purpose: Ontario mining claims (the open data is under review) and Nova Scotia water well logs (the data is published for water management only). No owner names, addresses or licence holder names are requested.
