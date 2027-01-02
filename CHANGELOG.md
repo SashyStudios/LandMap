@@ -2,6 +2,12 @@
 
 Newest first. Builds before 5.2 are not itemized here (the first mine overlay, GPS position, pins, sharing, and map alignment).
 
+## Build 5.56.0 (2027-01-01)
+- New: Canada. Everywhere in Canada the map can show the national list of parks and protected areas. Ontario adds abandoned mine sites, mine hazards, mineral occurrences, licensed pits and quarries, oil, gas and salt wells, water wells, Crown land, restricted fire zones and lake depth lines. Nova Scotia adds abandoned mine openings, mineral occurrences, Oak Island treasure licence areas, wildlife management areas, game sanctuaries, protected beaches, land trust land and Crown land. Reports for spots there check the same lists.
+- Left out on purpose: Ontario mining claims (the open data is under review) and Nova Scotia water well logs (the data is published for water management only). No owner names, addresses or licence holder names are requested.
+- The Layers panel no longer says "no land data" in Canada, and credits for the Canada, Ontario and Nova Scotia open data licences are in About.
+- Not yet tested on a phone. Nova Scotia's mine and Crown land servers could not be reached from the build environment, so their field names come from the published data dictionary.
+
 ## Build 5.55.8 (2027-01-01)
 - Every "did not load" message, the top chip and the mineral records status now include the server's error number when there is one, for example "server error, error 504" or "request refused, error 403". Map services that answer with their own error code show that number too.
 
